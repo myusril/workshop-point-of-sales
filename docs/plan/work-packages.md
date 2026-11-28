@@ -2,12 +2,13 @@
 
 | | |
 |---|---|
-| Version | 1.0 |
-| Date | 2026-11-26 |
-| Status | Proposed (awaiting `decision-reviewer` acceptance) |
-| Source documents | `docs/product/PRD.md` (FR/BR/NFR/PD/US IDs), `docs/adr/0001-stack-and-architecture.md` |
-| Related | `docs/ops/handover-checklist.md`, `docs/ops/license-inventory.md`, `docs/ops/decision-policy.md` |
+| Version | 1.1 |
+| Date | 2026-11-26 (revised 2026-11-29) |
+| Status | WP1–WP9 delivered and merged to `main`; multi-outlet independent-data phases P1–P7 planned, **not started** |
+| Source documents | `docs/product/PRD.md` 1.2-draft (FR/BR/NFR/PD/US IDs), `docs/adr/0001-stack-and-architecture.md`, `docs/adr/0002-multi-outlet-independent-data.md` |
+| Related | `docs/ops/handover-checklist.md`, `docs/ops/license-inventory.md`, `docs/ops/decision-policy.md` (DEC-0025), `docs/STATUS.md` §5 |
 | Constraint | This is a planning document. No application code, CI pipeline, or git hook is created by it. |
+| Historical note | The WP1–WP9 records below are retained as delivered history. Business-wide plate uniqueness and business-wide vehicle history are superseded by ADR-0002 and PRD 1.2-draft and are marked inline; the current multi-outlet plan is §2b. |
 
 **How to read this document**
 
@@ -15,9 +16,11 @@
 - PRD IDs (`FR-nnn`, `BR-nnn`, `NFR-nnn`, `PD-nnn`, `US-nn`) are quoted verbatim from the PRD; the traceability matrix in §4 proves nothing is orphaned.
 - Sizing uses relative **S / M / L** only. No day or cost estimates (D-10 is a contract matter; labor pricing is out of scope).
 
+**Supersession note (2026-11-29).** WP1–WP9 below are historical delivery records, not pending work. Where a delivered record states business-wide plate uniqueness or business-wide vehicle history, that rule is **superseded** by ADR-0002 and PRD 1.2-draft: the normalized plate is unique per outlet (`(outlet_id, normalized_plate)`), and vehicle history is outlet-scoped for every role. Those lines are marked inline and are not rewritten or deleted, so the delivery evidence stays intact. The current multi-outlet plan is §2b; each phase requires its own brief.
+
 ---
 
-## 1. Sequencing & parallelization rule
+## 1. Sequencing & parallelization rule (historical WP1–WP9)
 
 1. **WP1 is the gate.** Nothing else starts until WP1 lands a green `scripts/check.sh`, a running Postgres service, and the walking-skeleton page + health endpoint. Before that, there is no shared harness to verify anyone's work.
 2. **After WP1, file-disjoint WPs may run concurrently** — subject to rule 3.
@@ -106,7 +109,7 @@
 - `packages/db/` (whole package: `package.json`, `drizzle.config.ts`, `src/schema/` modules, generated `drizzle/` migrations, `src/seed/`, `src/query/` helpers, `src/index.ts`)
 - `scripts/db-seed.sh` now points at `packages/db` seed content (file transferred from WP1 with WP2 as the new owner from this point)
 
-**Schema groups delivered (all of them, so no later WP edits `packages/db`):** outlets, users/staff, sessions/devices, products, services, customers, vehicles (unique normalized plate per business, BR-006), orders, order lines, payments, refunds, stock ledger (append-only), audit log (append-only), settings, idempotency keys, sync key registry. Query helpers expose **outlet-scoped reads/writes with the outlet predicate applied at the data layer** (BR-012, NFR-012) — the seam later WPs consume.
+**Schema groups delivered (all of them, so no later WP edits `packages/db`):** outlets, users/staff, sessions/devices, products, services, customers, vehicles (unique normalized plate per business, BR-006), orders, order lines, payments, refunds, stock ledger (append-only), audit log (append-only), settings, idempotency keys, sync key registry. Query helpers expose **outlet-scoped reads/writes with the outlet predicate applied at the data layer** (BR-012, NFR-012) — the seam later WPs consume. **Superseded 2026-11-29:** the business-wide plate uniqueness described here is replaced by the composite key `(outlet_id, normalized_plate)` (ADR-0002 §4.1; PRD BR-006); P1 implements it.
 
 **Explicitly NOT owned:** every other package and app; domain logic (lifecycle transitions, rounding functions — those live in `packages/core`, WP4/WP6); API routes.
 
@@ -117,7 +120,7 @@
 1. `drizzle-kit generate` + `migrate` run clean on an empty DB; migration files are forward-fixable per ADR-0001 §5.3 (each ships a down path or documented forward-fix).
 2. Applying the migrations twice (idempotent entrypoint) does not corrupt state.
 3. Append-only enforcement verified: as the app DB role, `UPDATE`/`DELETE` on `stock_ledger` and `audit_log` fail (grant + trigger, AC20.2, AC12.4).
-4. Unique plate constraint verified at DB level (BR-006, AC4.2/AC4.4 prerequisite).
+4. Unique plate constraint verified at DB level (BR-006, AC4.2/AC4.4 prerequisite). **Historical:** this business-wide constraint is superseded; P1 verifies uniqueness per outlet (`(outlet_id, normalized_plate)`) instead.
 5. Seed loads PRD fixtures: product `BRK-001` (cost 150000, price 250000, stock 20, threshold 5), service `SRV-001` (50000, 30 min), customer "Budi Santoso", tax 11% — synthetic data only, safe on an empty DB.
 6. Query helpers demonstrate outlet-scoped selection for one example table (fixture test returning only the scoped outlet's rows).
 
@@ -205,7 +208,7 @@
 **Size:** M
 **Dependencies:** WP2, WP3, WP4 (consumes `packages/core/plate.ts` and the WP4 shell/tokens; never edits them).
 
-**Goal.** Customer and vehicle profiles keyed by normalized plate (unique per business), vehicle reuse on repeat intake, and the plate-keyed history view with outlet scoping. Screens compose the WP4 shell and shadcn/ui components; WP5 does not rebuild them.
+**Goal.** Customer and vehicle profiles keyed by normalized plate (unique per business **in the delivered build; superseded 2026-11-29 to unique per outlet — ADR-0002/PRD 1.2-draft**), vehicle reuse on repeat intake, and the plate-keyed history view with outlet scoping. Screens compose the WP4 shell and shadcn/ui components; WP5 does not rebuild them.
 
 **Owned paths:**
 
@@ -217,13 +220,13 @@
 
 **Explicitly NOT owned:** `packages/core/plate.ts`, `packages/design-tokens/`, `apps/web/components/ui/`, and `apps/web/app/(back-office)/layout.tsx` (all WP4); order data (WP6 writes the history rows WP5 reads); mobile cache behavior (WP7); any Ecme/ThemeForest file (never permitted).
 
-**PRD requirements covered:** FR-020–FR-024, US-04 (vehicle parts), US-10, BR-006 (uniqueness per business), BR-012 (history scoping: AC10.4), NFR-002 (history first page ≤ 5 s p95 at 1,000 orders — AC10.5, measured in WP8's perf pass; structural work here).
+**PRD requirements covered:** FR-020–FR-024, US-04 (vehicle parts), US-10, BR-006 (**delivered as uniqueness per business; superseded 2026-11-29 to uniqueness per outlet**), BR-012 (**delivered as history business-wide for Owner/Admin; superseded to outlet-scoped for every role**), NFR-002 (history first page ≤ 5 s p95 at 1,000 orders — AC10.5, measured in WP8's perf pass; structural work here).
 
 **Acceptance criteria:**
 
 1. AC4.1/AC4.2/AC4.4: intake with `b 1234 xyz` stores/reads `B1234XYZ`; existing plate reuses the vehicle; normalization idempotent across search and save.
 2. AC4.3: empty plate or invalid characters blocked with a Bahasa Indonesia message; odometer must be a non-negative integer.
-3. AC10.1–AC10.4: history newest-first with date, type, lines, odometer, total, payment status; unpaid orders flagged with balance due (once WP6 data exists); empty state; Cashier sees own outlet only, Owner/Admin all outlets.
+3. AC10.1–AC10.4: history newest-first with date, type, lines, odometer, total, payment status; unpaid orders flagged with balance due (once WP6 data exists); empty state; Cashier sees own outlet only, Owner/Admin all outlets. **Superseded 2026-11-29:** PRD 1.2-draft/BR-012 make history outlet-scoped for every role; Owner/Admin switch the active outlet before reading another outlet's history. P3 implements the read change.
 4. PD-03 minimization: only inventoried fields collected; free-text notes carry the PD-02 warning.
 5. Screens compose the WP4 shell and shadcn/ui components; no duplicated layout, no Ecme/ThemeForest file or asset.
 
@@ -374,7 +377,32 @@
 
 ---
 
-## 3. Dependency graph
+## 2b. Multi-outlet independent data — P1–P7 (current plan; not started)
+
+WP1–WP9 above are delivered history. The current product direction is **ADR-0002** (accepted 2026-11-29; `DEC-0025`) and PRD 1.2-draft: every operational record, including customers and vehicles, is owned by exactly one outlet; there is no central catalog or shared customer/vehicle master; plate uniqueness is `(outlet_id, normalized_plate)`; history and reports are outlet-scoped for every role. ADR-0002 §9 owns the scope, exit evidence, and dependencies; this section is the phase reference only and does not duplicate the design.
+
+P0 (documentation) is complete: PRD 1.2-draft, ADR-0002, `DEC-0025`, `docs/STATUS.md` §5, and this reconciliation.
+
+| Phase | Scope (summary) | Status |
+|---|---|---|
+| P1 — Schema and constraints | Add `outlet_id` to customers/vehicles; composite unique plate; cross-outlet reference guards; transfer table and ledger types if transfer ships in the same slice | **Not started — next implementation brief; sensitive** |
+| P2 — Data preparation | Reset and reseed the development database (no real data). M1 split only if a non-empty dataset appears | Not started; **sensitive** |
+| P3 — Read/write services | Mandatory outlet predicate on every customer/vehicle/order/report read; cross-outlet denial + audit; no existence oracle | Not started |
+| P4 — Web UI | Active-outlet label, switch reset, per-outlet lists/history/reports, loading/empty/error/disabled states, accessible switch | Not started |
+| P5 — Mobile | First-active-outlet start preserved; switch reloads outlet caches; pending-queue block; offline refusal; no stale rows | Not started |
+| P6 — Manual transfer | Transfer document, authorization, atomic paired ledger rows, idempotency, audit, stock/valuation effect, no revenue | Not started |
+| P7 — Reports/exports | One-outlet report/export, filename/header naming the outlet, no consolidated surface | Not started |
+
+Rules for these phases:
+
+- **Each phase requires its own brief.** This document is a reference, not an implementation authorization.
+- **P1 and P2 are sensitive** and require `security-reviewer` alongside `reviewer`. The direction is Tier 3 (`DEC-0025`); implementation starts only after the phase brief is approved.
+- No schema, migration, API, UI, mobile, report, or transfer code has started. `docs/STATUS.md` §5 records the approval and the not-started status.
+- Delivered WP1–WP9 records remain the evidence of what shipped; they are not rewritten or deleted.
+
+---
+
+## 3. Dependency graph (historical WP1–WP9)
 
 ```mermaid
 graph TD
@@ -411,6 +439,8 @@ graph TD
 
 **Parallel lanes after WP1:** once WP2 lands its schema + query helpers, **WP3 and WP4's pure-domain modules** (`packages/core/money|stock|plate.ts`) may proceed concurrently (WP4's API routes then wait for WP3's guard). After WP6, **WP7 and WP8's report read-models** may proceed concurrently (WP8's hardening gate waits for WP7). WP5 vs WP6: WP5's history view reads orders, so its order-dependent acceptance items trail WP6; the entity CRUD can start after WP4.
 
+This graph is the delivered dependency record. The current P1–P7 depend on ADR-0002 §9 and on each phase's own brief; P1 precedes P2–P7.
+
 ---
 
 ## 4. PRD traceability matrix
@@ -423,7 +453,7 @@ Every FR/BR/NFR/PD group maps to at least one WP; every WP maps back to PRD IDs.
 | Audit (mechanism) | FR-005 | WP2 (table), WP3 (writers) | WP8 | US-20 coverage across all writers |
 | Catalog | FR-010–FR-013 | WP4 | WP4 | C2 |
 | Customers & vehicles | FR-020–FR-023 | WP5 | WP5 | C3 |
-| Vehicle history | FR-024 | WP5 (read), WP6 (data) | WP5, WP8 | C5; AC10.5 perf in WP8 |
+| Vehicle history | FR-024 | WP5 (read), WP6 (data) | WP5, WP8 | C5; AC10.5 perf in WP8. **Delivered business-wide for Owner/Admin; superseded** to outlet-scoped for every role (ADR-0002/BR-012); P3 changes the read |
 | Orders & pricing | FR-030–FR-036 | WP6 | WP6 | C4; US-03/05/06/08 |
 | Payments & receipts | FR-034, FR-035, FR-040 | WP6 (server + template + web sink) | WP6 | US-07, US-17 web side |
 | Receipt device sink | FR-040 | WP7 | WP7 | Pilot per D-9 |
@@ -435,13 +465,13 @@ Every FR/BR/NFR/PD group maps to at least one WP; every WP maps back to PRD IDs.
 | Settings & branding | FR-070–FR-071 | WP8 (screens), WP9 (rebrand check) | WP8, WP9 | C10 |
 | Money | BR-001–BR-004 | WP2 (columns), WP4 (`money.ts`) | WP4, WP6 | Integer-only, half-up; AC3.1 worked example |
 | Stock rules | BR-005 | WP4, WP7 (conflicts) | WP4, WP7 | AC11.x, AC15.x |
-| Plate | BR-006 | WP4 (`plate.ts`), WP5 (uniqueness) | WP4, WP5 | AC4.4 |
+| Plate | BR-006 | WP4 (`plate.ts`), WP5 (uniqueness) | WP4, WP5 | AC4.4. **Delivered unique per business; superseded** to `(outlet_id, normalized_plate)` by ADR-0002/PRD 1.2-draft; P1 implements the key |
 | Lifecycle | BR-007 | WP6 (`lifecycle.ts`) | WP6 | AC8.x |
 | Void/refund | BR-008 | WP6 | WP6 | AC9.x |
 | Payments | BR-009 | WP6 | WP6 | AC7.x |
 | Timezone | BR-010 | WP2 (UTC), WP8 (`report-period.ts`) | WP8 | Business dates |
 | Idempotency | BR-011 | WP2 (table), WP6 (server), WP7 (client) | WP6, WP7 | AC3.6, AC14.3 |
-| Outlet scoping | BR-012 | WP2 (data layer), WP3 (session) | WP8 (API-level) | AC16.4; all consumers use the WP2 seam |
+| Outlet scoping | BR-012 | WP2 (data layer), WP3 (session) | WP8 (API-level) | AC16.4; all consumers use the WP2 seam. **Delivered for catalog/stock/orders/reports**; customer/vehicle outlet ownership and per-role history are superseded additions in P1/P3 (ADR-0002) |
 | Platforms | NFR-001 | WP5 (web), WP7 (mobile) | WP5, WP7 | — |
 | Web performance | NFR-002 | WP5 (structure) | WP8 (measured) | AC10.5, report p95 |
 | Low-end Android | NFR-003 | WP7 | WP7 | APK ≤ 60 MB measured |
@@ -458,6 +488,8 @@ Every FR/BR/NFR/PD group maps to at least one WP; every WP maps back to PRD IDs.
 | Personal data | PD-01–PD-07 | WP2 (field inventories), WP3 (hashed credentials), WP8 (export/anonymize), WP9 (breach runbook) | WP8, WP9 | UU PDP §7 of PRD; counsel items flagged, not decided here |
 
 **Orphan check:** all FR groups (001–071), all BR groups (001–012), all NFR groups (001–013), and all PD groups (01–07) appear in the matrix. US-01–US-20 are covered through their FR/BR citations above (PRD Appendix B is the story-level index).
+
+This matrix is the delivered WP1–WP9 trace. For the amended multi-outlet requirements (`FR-072`–`FR-075`, `BR-013`, US-21, and the per-outlet amendments to `FR-004`/`FR-021`/`FR-024`/`FR-067`, `BR-006`, `BR-012`, NFR-012), the trace is PRD 1.2-draft and ADR-0002, executed through P1–P7 in §2b. No amended requirement is built yet.
 
 ---
 
