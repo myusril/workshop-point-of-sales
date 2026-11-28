@@ -141,6 +141,8 @@
 
 **Not done by this record:** schema, migration/backfill, API, UI, transfer workflow, mobile cache change, report change, tests, or production action. `docs/plan/work-packages.md` still describes business-wide plate uniqueness and must be revised by its owner before implementation.
 
+**Decision-log follow-up (outside this task).** `docs/ops/decision-policy.md` §7 has no entry yet for the 2026-11-29 decisions; the last logged entry is `DEC-0024`, and that file is outside this task's owned paths. The policy owner must append an entry before implementation. Proposed: **DEC-0025**, Tier 3, "All operational data, including customers and vehicles, is outlet-scoped; no central catalog or shared customer/vehicle master; history and reports are per outlet; existing data is reset/reseeded with no backfill (M1 split as contingency)", context "founder multi-outlet direction, PRD 1.2-draft, ADR-0002", decider Founder, approver Founder, status "approved (product direction; implementation not started)", link `docs/adr/0002-multi-outlet-independent-data.md`. If the policy owner prefers one entry per decision, split D-14/D-15 (Tier 2), D-16 (Tier 3), and D-17 (Tier 2) into their own entries.
+
 ---
 
 ## 6. Risks

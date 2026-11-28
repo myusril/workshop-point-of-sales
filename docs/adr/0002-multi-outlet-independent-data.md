@@ -263,6 +263,7 @@ Each phase is a separate brief. P1/P2 are **sensitive** and require `security-re
 - `docs/product/personal-data.md` adds outlet ownership, per-record anonymization/export, and the transfer exception.
 - `docs/plan/work-packages.md` still contains "unique normalized plate per business" in its WP2/WP5 descriptions. That file is **not owned by this task** and must be revised by its owner before implementation; until then it contradicts the PRD and this ADR.
 - `AGENTS.md` still states "Uniqueness is per business, enforced at the database level" (plate normalization) and "full service history per plate". It is the engineering guide implementers actually follow, so its owner must revise those lines before P1/P2; this task does not edit it.
+- `docs/ops/decision-policy.md` §7 has no entry yet for the 2026-11-29 decisions (last is `DEC-0024`). Its owner must append the Tier 3 outlet-scoping decision (proposed `DEC-0025`) before implementation; `docs/STATUS.md` §5 carries the proposed text and the option to split the Tier 2 sub-decisions.
 - `docs/ui/DESIGN.md` already specifies an outlet switcher and announces switching; the implementation must preserve that contract and add the reset/loading/empty/error behavior in US-21. No new visual component is introduced here.
 
 ---
