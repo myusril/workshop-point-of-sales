@@ -382,12 +382,25 @@ beforeAll(async () => {
     },
   ]);
   await db.insert(tables.customers).values([
-    { id: CUSTOMER_A_ID, businessId: BUSINESS_ID, name: "Budi Santoso", phone: "081234567890" },
-    { id: CUSTOMER_B_ID, businessId: BUSINESS_ID, name: "Siti Aminah", phone: "081234567891" },
+    {
+      id: CUSTOMER_A_ID,
+      businessId: BUSINESS_ID,
+      outletId: OUTLET_A,
+      name: "Budi Santoso",
+      phone: "081234567890",
+    },
+    {
+      id: CUSTOMER_B_ID,
+      businessId: BUSINESS_ID,
+      outletId: OUTLET_A,
+      name: "Siti Aminah",
+      phone: "081234567891",
+    },
   ]);
   await db.insert(tables.vehicles).values({
     id: VEHICLE_ID,
     businessId: BUSINESS_ID,
+    outletId: OUTLET_A,
     customerId: CUSTOMER_A_ID,
     normalizedPlate: "B1234XYZ",
     brand: "Honda",

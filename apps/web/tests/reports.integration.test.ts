@@ -211,12 +211,14 @@ beforeAll(async () => {
   await db.insert(tables.customers).values({
     id: CUSTOMER_ID,
     businessId: BUSINESS_ID,
+    outletId: OUTLET_A,
     name: "Pelanggan Uji",
     phone: "081234567899",
   });
   await db.insert(tables.vehicles).values({
     id: VEHICLE_ID,
     businessId: BUSINESS_ID,
+    outletId: OUTLET_A,
     customerId: CUSTOMER_ID,
     normalizedPlate: "B8000UJI",
     brand: "Honda",
@@ -1087,13 +1089,14 @@ describe("12-month performance at NFR-013 volumes", () => {
       await db.insert(tables.customers).values({
         id: perfCustomer,
         businessId: perfBusiness,
+        outletId: perfOutlet,
         name: "Pelanggan Performa",
         phone: "081200000091",
       });
 
       await db.execute(sql`
-        insert into public.vehicles (business_id, customer_id, normalized_plate, brand, model)
-        select ${perfBusiness}::uuid, ${perfCustomer}::uuid,
+        insert into public.vehicles (business_id, outlet_id, customer_id, normalized_plate, brand, model)
+        select ${perfBusiness}::uuid, ${perfOutlet}::uuid, ${perfCustomer}::uuid,
                'PRF' || lpad(g::text, 7, '0'), 'Honda', 'Beat'
         from generate_series(1, 20000) g
       `);

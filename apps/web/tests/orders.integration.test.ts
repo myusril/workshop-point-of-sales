@@ -330,12 +330,14 @@ beforeAll(async () => {
   await db.insert(tables.customers).values({
     id: CUSTOMER_ID,
     businessId: BUSINESS_ID,
+    outletId: OUTLET_A,
     name: "Budi Santoso",
     phone: "081234567890",
   });
   await db.insert(tables.vehicles).values({
     id: VEHICLE_ID,
     businessId: BUSINESS_ID,
+    outletId: OUTLET_A,
     customerId: CUSTOMER_ID,
     normalizedPlate: "B1234XYZ",
     brand: "Honda",

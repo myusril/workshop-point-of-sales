@@ -90,6 +90,7 @@ let customerExportId: string;
 let customerPaginationId: string;
 let customerReassignId: string;
 let customerOpenOrdersId: string;
+let customerSecondaryId: string;
 let otherBusinessCustomerId: string;
 
 let vehicleBulk: SeededVehicle;
@@ -99,6 +100,7 @@ let vehicleExport: SeededVehicle;
 let vehicleConflict: SeededVehicle;
 let vehicleReassigned: SeededVehicle;
 let vehicleOpenOrders: SeededVehicle;
+let vehicleSecondary: SeededVehicle;
 
 let servicePrimaryId: string;
 let serviceSecondaryId: string;
@@ -303,6 +305,7 @@ beforeAll(async () => {
     .insert(tables.customers)
     .values({
       businessId: BUSINESS_ID,
+      outletId: OUTLET_PRIMARY,
       name: "Agus Pagination",
       phone: "081300009999",
     })
@@ -314,6 +317,7 @@ beforeAll(async () => {
     .insert(tables.customers)
     .values({
       businessId: OTHER_BUSINESS_ID,
+      outletId: OUTLET_OTHER_BUSINESS,
       name: "Pelanggan Luar",
       phone: "081399999999",
     })
@@ -324,6 +328,7 @@ beforeAll(async () => {
   await db.insert(tables.customers).values(
     Array.from({ length: 30 }, (_, index) => ({
       businessId: BUSINESS_ID,
+      outletId: OUTLET_PRIMARY,
       name: `Halaman ${String(index + 1).padStart(2, "0")}`,
       phone: `08130000${String(index + 1).padStart(4, "0")}`,
     })),
@@ -344,6 +349,70 @@ beforeAll(async () => {
     id: bulk.item.id,
     normalizedPlate: bulk.item.normalizedPlate,
   };
+
+  // ADR-0002: the same normalized plate may exist at two outlets as two
+  // independent vehicles with independent history.
+  const ownerAtSecond = makeContext(
+    OWNER_ID,
+    "Rina Uji",
+    "OWNER",
+    [OUTLET_PRIMARY, OUTLET_SECOND],
+    OUTLET_SECOND,
+  );
+  const secondaryCustomer = await customerService.createCustomer(
+    db,
+    ownerAtSecond,
+    { name: "Pelanggan Cabang", phone: "081277770001" },
+  );
+  customerSecondaryId = secondaryCustomer.id;
+  const secondaryVehicle = await vehicleService.createVehicle(
+    db,
+    ownerAtSecond,
+    {
+      plate: "b 1234 xyz",
+      brand: "Honda",
+      model: "Beat 110",
+      customerId: customerSecondaryId,
+    },
+  );
+  vehicleSecondary = {
+    id: secondaryVehicle.item.id,
+    normalizedPlate: secondaryVehicle.item.normalizedPlate,
+  };
+  await db.insert(tables.orders).values([
+    {
+      businessId: BUSINESS_ID,
+      outletId: OUTLET_SECOND,
+      kind: "SERVICE",
+      status: "COMPLETED",
+      customerId: customerSecondaryId,
+      vehicleId: vehicleSecondary.id,
+      orderNumber: "WP5-SEC-1",
+      taxRate: 0,
+      subtotal: 100_000n,
+      discountTotal: 0n,
+      taxTotal: 0n,
+      total: 100_000n,
+      createdBy: OWNER_ID,
+      createdAt: new Date("2026-05-01T01:00:00.000Z"),
+    },
+    {
+      businessId: BUSINESS_ID,
+      outletId: OUTLET_SECOND,
+      kind: "SERVICE",
+      status: "DRAFT",
+      customerId: customerSecondaryId,
+      vehicleId: vehicleSecondary.id,
+      orderNumber: "WP5-SEC-2",
+      taxRate: 0,
+      subtotal: 50_000n,
+      discountTotal: 0n,
+      taxTotal: 0n,
+      total: 50_000n,
+      createdBy: OWNER_ID,
+      createdAt: new Date("2026-05-02T01:00:00.000Z"),
+    },
+  ]);
 
   vehicleSmallHistory = {
     id: (
@@ -553,6 +622,7 @@ beforeAll(async () => {
   await db.insert(tables.vehicles).values(
     Array.from({ length: 27 }, (_, index) => ({
       businessId: BUSINESS_ID,
+      outletId: OUTLET_PRIMARY,
       customerId: customerPaginationId,
       normalizedPlate: `H${String(index + 1).padStart(4, "0")}PAG`,
       brand: "Honda",
@@ -703,7 +773,7 @@ beforeAll(async () => {
     {
       id: exportVoid,
       businessId: BUSINESS_ID,
-      outletId: OUTLET_SECOND,
+      outletId: OUTLET_PRIMARY,
       kind: "SERVICE",
       status: "VOID",
       customerId: customerExportId,
@@ -735,7 +805,7 @@ beforeAll(async () => {
 
   for (let index = 1; index <= BULK_ORDER_COUNT; index += 1) {
     const orderId = randomUUID();
-    const outletId = index % 2 === 1 ? OUTLET_PRIMARY : OUTLET_SECOND;
+    const outletId = OUTLET_PRIMARY;
     const isVoid = index % 10 === 0;
     const createdAt = new Date(BULK_START.getTime() + index * 60_000);
     bulkOrderIdByIndex.set(index, orderId);
@@ -1014,6 +1084,7 @@ describe(`customers and vehicles over ${DATABASE_NAME}`, () => {
       .where(
         and(
           eq(tables.vehicles.businessId, BUSINESS_ID),
+          eq(tables.vehicles.outletId, OUTLET_PRIMARY),
           eq(tables.vehicles.normalizedPlate, "B1234XYZ"),
         ),
       );
@@ -1041,6 +1112,80 @@ describe(`customers and vehicles over ${DATABASE_NAME}`, () => {
     });
     expect(JSON.stringify(createAudits[0])).not.toContain("B1234XYZ");
     expect(JSON.stringify(createAudits[0])).not.toContain("MH1-JF12E1");
+  });
+
+  it("keeps the same plate as two independent vehicles at two outlets", async () => {
+    expect(vehicleSecondary.normalizedPlate).toBe("B1234XYZ");
+    expect(vehicleSecondary.id).not.toBe(vehicleBulk.id);
+
+    const secondHistory = await vehicleService.getVehicleHistory(
+      db,
+      owner,
+      vehicleSecondary.id,
+      { page: 1, pageSize: 25 },
+    );
+    expect(secondHistory.vehicle.id).toBe(vehicleSecondary.id);
+    expect(secondHistory.total).toBe(2);
+    expect(secondHistory.totals).toEqual({
+      visits: 2,
+      totalSpent: "150000",
+      outstanding: "150000",
+    });
+
+    const primaryHistory = await vehicleService.getVehicleHistory(
+      db,
+      owner,
+      vehicleBulk.id,
+      { page: 1, pageSize: 25 },
+    );
+    expect(
+      primaryHistory.orders.some((order) => order.orderNumber === "WP5-SEC-1"),
+    ).toBe(false);
+  });
+
+  it("stamps the active outlet on create and refuses cross-outlet edits", async () => {
+    const [primary] = await db
+      .select({ outletId: tables.customers.outletId })
+      .from(tables.customers)
+      .where(eq(tables.customers.id, customerPrimaryId));
+    expect(primary?.outletId).toBe(OUTLET_PRIMARY);
+
+    const [secondary] = await db
+      .select({ outletId: tables.customers.outletId })
+      .from(tables.customers)
+      .where(eq(tables.customers.id, customerSecondaryId));
+    expect(secondary?.outletId).toBe(OUTLET_SECOND);
+
+    // `owner` is active at Outlet Pusat; an Outlet Cabang row is not editable
+    // there and answers the same NOT_FOUND as a missing id.
+    await expectRejection(
+      () =>
+        customerService.updateCustomer(db, owner, customerSecondaryId, {
+          name: "Tidak Boleh",
+        }),
+      "NOT_FOUND",
+    );
+    await expectRejection(
+      () =>
+        vehicleService.updateVehicle(db, owner, vehicleSecondary.id, {
+          brand: "Tidak Boleh",
+        }),
+      "NOT_FOUND",
+    );
+  });
+
+  it("rejects attaching a customer from another outlet to a vehicle", async () => {
+    const error = await expectRejection(
+      () =>
+        vehicleService.createVehicle(db, owner, {
+          plate: "B 7777 XOU",
+          brand: "Honda",
+          model: "Beat",
+          customerId: customerSecondaryId,
+        }),
+      "VALIDATION_ERROR",
+    );
+    expect(error.fieldErrors?.customerId?.[0]).toBe("Pelanggan tidak ditemukan.");
   });
 
   it("rejects unusable plates, out-of-range year/odometer, and an unknown customer", async () => {
@@ -1357,15 +1502,15 @@ describe(`customers and vehicles over ${DATABASE_NAME}`, () => {
       vehicleBulk.id,
       { page: 1, pageSize: 25 },
     );
-    expect(cashierHistory.total).toBe(500);
+    expect(cashierHistory.total).toBe(BULK_ORDER_COUNT);
     expect(cashierHistory.scope).toEqual({
       allOutlets: false,
       outletId: OUTLET_PRIMARY,
       outletName: "Outlet Pusat",
     });
     expect(cashierHistory.totals).toEqual({
-      visits: 500,
-      totalSpent: "50000000",
+      visits: 900,
+      totalSpent: "90000000",
       outstanding: "30000000",
     });
 
@@ -1375,7 +1520,7 @@ describe(`customers and vehicles over ${DATABASE_NAME}`, () => {
       vehicleBulk.id,
       { page: 1, pageSize: 25 },
     );
-    expect(mechanicHistory.total).toBe(500);
+    expect(mechanicHistory.total).toBe(BULK_ORDER_COUNT);
 
     const ownerFiltered = await vehicleService.getVehicleHistory(
       db,
@@ -1383,24 +1528,26 @@ describe(`customers and vehicles over ${DATABASE_NAME}`, () => {
       vehicleBulk.id,
       { page: 1, pageSize: 25, outletId: OUTLET_PRIMARY },
     );
-    expect(ownerFiltered.total).toBe(500);
+    expect(ownerFiltered.total).toBe(BULK_ORDER_COUNT);
     expect(ownerFiltered.scope).toEqual({
       allOutlets: false,
       outletId: OUTLET_PRIMARY,
       outletName: "Outlet Pusat",
     });
-    expect(ownerFiltered.totals.totalSpent).toBe("50000000");
+    expect(ownerFiltered.totals.totalSpent).toBe("90000000");
 
+    // A vehicle owned by Outlet Pusat has no history at Outlet Cabang: the
+    // per-outlet plate key creates a separate vehicle there instead.
     const ownerSecond = await vehicleService.getVehicleHistory(
       db,
       owner,
       vehicleBulk.id,
       { page: 1, pageSize: 25, outletId: OUTLET_SECOND },
     );
-    expect(ownerSecond.total).toBe(500);
+    expect(ownerSecond.total).toBe(0);
     expect(ownerSecond.totals).toEqual({
-      visits: 400,
-      totalSpent: "40000000",
+      visits: 0,
+      totalSpent: "0",
       outstanding: "0",
     });
   });
@@ -1483,7 +1630,7 @@ describe(`customers and vehicles over ${DATABASE_NAME}`, () => {
     ]);
     const [voided, completed] = exported.orders;
     expect(voided?.status).toBe("VOID");
-    expect(voided?.outletName).toBe("Outlet Cabang");
+    expect(voided?.outletName).toBe("Outlet Pusat");
     expect(voided?.balanceDue).toBe("0");
     expect(completed?.status).toBe("COMPLETED");
     expect(completed?.outletName).toBe("Outlet Pusat");

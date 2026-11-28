@@ -56,15 +56,17 @@ export const orders = pgTable(
       columns: [t.outletId],
       foreignColumns: [outlets.id],
     }).onDelete("restrict"),
+    // A non-null customer/vehicle must belong to the order's own outlet
+    // (MATCH SIMPLE keeps nullable references valid). ADR-0002 §4.2.
     foreignKey({
-      name: "orders_customer_id_customers_id_fk",
-      columns: [t.customerId],
-      foreignColumns: [customers.id],
+      name: "orders_outlet_id_customer_id_customers_fk",
+      columns: [t.outletId, t.customerId],
+      foreignColumns: [customers.outletId, customers.id],
     }).onDelete("restrict"),
     foreignKey({
-      name: "orders_vehicle_id_vehicles_id_fk",
-      columns: [t.vehicleId],
-      foreignColumns: [vehicles.id],
+      name: "orders_outlet_id_vehicle_id_vehicles_fk",
+      columns: [t.outletId, t.vehicleId],
+      foreignColumns: [vehicles.outletId, vehicles.id],
     }).onDelete("restrict"),
     foreignKey({
       name: "orders_technician_id_user_id_fk",
@@ -101,6 +103,8 @@ export const orders = pgTable(
     index("orders_business_id_paid_at_idx").on(t.businessId, t.paidAt),
     index("orders_customer_id_idx").on(t.customerId),
     index("orders_vehicle_id_idx").on(t.vehicleId),
+    index("orders_outlet_id_customer_id_idx").on(t.outletId, t.customerId),
+    index("orders_outlet_id_vehicle_id_idx").on(t.outletId, t.vehicleId),
     index("orders_technician_id_status_idx").on(t.technicianId, t.status),
   ],
 );

@@ -229,6 +229,7 @@ export async function seedDatabase(db: Database): Promise<SeedCounts> {
       .values({
         id: SEED_CUSTOMER.id,
         businessId: SEED_CUSTOMER.businessId,
+        outletId: SEED_CUSTOMER.outletId,
         name: SEED_CUSTOMER.name,
         phone: SEED_CUSTOMER.phone,
       })
@@ -236,6 +237,7 @@ export async function seedDatabase(db: Database): Promise<SeedCounts> {
         target: customers.id,
         set: {
           businessId: SEED_CUSTOMER.businessId,
+          outletId: SEED_CUSTOMER.outletId,
           name: SEED_CUSTOMER.name,
           phone: SEED_CUSTOMER.phone,
           updatedAt: now,
@@ -247,6 +249,7 @@ export async function seedDatabase(db: Database): Promise<SeedCounts> {
       .values({
         id: SEED_VEHICLE.id,
         businessId: SEED_VEHICLE.businessId,
+        outletId: SEED_VEHICLE.outletId,
         customerId: SEED_VEHICLE.customerId,
         normalizedPlate: SEED_VEHICLE.normalizedPlate,
         brand: SEED_VEHICLE.brand,
@@ -259,6 +262,7 @@ export async function seedDatabase(db: Database): Promise<SeedCounts> {
         target: vehicles.id,
         set: {
           businessId: SEED_VEHICLE.businessId,
+          outletId: SEED_VEHICLE.outletId,
           customerId: SEED_VEHICLE.customerId,
           normalizedPlate: SEED_VEHICLE.normalizedPlate,
           brand: SEED_VEHICLE.brand,

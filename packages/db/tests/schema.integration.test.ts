@@ -141,10 +141,11 @@ describe("schema constraints", () => {
     expect(error.code).toBe("23514");
   });
 
-  it("rejects a non-normalized plate and a duplicate plate per business", async () => {
+  it("rejects a non-normalized plate and a duplicate plate within one outlet", async () => {
     const invalidPlate = await expectDatabaseError(() =>
       db.insert(vehicles).values({
         businessId: SEED_BUSINESS_ID,
+        outletId: SEED_OUTLET_ID,
         customerId: SEED_CUSTOMER_ID,
         normalizedPlate: "b1234xyz",
         brand: "Honda",
@@ -156,6 +157,7 @@ describe("schema constraints", () => {
     const duplicatePlate = await expectDatabaseError(() =>
       db.insert(vehicles).values({
         businessId: SEED_BUSINESS_ID,
+        outletId: SEED_OUTLET_ID,
         customerId: SEED_CUSTOMER_ID,
         normalizedPlate: "B1234XYZ",
         brand: "Honda",
@@ -163,6 +165,9 @@ describe("schema constraints", () => {
       }),
     );
     expect(duplicatePlate.code).toBe("23505");
+    expect(duplicatePlate.message).toContain(
+      "vehicles_outlet_id_normalized_plate_unique",
+    );
   });
 
   it("allows exactly one catalog item per order line (23514)", async () => {

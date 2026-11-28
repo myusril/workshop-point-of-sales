@@ -29,6 +29,13 @@
       "when": 1795678684300,
       "tag": "0003_payment_move_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795898793065,
+      "tag": "0004_p1_outlet_ownership",
+      "breakpoints": true
     }
   ]
 }
