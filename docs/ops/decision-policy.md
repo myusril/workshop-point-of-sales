@@ -256,6 +256,7 @@ Summary table:
 | DEC-0022 | 2026-11-27 | 3 | The license report evaluates SPDX `OR` as a choice and records Expo-CLI `lightningcss` (MPL-2.0) as a build-only exception; review date 2027-05-31 | Expo 58 ships its CLI as a production dependency, but the toolchain is not bundled into the APK; MPL-2.0 is file-level copyleft and not in the prohibited set | Founder | Founder | implemented | WP7 implementation; founder decision 2026-11-27; `scripts/license-report.mjs` |
 | DEC-0023 | 2026-11-28 | 2 | Ship a project-owned generic ESC/POS Bluetooth SPP transport for 58/80 mm printers now; the Epson ePOS SDK stays `REVIEW` and uninstalled | Founder chose `native_now` after the fallback-only question; multi-brand direct printing is the product goal | Founder | Founder | implemented | WP9 brief amendment 2026-11-28; `apps/mobile/modules/escpos-bluetooth/`; `docs/ui/a11y-audit.md` §5 |
 | DEC-0024 | 2026-11-28 | 2 | Keep the existing env/static branding path (`logo_path`/URL); no in-app logo upload or schema change in WP9 | Buyer branding is already configurable per FR-071; an upload path is a separate schema/security change | Founder | Founder | implemented | WP9 brief 2026-11-28; `docs/STATUS.md` §5 |
+| DEC-0025 | 2026-11-29 | 3 | All operational data, including customers and vehicles, is outlet-scoped; no central catalog or shared customer/vehicle master; history and reports are per outlet; existing data is reset/reseeded with no backfill (M1 split as contingency). Product direction approved; implementation not started | Founder multi-outlet direction; PRD 1.2-draft §2.5 (FR-072–FR-075, BR-006, BR-012, BR-013); ADR-0002 | Founder | Founder | approved | ADR-0002; PRD §2.5; `docs/STATUS.md` §5 |
 
 
 Status values: `proposed`, `approved`, `rejected`, `implemented`, `reverted`, `superseded`.
@@ -744,6 +745,25 @@ Illustrative entry (not a real decision):
 - Follow-ups: buyer supplies name/logo and re-checks contrast if the accent changes (DESIGN §10).
 - Links: `docs/STATUS.md` §5; FR-071; WP9 brief.
 - Supersedes: none
+
+### DEC-0025 — Multi-outlet independent data (outlet-scoped operational records)
+
+- Date: 2026-11-29
+- Tier: 3
+- Status: approved
+- Implementation: not started. This entry records an approved product direction only; no schema, migration, backfill, API, UI, mobile cache, report, transfer workflow, or test has been delivered.
+- Requester: founder (multi-outlet product direction)
+- Decider: Founder
+- Approver(s): Founder
+- Context: One workshop business may operate several outlets. The delivered model (WP1–WP9) keeps customers and vehicles as business-level master data: the normalized plate is unique across the whole business and Owner/Admin see business-wide vehicle history. The founder chose to make each outlet an independent workspace, which changes stored-data ownership, uniqueness, personal-data exposure, history/report scope, and the set of cross-outlet operations. ADR-0002 records the target model and resolves D-13–D-17; PRD 1.2-draft carries the amended requirements.
+- Options: (a) keep the business-wide customer/vehicle master with outlet-scoped orders (status quo); (b) outlet-owned customers/vehicles with per-outlet plate uniqueness and history, per-outlet reports, and manual stock transfer as the only cross-outlet operation (chosen); (c) a consolidated all-outlet dashboard with per-outlet detail; (d) a central catalog with per-outlet stock. ADR-0002 §6 records A1–A7 and why each alternative was rejected.
+- Decision: option (b), approved for product direction on 2026-11-29. All operational data — including customers, vehicles, and vehicle history — is owned by exactly one outlet. There is no central catalog and no shared customer/vehicle master; the normalized plate is unique per outlet (`(outlet_id, normalized_plate)`), and the same person or plate may exist independently at each outlet as separate records with separate histories. History and every report/export are outlet-scoped for every role, including Owner and Admin, who must switch the active outlet. The single deliberate cross-outlet operation is an authorized, audited manual stock transfer. Existing data is reset/reseeded with no backfill because no real or staging data exists; the M1 split in ADR-0002 §7 remains the contingency for a non-empty dataset.
+- Rationale: each outlet must be an independent workspace so one branch's staff cannot read or change another branch's customers, vehicles, orders, stock, or reports; per-outlet figures stay unambiguous; and no new infrastructure, service, or sync channel is required. Option (a) keeps the shared master that exposes one outlet's records to another; (c) creates a total staff cannot reconcile to one outlet and complicates authorization; (d) reintroduces a central source of truth with propagation rules.
+- Consequences: customers and vehicles gain an outlet owner; the business-wide plate constraint and business-wide vehicle-history reads become defects once P1–P3 land. Owner/Admin lose a combined history and switch outlets instead. The same customer or plate at two outlets is two records with independent data (accepted duplication). Every read path must carry an active-outlet predicate; a missing predicate is a cross-outlet leak. Reports and CSV exports resolve exactly one outlet. Personal-data export, anonymization, and DSR search act per outlet record.
+- Rollback: revert to the business-wide customer/vehicle master before any outlet-scoped rows exist. After P1 ships, reversal needs a data merge/backfill decision, so the direction is effectively one-way once outlet-owned rows exist. No production data exists today; the development database is reset/reseeded.
+- Follow-ups: P1 (schema/constraints) and P2 (data preparation) are **sensitive** and each needs its own brief with `security-reviewer`; P3–P7 follow ADR-0002 §9, each with its own brief. `docs/plan/work-packages.md` marks the WP1–WP9 business-wide plate/history wording as superseded and records the P1–P7 plan; `docs/STATUS.md` §5 points here. Owner: engineering lead; before any implementation.
+- Links: `docs/adr/0002-multi-outlet-independent-data.md`; PRD 1.2-draft §2.5, §4.1, US-21 (FR-072–FR-075, BR-006, BR-012, BR-013); `docs/STATUS.md` §5; `docs/plan/work-packages.md` §2b.
+- Supersedes: none (amends the business-wide plate and history rules recorded in PRD 1.1-draft and ADR-0001 §1.1)
 
 ## 8. Suggested turnaround
 

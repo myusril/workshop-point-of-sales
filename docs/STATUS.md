@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Product | Workshop POS (working name; buyer may rebrand) |
-| Phase | WP9 merged; FR-071 branding wired (PR #11, `a7dab6e`); mobile router root fixed and verified on a real device (PR #12, `af371ef`); empty spare-part list explained as test-data contamination (PR #13, `da3f79d`), then a second cause found: a fresh install never fetched the catalog on an empty outbox, fixed and merged as PR #14 (`74e4141`, §7.22); offline sale/payment/sync verified on the real Infinix (§7.23); M3 handover verification open (printer/TalkBack, buyer credentials, signed manifest) |
+| Phase | WP9 merged; FR-071 branding wired (PR #11, `a7dab6e`); mobile router root fixed and verified on a real device (PR #12, `af371ef`); empty spare-part list explained as test-data contamination (PR #13, `da3f79d`), then a second cause found: a fresh install never fetched the catalog on an empty outbox, fixed and merged as PR #14 (`74e4141`, §7.22); offline sale/payment/sync verified on the real Infinix (§7.23); M3 handover verification open (printer/TalkBack, buyer credentials, signed manifest); multi-outlet independent-data implementation P1–P7 **not started** (`DEC-0025`, product direction approved 2026-11-29) |
 | Date | 2026-11-29 |
 | Code status | WP1–WP9 are merged to `main` (WP9 `98b17e0`, PR #10). WP9 adds encrypted backup/restore, handover evidence, WCAG 2.2 AA web sweep, third-party notices, and project-owned Bluetooth SPP ESC/POS transport. FR-071 branding is wired end to end: the saved name and logo render in the shell (expanded wordmark, 72 px collapsed rail, mobile top bar), the home heading and browser title, and the login card; every role can read branding while settings stay Owner-only. The mobile router root is fixed (PR #12, `af371ef`): provider modules moved to `src/providers`, `src/app` removed, and launch/login/four tabs verified on an Infinix X6882. The empty spare-part list was test-data contamination in the multi-outlet case, not a catalog/cache read defect (PR #13, `da3f79d`): an E2E-created outlet sorted before `Outlet Pusat` and had no products. It was not the whole story: a fresh install with an empty outbox never fetched the catalog because the cache refreshed only after an applied sale. The fix is merged as PR #14 (`74e4141`) and adds the bootstrap refresh, a re-read on cache change, retry copy, and a four-case regression test (§7.22). Offline sale/payment/sync was then verified on the real device (§7.23): local queue 1 with the server still at 0 orders, then automatic sync produced one `PAID` order, one payment, and one stock decrement 20→19. Real-device printing/TalkBack, APK measurements, production-sized restore, buyer credentials/signed manifest, and the remote CI run remain `NOT VERIFIED` |
 | Next gate | Offline sale/payment/sync is verified on a real device; complete the conflict-resolution drill, printer/TalkBack/APK/cold-start checks, production-sized/off-host restore, buyer credentials/signed manifest; remote CI remains `NOT VERIFIED` until a runner is attached |
@@ -39,9 +39,9 @@
 | `THIRD_PARTY_NOTICES.md` | Shipped third-party attribution | Delivered in WP9: shadcn/ui MIT, Lucide ISC + Feather MIT, Inter and IBM Plex Mono OFL, caniuse-lite CC-BY-4.0 attribution |
 | `docs/product/personal-data.md` | Buyer-as-Controller obligations and engineering controls | Draft; counsel review required |
 | `docs/ui/DESIGN.md`, `state-matrix.md`, `tokens.json` | Original clean-room design system shared by web and mobile | Draft for review; WP4 generates `packages/design-tokens` and renders the back-office shell/catalog/inventory; WP5 composes the same shell/components for customers, vehicles, and history; WP6 adds the order list, counter sale, order detail, payment sheet, and paper-white receipt preview/print pages |
-| `docs/plan/work-packages.md` | WP1–WP9, owned paths, dependencies, acceptance gates, PRD traceability | Proposed |
+| `docs/plan/work-packages.md` | Delivered WP1–WP9 record, owned paths, dependencies, acceptance gates, PRD traceability, and the current P1–P7 multi-outlet plan | WP1–WP9 delivered; business-wide plate/history wording marked superseded by ADR-0002/PRD 1.2-draft; P1–P7 planned, **not started** |
 | `docs/ops/handover-checklist.md` | Seller pre-delivery verification and evidence checklist | Executed in WP9; results and `NOT VERIFIED` items in `docs/ops/handover-evidence.md`; buyer/account/hardware items remain open |
-| `docs/ops/decision-policy.md` | Tier 1/2/3 decision authority for the buyer's team | Draft |
+| `docs/ops/decision-policy.md` | Tier 1/2/3 decision authority for the buyer's team | Draft; `DEC-0001`–`DEC-0025` recorded. `DEC-0025` (2026-11-29, Tier 3, Founder) approves outlet-scoped operational data; implementation not started |
 | `README.md`, `AGENTS.md` | Buyer setup guide and engineering rules | README carries the verified setup/gate/CI commands, hook install, real-device-only mobile path, backup enablement, licence/privacy pointers, and no internal paths; AGENTS.md records WP1–WP9 merged, CI/hooks, backup/RPO convention, generic ESC/POS transport (Epson SDK still `REVIEW`), and the optional-tooling keep decision |
 | `apps/mobile/` | Expo Android app + local SQLite cache/outbox + Jest/RNTL suite | WP7 (`589418d`) plus WP9 direct printing: project-owned Bluetooth SPP module, printer picker, 86 mobile unit tests green, Android debug build compiled. `fix/mobile-router-root` (§7.20) moves the provider/runtime modules to `src/providers`, adds the route-root guard (88 tests / 13 suites), and verifies launch, Owner login, and the four tabs on a real Infinix X6882; real-device printing/TalkBack `NOT VERIFIED` |
 | `.omp/`, `orca.yaml`, `.worktreeinclude`, `AGENTS.md` | Optional development aids | Founder decision 2026-11-28: keep as optional tooling; README states they may be deleted without affecting the product; `.brief/` stays untracked |
@@ -139,9 +139,12 @@
 | Denial and cache controls | Cross-outlet denials must be indistinguishable from "not found", rate-limited, and Owner-visible; mobile outlet caches are purged on disk, not hidden | **Documented only.** No denial, rate-limit, or cache-purge code changed; AC21.5/AC21.5b/AC21.7 are requirements |
 | Deactivated outlet and DSR locator | D-16 resolved: Owner-only read. D-17 resolved: no locator in MVP; outlet-by-outlet DSR search with evidence | **Documented only.** No deactivation or locator behavior exists; no code changed |
 
-**Not done by this record:** schema, migration/backfill, API, UI, transfer workflow, mobile cache change, report change, tests, or production action. `docs/plan/work-packages.md` still describes business-wide plate uniqueness and must be revised by its owner before implementation.
+**Not done by this record:** schema, migration/backfill, API, UI, transfer workflow, mobile cache change, report change, tests, or production action. **Update 2026-11-29:** `docs/plan/work-packages.md` now marks the WP1–WP9 business-wide plate/history wording as superseded and carries the P1–P7 plan; implementation remains **not started**.
 
-**Decision-log follow-up (outside this task).** `docs/ops/decision-policy.md` §7 has no entry yet for the 2026-11-29 decisions; the last logged entry is `DEC-0024`, and that file is outside this task's owned paths. The policy owner must append an entry before implementation. Proposed: **DEC-0025**, Tier 3, "All operational data, including customers and vehicles, is outlet-scoped; no central catalog or shared customer/vehicle master; history and reports are per outlet; existing data is reset/reseeded with no backfill (M1 split as contingency)", context "founder multi-outlet direction, PRD 1.2-draft, ADR-0002", decider Founder, approver Founder, status "approved (product direction; implementation not started)", link `docs/adr/0002-multi-outlet-independent-data.md`. If the policy owner prefers one entry per decision, split D-14/D-15 (Tier 2), D-16 (Tier 3), and D-17 (Tier 2) into their own entries.
+**Decision log.** `DEC-0025` is recorded in `docs/ops/decision-policy.md` §7 (summary table and detailed entry): Tier 3, decider Founder, approver Founder, status **approved** for product direction, implementation **not started**; links `docs/adr/0002-multi-outlet-independent-data.md`, PRD 1.2-draft §2.5, and this page. P1 (schema and constraints) is the next implementation brief and is **sensitive**; no phase has started.
+
+**Contradiction scan (2026-11-29).** Current requirement docs were checked for business-wide plate uniqueness and Owner/Admin business-wide vehicle history. No unlabeled contradiction remains in the three docs owned by this task: `docs/plan/work-packages.md` marks the WP2/WP5 delivered wording as superseded, and this page with PRD 1.2-draft/ADR-0002 states the per-outlet rule. Residual stale wording outside this task's owned paths is recorded in the risk row "Stale business-wide wording…" and must be revised by those owners before P1; `AGENTS.md` is explicitly out of scope.
+
 
 ---
 
@@ -165,7 +168,7 @@
 | Cross-outlet data leak after outlet isolation ships | One branch's staff sees another branch's customers, vehicles, orders, or reports; personal-data exposure | Server-side active-outlet predicate on every read, denial audit, per-resource integration matrix, mobile cache reset on switch, SM-11 target of zero incidents | Engineering |
 | Existing customer/vehicle split mis-assigns data (only if non-empty data appears) | A customer or vehicle becomes invisible at the branch that served it, or personal data is duplicated to an outlet that never used it | No real data exists now, so reset/reseed avoids the risk; if data appears, use the M1 contingency with dry-run counts, backup, reconciliation, and a flagged review queue | Engineering + Buyer |
 | Manual transfer corrupts stock or reports | Stock moves twice, source goes negative, or a transfer is counted as revenue | Paired atomic ledger rows, no-override non-negative source, idempotency key, no order/payment rows, transfer acceptance tests | Engineering |
-| Stale business-wide wording in `docs/plan/work-packages.md` and `AGENTS.md` | Implementers follow the old rule and rebuild a business-wide plate constraint or history read, recreating the exposure | Their owners revise WP2/WP5 and the plate/history lines before implementation; PRD 1.2-draft and ADR-0002 are the current product/architecture source; `AGENTS.md` is not edited by this docs task | Engineering lead |
+| Stale business-wide wording outside the reconciled plan | Implementers follow the old rule and rebuild a business-wide plate constraint or history read, recreating the exposure | `docs/plan/work-packages.md` is reconciled (WP2/WP5 and traceability marked superseded; P1–P7 recorded). Remaining stale text: `AGENTS.md` (explicitly out of scope), `docs/adr/0001-stack-and-architecture.md` §1.1/§3.5 (amended by ADR-0002 but not inline), and the product-truth line in `docs/marketing/competitors.md`. Their owners must revise before P1; PRD 1.2-draft and ADR-0002 are the current product/architecture source | Engineering lead + doc owners |
 
 ---
 
@@ -287,7 +290,7 @@ The only post-gate edit is this documentation section and the status fields abov
 
 ### 7.7 WP5 execution checks (2026-11-27, branch `feat/wp5-customers-vehicles-history`)
 
-WP4 was merged to `main` as PR #4 (`cdf3036`) before WP5 started. Focused checks below were run after the consolidated review repair round; the aggregate gate runs once on the frozen candidate after the completion audit.
+WP4 was merged to `main` as PR #4 (`cdf3036`) before WP5 started. Focused checks below were run after the consolidated review repair round; the aggregate gate runs once on the frozen candidate after the completion audit. **Historical scope note:** these checks record the delivered business-wide plate/history behavior; PRD 1.2-draft (BR-006/BR-012) supersedes it with per-outlet plate uniqueness and outlet-scoped history for every role (P1/P3, not started).
 
 | Check | Result |
 |---|---|
@@ -308,7 +311,7 @@ WP4 was merged to `main` as PR #4 (`cdf3036`) before WP5 started. Focused checks
 
 - History is read-only and empty in a fresh installation until WP6 writes orders; populated rows are proven by integration tests and a synthetic-order Playwright fixture, never by a fake order API.
 - Performance target NFR-002/AC10.5 (first page ≤ 5 s p95 at 1,000 orders) is structural only; the 1,000-order pagination test proves correctness, not latency. Real measurement is WP8.
-- Customer/vehicle master data is business-level because the schema has no outlet column (BR-006/D-5); Cashier/Mechanic outlet scope applies to order history, not master rows. A Cashier can edit a customer/vehicle used at another outlet; a Mechanic can read the masked list but not the full detail. Changing master visibility would require a data-model change (WP2) and is not done here.
+- Customer/vehicle master data is business-level because the schema has no outlet column (BR-006/D-5); Cashier/Mechanic outlet scope applies to order history, not master rows. A Cashier can edit a customer/vehicle used at another outlet; a Mechanic can read the masked list but not the full detail. Changing master visibility would require a data-model change (WP2) and is not done here. **Historical:** DEC-0025/ADR-0002 supersede this with outlet-owned master data; P1/P3 implement it (not started).
 - Masked phone search is an authenticated existence oracle and WP5 endpoints have no per-user rate limit; denial and export/anonymize spam is bounded only by authentication. WP8 owns edge/rate-limit hardening.
 - Anonymization clears the customer row only; plate/VIN/vehicle notes and order linkage remain for financial integrity. Field-level retention is counsel-required (PRD §7.4/D-6).
 - Export is order-level JSON (no payment references/line descriptions) and uncapped; a very large history is a memory risk, not solved here.
@@ -729,6 +732,18 @@ Device: same Infinix X6882 / Android 14 (`adb devices` state `device`, no emulat
 | Not covered | iOS; TalkBack ordering announcement; the Mechanic-filtered list on device; the loading, empty-server-list, one-row, and fetch-error states on device (only the five-row fresh cache and the offline read were exercised; the repository test covers empty/single-row at the read level only); long-payload or narrow-screen overflow stress beyond the five-card scroll; and an on-device recreation of the legacy insertion-order cache |
 | Preserved behavior | The regression suite covers the empty and single-row states ([] and the single row). The on-screen list was read after refresh, remount, relaunch, and offline; the Mechanic filter plus `orderListItemSchema` validation still run after it on unchanged screen code. The Mechanic view itself remains **NOT VERIFIED** on device. No count, scroll hint, pagination, schema, API, cache-pruning, or application-code change was made |
 
+### 7.28 Documentation governance closeout — DEC-0025 and multi-outlet plan (2026-11-29)
+
+| Check | Observed |
+|---|---|
+| Task class | Docs-only, `standard`; no code, schema, migration, seed, test, CI, hook, dependency, or deployment change |
+| Files changed | `docs/ops/decision-policy.md`, `docs/plan/work-packages.md`, `docs/STATUS.md` only (`git diff --stat`: 3 files) |
+| DEC-0025 recorded | Summary row and detailed entry in `docs/ops/decision-policy.md` §7: Tier 3, decider Founder, approver Founder, status `approved` (product direction), implementation **not started**; links ADR-0002, PRD 1.2-draft §2.5, and STATUS §5 |
+| Work packages | WP1–WP9 history retained; WP2/WP5 and the traceability rows marked superseded by ADR-0002/PRD 1.2-draft; §2b records P1–P7, marks P1/P2 **sensitive**, requires one brief per phase, and states none started |
+| Contradiction scan | No unlabeled business-wide plate or Owner/Admin business-wide history rule remains in the three owned docs; every remaining mention is labeled historical/superseded. Stale text outside ownership is listed in §6 and must be revised by its owners before P1 |
+| Decision review | `decision-reviewer` verdict **APPROVE**, no required corrections; Tier 3 confirmed; no unresolved Tier 3 item requiring a founder `ask` |
+| Diff hygiene | `git diff --check` exited 0. No application tests, `scripts/check.sh`, migration, deployment, or production action was run or claimed |
+
 ## 8. Approved kickoff decisions
 
 Recorded 2026-11-26 from the product owner. These close the corresponding open questions for implementation; they do not replace legal or tax counsel.
@@ -743,7 +758,7 @@ Recorded 2026-11-26 from the product owner. These close the corresponding open q
 | Printer | **Generic ESC/POS now, with pilot**: project-owned Bluetooth SPP transport for 58/80 mm, no Epson SDK; PDF/share fallback | Epson SDK remains `REVIEW` and uninstalled; multi-brand hardware printing is piloted by the buyer (founder decision 2026-11-28) |
 | Retention | **10 years, anonymize personal fields on deletion request** | Preserve financial/audit records; counsel still confirms duration |
 | Branding | **“Workshop POS” placeholder** until the buyer supplies name/logo | No invented brand assets |
-| P1 scope | **Include audited pre-`PAID` payment correction and cycle count** | FR-048 and FR-056 are MVP; QA must map them to their stories |
+| MVP priority P1 scope | **Include audited pre-`PAID` payment correction and cycle count** | FR-048 and FR-056 are MVP; QA must map them to their stories. This is the MVP-priority label, not the multi-outlet P1 schema phase (`DEC-0025`) |
 
 **Still open before production:** Epson SDK redistribution terms, tax rounding confirmation, privacy notice and retention counsel, and the buyer's support/warranty contract.
 
@@ -751,7 +766,7 @@ Recorded 2026-11-26 from the product owner. These close the corresponding open q
 
 1. Obtain buyer counsel review for the privacy notice, retention duration, tax rounding, and any future Epson SDK integration; record the signed outcomes.
 2. D-13–D-17 are resolved (2026-11-29). No backfill is required because no real data exists; implementation may reset/reseed the development database. If a non-empty dataset appears, the M1 contingency applies and the founder designates a legacy outlet before the run.
-3. Split implementation into separate briefs: (a) schema + reset/reseed for customer/vehicle outlet ownership; (b) outlet-scoped read/write services and denial audit; (c) web outlet switch/history/report surfaces; (d) mobile cache purge/pending-queue rules; (e) manual transfer. None is started by this documentation task; P1/P2 remain a **sensitive** implementation.
+3. Implement multi-outlet independent data as P1–P7 (ADR-0002 §9; `DEC-0025`), one brief per phase. P1 (schema/constraints) and P2 (reset/reseed) are **sensitive**; P1 is the next brief. None is started by this documentation task.
 4. WP1–WP9 are merged to `main` (WP9 PR #10, `98b17e0`); FR-071 branding wiring is merged as PR #11 (`a7dab6e`); no merge action remains.
 5. The buyer must run the hardware pilot on a real Android device and its 58/80 mm printers, repeat TalkBack/touch-target checks, re-measure production-sized RTO, exercise an off-host restore, and attach a monitoring/alert route. No emulator result is accepted.
 6. The buyer must repeat the checklist on a clean host and complete the account/domain/credential transfer, signed manifest, and tag. Those items are deliberately not marked complete here.
