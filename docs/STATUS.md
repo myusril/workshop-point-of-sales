@@ -681,6 +681,20 @@ Device: same Infinix X6882 / Android 14 (`adb devices` state `device`, no emulat
 | Limit | The cache snapshot at the first observation was overwritten by later refreshes, so the exact 16:56 row set is not recoverable. The viewport/ordering mechanism is reproduced on the current cache (5 rows) and is independent of the row count |
 | Recommended fix | Order cached orders deterministically newest-first (for example by the payload `createdAt`) and show a count or scroll affordance. Code is unchanged; the main-branch gate requires a brief and `/new-task` before editing |
 
+### 7.27 Pesanan server cached-order ordering — fix and verification (2026-11-29)
+
+| Check | Observed |
+|---|---|
+| Fix | `listCachedOrders` (`apps/mobile/src/db/repository.ts`) now reads the outlet's cached rows, sorts by payload `createdAt` newest-first with `cached_at` DESC then `id` ASC as tiebreakers, and applies the existing 50-row limit after the sort. The sort is JS-side so a malformed legacy payload cannot fail the whole read. Cache writes, detail-cache upserts, schema, API, and the Pesanan UI are unchanged |
+| Regression test (before) | `npm run test:unit --workspace @workshop-pos/mobile -- tests/cached-orders.test.ts` → **FAIL**, 3 failed / 1 passed. Four rows sharing one `cached_at` returned `order-1..order-4` (insertion order); limit 2 returned `order-2, order-1`; two DBs with reversed insertion of equal `createdAt` returned different orders |
+| Regression test (after) | Same command → **PASS**, 5 passed / 5 total (`newest-first`, `limit-after-sort`, equal-`createdAt` determinism across insertion orders, empty/single-row states, malformed-payload resilience) |
+| Mobile gates | `npm run typecheck --workspace @workshop-pos/mobile` and `npm run lint --workspace @workshop-pos/mobile` → exit 0; `npm run test:unit --workspace @workshop-pos/mobile` → **PASS**, 15 suites / 97 tests |
+| Aggregate gate | `bash scripts/check.sh` → exit 0, `All gates passed` (license, all-workspace typecheck/lint, mobile 97, web 125, auth 208, contracts 77, core 55, db 11, design-tokens 4, integration 173 + 41 + 63, Playwright 65, build). The E2E setup resets the disposable dev DB; a pre-gate `pg_dump` was restored afterward and all 5 orders including `INV/2026/000005` were verified present |
+| Device cache data | Infinix X6882 (`adb devices` state `device`, no emulator). The pulled `cached_orders` held 5 rows with one shared `cached_at = 2026-11-28T18:25:03.307Z` and the newest `INV/2026/000005` at rowid 5. Running the shipped `listCachedOrders` against that device cache file returned `INV/2026/000005, 000004, 000003, 000002, 000001` |
+| Device UI | **NOT VERIFIED** — the installed debug app opened the new Metro bundle but showed the 6-digit `Perangkat terkunci` screen; the dev PIN is not stored in the repository, so the on-screen `Pesanan server` card order could not be observed. No emulator was used |
+| Not covered | iOS, TalkBack ordering announcement, and the on-screen result after refresh/remount (blocked by the device lock above) |
+| Preserved behavior | The regression suite now also covers the empty and single-row states ([] and the single row). The repository read returns all 5 cached rows, and the Mechanic filter plus `orderListItemSchema` validation still run after it on unchanged screen code. Scroll reachability, the on-screen card order after refresh/remount, and the Mechanic view on device are **NOT VERIFIED** because the device UI was locked. No count, scroll hint, pagination, schema, API, or cache-pruning change was made |
+
 ## 8. Approved kickoff decisions
 
 Recorded 2026-11-26 from the product owner. These close the corresponding open questions for implementation; they do not replace legal or tax counsel.

@@ -924,16 +924,58 @@ export async function getCachedOrder(
   return rows[0] ? parseJson<unknown>(rows[0].payload, null) : null;
 }
 
+interface CachedOrderRow {
+  id: string;
+  payload: string;
+  cached_at: string;
+}
+
+/** Payload `createdAt` as epoch milliseconds; malformed or legacy rows return null. */
+function parseOrderCreatedAt(payload: unknown): number | null {
+  if (typeof payload !== "object" || payload === null || !("createdAt" in payload)) {
+    return null;
+  }
+  const createdAt = payload.createdAt;
+  if (typeof createdAt !== "string") return null;
+  const parsed = Date.parse(createdAt);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
 export async function listCachedOrders(
   db: SqlDatabase,
   outletId: string,
   limit = 50,
 ): Promise<unknown[]> {
-  const rows = await db.all<{ payload: string }>(
-    "SELECT payload FROM cached_orders WHERE outlet_id = ? ORDER BY cached_at DESC LIMIT ?",
-    [outletId, limit],
+  // One refresh writes every row with the same cached_at, so ordering by that
+  // column alone falls back to SQLite row order. Sort by the order's own
+  // createdAt newest-first instead, then apply the limit. The sort runs in JS
+  // because json_extract would fail the whole read on a malformed legacy row.
+  const rows = await db.all<CachedOrderRow>(
+    "SELECT id, payload, cached_at FROM cached_orders WHERE outlet_id = ?",
+    [outletId],
   );
-  return rows.map((row) => parseJson<unknown>(row.payload, null));
+  const entries = rows.map((row) => {
+    const value = parseJson<unknown>(row.payload, null);
+    return {
+      id: row.id,
+      cachedAt: row.cached_at,
+      createdAt: parseOrderCreatedAt(value),
+      value,
+    };
+  });
+  entries.sort((left, right) => {
+    if (left.createdAt !== null && right.createdAt !== null) {
+      if (left.createdAt !== right.createdAt) return right.createdAt - left.createdAt;
+    } else if (left.createdAt === null && right.createdAt !== null) {
+      return 1;
+    } else if (left.createdAt !== null && right.createdAt === null) {
+      return -1;
+    }
+    if (left.cachedAt !== right.cachedAt) return left.cachedAt < right.cachedAt ? 1 : -1;
+    if (left.id === right.id) return 0;
+    return left.id < right.id ? -1 : 1;
+  });
+  return entries.slice(0, Math.max(0, limit)).map((entry) => entry.value);
 }
 
 export async function purgeLocalData(db: SqlDatabase): Promise<void> {
