@@ -4,8 +4,8 @@
 |---|---|
 | Product | Workshop POS (source-code handover to the buyer) |
 | Audience | The purchasing workshop (bengkel) owner and their advisors |
-| Date | 2026-11-26 |
-| Companion documents | `docs/product/PRD.md` §7 (PD-01–PD-07), `docs/adr/0001-stack-and-architecture.md`, `docs/ops/license-inventory.md` |
+| Date | 2026-11-29 |
+| Companion documents | `docs/product/PRD.md` §7 (PD-01–PD-07), `docs/adr/0001-stack-and-architecture.md`, `docs/adr/0002-multi-outlet-independent-data.md`, `docs/ops/license-inventory.md` |
 | Legal disclaimer | **This document is an engineering inventory, not legal advice.** Indonesia's Law No. 27 of 2022 on Personal Data Protection (UU PDP) has obligations whose exact thresholds, timelines, and registration duties must be confirmed by the buyer's own legal counsel (all such items are marked **Counsel required**). The buyer, not the implementer, is responsible for compliance. |
 
 ---
@@ -23,16 +23,33 @@ Complete inventory mirrors `docs/product/PRD.md` §7.2. Summary here for the buy
 | Ref | Category | Fields | Data subject | Purpose | Lawful-basis candidate | Where stored |
 |---|---|---|---|---|---|---|
 | PD-01 | Staff account | name, phone, email/username, role, outlet assignment; password (hashed only, never plaintext/logged) | Staff | Authentication, attribution, contact | Employment/engagement; legitimate interest (security) | PostgreSQL `users`, Better Auth tables; sessions hashed |
-| PD-02 | Customer | name, phone (required), address (optional), notes | Customer | Transactions, receipts, follow-up | Contract performance; legitimate interest | PostgreSQL `customers` |
-| PD-03 | Vehicle | plate number (normalized), VIN/engine number (optional), brand/model/year/color, odometer, notes | Customer (indirectly — plate + vehicle identity link to a person) | Vehicle identification, service history | Contract performance; legitimate interest | PostgreSQL `vehicles` |
+| PD-02 | Customer | name, phone (required), address (optional), notes | Customer | Transactions, receipts, follow-up | Contract performance; legitimate interest | PostgreSQL `customers`, **owned by one outlet** |
+| PD-03 | Vehicle | plate number (normalized), VIN/engine number (optional), brand/model/year/color, odometer, notes | Customer (indirectly — plate + vehicle identity link to a person) | Vehicle identification, service history | Contract performance; legitimate interest | PostgreSQL `vehicles`, **owned by one outlet**; unique plate per outlet |
 | PD-04 | Payment records | amount, method, reference note (may contain account name/number if typed by staff) | Customer | Financial reconciliation, disputes | Contract performance; legal obligation (bookkeeping) | PostgreSQL `orders`, `payments`, `refunds` |
 | PD-05 | Audit log | actor ID, action, target, timestamp, before/after detail | Staff (and indirectly customers) | Accountability, security | Legitimate interest; legal obligation | PostgreSQL `audit_log` (append-only) |
-| PD-06 | Service history | orders, line items, mileage per vehicle/person | Customer | Warranty-style history, diagnostics, trust | Contract performance | PostgreSQL `orders`, `order_lines` |
+| PD-06 | Service history | orders, line items, mileage per vehicle/person | Customer | Warranty-style history, diagnostics, trust | Contract performance | PostgreSQL `orders`, `order_lines`; readable only in the owning outlet |
 | PD-07 | Session/technical | session tokens (stored hashed), mobile device identifiers, sync-queue metadata | Staff | Security, offline-sync integrity | Legitimate interest | PostgreSQL `sessions`, `devices`, `idempotency_keys`; on-device `expo-sqlite` outbox |
 
 **Minimization rules (PRD PD-02).** Only these fields are collected for these stated purposes. UI carries a Bahasa-Indonesia warning on free-text note fields not to enter unnecessary personal or sensitive data. Passwords are never logged or stored in plaintext; audit entries store actor IDs, not credentials; phone numbers are never written to application logs, error output, or CSV exports beyond the minimum columns the report requires (AC19.x). Device-local outbox holds only what is needed to sync a queued sale and is cleared on confirmed sync and on logout (PD-03 in PRD §7.3).
 
 **Sensitive/specific personal data (UU PDP categories).** None is deliberately collected. Free-text fields could leak such data — mitigated by the minimization warning; **Counsel required** to confirm the privacy-notice wording covers this residual risk.
+
+### 2.1 Outlet ownership of customer and vehicle personal data (2026-11-29)
+
+The founder decided that all operational data is outlet-scoped, including customers and vehicles. This changes the personal-data model as follows:
+
+- **One outlet owns each record.** A customer (PD-02) and a vehicle (PD-03), and the service history (PD-06) derived from them, belong to exactly one outlet. A record is listed, searched, edited, exported, anonymized, and retained only within that outlet (PRD BR-012, FR-072).
+- **No shared master.** A customer who visits two outlets exists as two independent customer records. A plate serviced at two outlets exists as two independent vehicle records with separate histories. The product does not merge, link, or suggest across outlets, so a staff member at Outlet B cannot learn that the same person or plate exists at Outlet A.
+- **Owner/Admin access is one outlet at a time.** The Owner and Admin may switch the active outlet and then see that outlet's data. They do not get a combined customer list, combined vehicle history, combined export, or consolidated report. Seeing another outlet's record is a deliberate switch, and each switch is part of the session context.
+- **Anonymization and export are per outlet record.** A data-subject request is fulfilled against the record(s) in the outlet where the request is handled. If the same person has records at several outlets, each record is a separate action; anonymizing one must not reveal or modify another. No merged personal-data export exists.
+- **Stock transfer is the only cross-outlet operation.** A manual transfer (PRD BR-013) carries product quantity, source/destination outlet, product mapping, and a reason. It carries **no** customer name, phone, plate, vehicle, order, or service history, so it is not a personal-data transfer between outlets.
+- **Device caches are purged, not hidden.** On outlet switch, sign-out, or loss of an outlet assignment, the mobile app purges or replaces that outlet's cached customer, vehicle, order, catalog, and stock rows on disk (PRD FR-074, AC21.7). A cached row must not survive an outlet the staff member can no longer access.
+- **Reason fields are minimized.** Void, adjustment, and transfer reasons carry a minimization warning and a length cap; staff must not paste customer personal data into them, and the audit stores only the validated reason (PRD §7.2).
+- **Deactivated outlet (D-16 resolved).** A deactivated outlet's history is readable only by the Owner for reporting, DSR, and transfer-out; it is hidden from Cashier/Mechanic and from mobile starts, and accepts no new order, stock-in, or transfer-in (PRD AC21.13).
+- **Data-subject search (D-17 resolved).** The product does not merge customer records and provides no cross-outlet locator in MVP. A DSR search is performed outlet by outlet, and the evidence records which outlets were checked. A counts-only, Owner-only, audited locator is a possible later feature; it must never return fields or a merged profile.
+- **Migration mapping is restricted.** If the contingency split in ADR-0002 §7.2 is ever used, its temporary mapping links one person's records across outlets; it must not be exposed in any product read, report, export, or audit view, and must be disposed of after reconciliation or given an explicit retention rule.
+
+**Migration consequence.** The founder confirmed on 2026-11-29 that no real or staging data exists and the development database may be reset and reseeded, so no backfill is required. The per-outlet schema is applied to the reset database. If a non-empty dataset ever appears, the M1 contingency in ADR-0002 §7.2 applies, and its mapping must stay restricted as described above. Until the schema change is implemented and verified, no implementation may claim that outlet isolation of personal data is complete. The migration itself is not performed by this document.
 
 ## 3. Lawful bases — candidate mapping (Counsel required)
 
@@ -49,8 +66,8 @@ Complete inventory mirrors `docs/product/PRD.md` §7.2. Summary here for the buy
 |---|---|---|
 | Notice & transparency | Delivered privacy-notice template in Bahasa Indonesia (fill-in-the-blank; counsel finalizes); shown at first staff login and at the counter if the buyer chooses to publish it | Buyer (content), vendor (template) |
 | Consent management | Not implemented in MVP because the candidate bases above are contract/employment/legitimate-interest, not consent. If counsel requires consent for any flow, add a Settings flag + consent record table (audited). **Counsel required** | Buyer/counsel |
-| Access / correction | Owner can export a subject's data (JSON/CSV, AC20.1 audit entry, PD-04 in PRD §7.4); permitted roles can edit customer/vehicle/staff fields; edits audited | Vendor (tooling), Buyer (process) |
-| Deletion / anonymization | Owner-only anonymize action (Appendix A: "Export/anonymize personal data" is Owner only) — sets name/phone/address/notes to null/placeholder while **preserving** financial and audit rows; the action itself is audited (AC20.1) | Vendor (tooling), Buyer (process) |
+| Access / correction | Owner can export the subject's data **for the owning outlet record** (JSON/CSV, AC20.1 audit entry, PD-04 in PRD §7.4); permitted roles can edit customer/vehicle/staff fields only in that outlet; edits audited. No cross-outlet merged export | Vendor (tooling), Buyer (process) |
+| Deletion / anonymization | Owner-only anonymize action (Appendix A: "Export/anonymize personal data" is Owner only) — sets name/phone/address/notes to null/placeholder while **preserving** financial and audit rows; acts on one outlet record per action and is audited with field names/counts, never erased values (AC20.1) | Vendor (tooling), Buyer (process) |
 | Retention schedule | Defaults in §5; enforced by a documented cleanup/anonymization job in `packages/db` (NFR-010) | Vendor (job), Buyer (schedule) |
 | Breach detection & response | Audit log + system logs allow reconstructing what was accessed, by whom, when (PRD §7.6); delivered breach-runbook template (detect → contain → assess → notify per counsel → remediate → record) | Buyer |
 | Breach notification timelines | **Counsel required.** UU PDP requires notifying affected parties and the authority; PRD §7.6 requires vendor-operated hosting (if any) to commit to ≤ 24 h notification of the Controller. Exact regulator thresholds must be confirmed by counsel | Buyer + counsel |
@@ -70,11 +87,13 @@ Complete inventory mirrors `docs/product/PRD.md` §7.2. Summary here for the buy
 
 **Deletion vs financial-record conflict (explicit rule).** A data subject's right to erasure **collides with bookkeeping/tax retention** for orders, payments, and audit entries. The delivered mechanism is **anonymization, not deletion** (PRD D-6, PD-04): personal identifiers on the *subject* are removed; the *financial rows* remain (amounts, dates, line items, plate linkage retained only to the extent counsel directs). This is an irreversible action, audited, Owner-only. **Counsel required** to confirm exactly which fields must be erased vs retained, and whether plate linkage may survive anonymization of the person.
 
+**Per-outlet retention (2026-11-29).** Because a customer or vehicle is an outlet-owned record, retention and anonymization run per record. Deleting or anonymizing the Outlet A record does not reach an independent Outlet B record for the same person or plate, and the product must not offer a cross-outlet "delete this person everywhere" action in MVP. If the buyer receives one erasure request from a person with records at several outlets, the Owner fulfils it outlet by outlet; the DSR record should note each outlet action. **Counsel required** on whether the buyer must search all outlet records when responding to one request.
+
 ## 6. Security controls mapped to the architecture
 
 | Control | Where implemented | UU PDP relevance |
 |---|---|---|
-| RBAC + outlet scoping | Server-side role/outlet guard per endpoint (Appendix A); cross-outlet denial audited (AC16.4) | Least privilege; limits who can read personal data |
+| RBAC + outlet ownership | Server-side role/outlet guard per endpoint (Appendix A); every request resolves exactly one active outlet; a customer/vehicle is readable only through its owning outlet; cross-outlet denial audited with actor, action, and target outlet — never the other outlet's PII (AC16.4, AC21.5) | Least privilege; limits who can read personal data |
 | Audit log | Append-only, DB-trigger protected; Owner-only view | Accountability, breach investigation |
 | Encryption in transit | TLS 1.2+ via Caddy for all client–server traffic (NFR-007) | Confidentiality/integrity |
 | Encryption at rest | Backups encrypted (NFR-009); DB volume encryption depends on buyer host — recommended LUKS/disk-level encryption on the VPS; **not enabled by default in Compose** — buyer/host decision | Confidentiality of stored personal data |
@@ -91,11 +110,11 @@ Complete inventory mirrors `docs/product/PRD.md` §7.2. Summary here for the buy
 Who receives the request → who acts → what the tooling provides:
 
 1. **Intake:** a data subject (customer, staff member) contacts the workshop directly (walk-in, phone, WhatsApp). Requests are **not** digital-first in MVP — the product does not provide a public request portal (out of scope §2.3).
-2. **Identity verification:** the Owner verifies identity in person or via known contact details — process step, not product code.
-3. **Action via the product:**
-   - *Access/export:* Owner runs the per-subject export (JSON/CSV). Audited.
-   - *Correction:* permitted roles edit the fields directly (Appendix A). Audited.
-   - *Deletion/anonymization:* Owner runs the anonymize action (§5, §6). Audited. If any **retained** financial row must stay per counsel, the anonymize action leaves it intact and explains the retention on screen.
+2. **Identity verification and scope:** the Owner verifies identity in person or via known contact details — process step, not product code. The Owner also records which outlets were searched, because records are independent and the product does not merge them (D-17).
+3. **Action via the product (one outlet record at a time):**
+   - *Access/export:* Owner switches to the owning outlet and runs the per-subject export (JSON/CSV). Audited. If the subject has records at several outlets, repeat per outlet; do not merge the files into one cross-outlet profile.
+   - *Correction:* permitted roles edit the fields directly in the owning outlet (Appendix A). Audited.
+   - *Deletion/anonymization:* Owner runs the anonymize action on the outlet record (§5, §6). Audited. If any **retained** financial row must stay per counsel, the anonymize action leaves it intact and explains the retention on screen. An independent record at another outlet is a separate action.
 4. **Response:** the Owner responds to the subject within the timeline counsel advises (**Counsel required** — UU PDP specifies a statutory window; not restated here as it is not an engineering fact).
 5. **Record:** the DSR itself (who asked, when, what was done) is recorded via the audit log entries generated by steps 3a/3c, so the buyer can evidence compliance later.
 
@@ -126,7 +145,22 @@ The implementer transfers the system **clean of live personal data**:
 | C6 | Privacy-notice content in Bahasa Indonesia (§4) | Template delivered; counsel finalizes wording |
 | C7 | Any cross-border transfer if the buyer chooses non-Indonesian hosting (§4, D-3) | UU PDP transfer assessment required |
 | C8 | Whether any post-MVP feature (e.g., WhatsApp follow-up) would change lawful bases or require consent (out of MVP scope) | Only relevant if buyer adds such features later |
+| C9 | Whether the buyer must search every outlet record when responding to one erasure or access request from a person who visited several outlets | Outlet isolation makes each record independent; the cross-outlet search obligation is a legal-process question, not a product default |
 
 ---
 
-*No application code, CI pipelines, or git hooks are created by this document. Version/license evidence lives in `docs/ops/license-inventory.md`; architecture rationale lives in `docs/adr/0001-stack-and-architecture.md`.*
+## 10. Product decisions that affect personal data (resolved 2026-11-29)
+
+Founder decisions recorded in the PRD. They are documentation; none is implemented by this document.
+
+| ID | Decision | Effect on personal data | Status |
+|---|---|---|---|
+| D-13 | How existing business-wide customer/vehicle rows are split into outlet records | No backfill: no real data; reset/reseed. M1 split is the contingency if non-empty data appears | **Resolved 2026-11-29 — reset/reseed; no backfill** |
+| D-14 | Whether a stock transfer may auto-create a destination product | No direct personal-data effect (transfer carries no customer/vehicle data); missing destination product blocks the transfer | **Resolved 2026-11-29 — block; no auto-create** |
+| D-15 | Whether a stock transfer needs a second approver or a draft→approve step | No direct personal-data effect; one-step Owner/Admin transfer is approved | **Resolved 2026-11-29 — one step, audited** |
+| D-16 | Who may read a deactivated outlet's historical personal data | Owner-only read for reporting, DSR, and transfer-out; hidden from other roles and mobile starts | **Resolved 2026-11-29 — Owner-only read** |
+| D-17 | Whether to build an Owner-only cross-outlet locator (counts only) for DSR searches | No locator in MVP; Owner searches outlet by outlet and records evidence | **Resolved 2026-11-29 — no locator** |
+
+---
+
+*No application code, CI pipelines, or git hooks are created by this document. Version/license evidence lives in `docs/ops/license-inventory.md`; architecture rationale lives in `docs/adr/0001-stack-and-architecture.md` and `docs/adr/0002-multi-outlet-independent-data.md`.*

@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | Working product name | **Workshop POS** (placeholder — the buyer may rename and rebrand; see FR-071) |
-| Version | 1.1-draft |
-| Date | 2026-11-26 |
+| Version | 1.2-draft |
+| Date | 2026-11-29 |
+| Change in 1.2-draft | Adds multi-outlet independent data: §2.5 product rules, `FR-072`–`FR-075`, `BR-013`, and US-21; amends `FR-004`, `FR-021`, `FR-024`, `FR-067`, `BR-006`, `BR-012`, and NFR-012; resolves D-5 to **plate uniqueness per outlet** and records the before/after amendment in §4.1. Resolves D-13 (no production data; reset/reseed, no backfill required), D-14 (block transfer when the destination product is missing), D-15 (one-step Owner/Admin transfer with audit), D-16 (deactivated outlet is Owner-only read), and D-17 (no cross-outlet locator in MVP). No code, schema, migration, or test is implemented by this revision. |
 | Change in 1.1-draft | Adds §2.4 functional requirement catalog, defining `FR-001`–`FR-071` exactly once each, and records the two resulting open decisions D-11 (payment correction before `PAID`) and D-12 (cycle count in MVP). No acceptance criterion, business rule, NFR, personal-data requirement, or success metric was altered. |
 | Status | Draft for buyer review |
 | Audience | The purchasing workshop (bengkel) owner and their future engineering / QA team |
@@ -50,7 +51,7 @@ Secondary reader: the **buyer's engineering team**, who will implement, operate,
 ### 1.3 Jobs to be done
 
 - **JTBD-1.** "When a walk-in customer wants parts and labor together, I want one transaction that prices the mix correctly (discount, PPN, split payment) and prints one receipt, so the customer pays once and my counter stays fast."
-- **JTBD-2.** "When a vehicle arrives, I want to identify it by plate number, capture brand/model/odometer, and see its full service history at this workshop, so I diagnose faster and the customer trusts the recommendation."
+- **JTBD-2.** "When a vehicle arrives, I want to identify it by plate number, capture brand/model/odometer, and see its full service history at this outlet, so I diagnose faster and the customer trusts the recommendation."
 - **JTBD-3.** "When a customer must approve a cost first, I want to issue an estimate and record their approval, so there is no dispute at payment time."
 - **JTBD-4.** "When a part is consumed, I want stock decremented exactly once, server-verified, with an override trail, so my book count matches the shelf."
 - **JTBD-5.** "When the internet is down, I want to keep selling and queue the sale, then sync it safely, so the counter never stops."
@@ -59,7 +60,7 @@ Secondary reader: the **buyer's engineering team**, who will implement, operate,
 
 ### 1.4 Core promise
 
-> **One transaction mixes parts and labor; every vehicle is identified by a normalized plate number and carries its full workshop history across visits.**
+> **One transaction mixes parts and labor; every vehicle is identified by a normalized plate number and carries its full service history at the outlet that serviced it, across visits.**
 
 Supporting promises: server-authoritative stock, offline-tolerant mobile counter, IDR-integer money math, accountable voids and overrides, Bahasa Indonesia UI, self-hostable with open tooling, and no mandatory paid SaaS.
 
@@ -76,13 +77,14 @@ The buyer recognizes costs in lost history, stock drift, counter delay, and unre
 | ID | Principle |
 |---|---|
 | PR-1 | **One order, one truth.** A single order holds products *and* services, one total, one payment set, one receipt. |
-| PR-2 | **Plate is the key.** Vehicle identity = normalized plate number (+ brand/model context); history is per plate, across visits and outlets of the same business. |
+| PR-2 | **Plate is the key, within one outlet.** Vehicle identity = normalized plate number (+ brand/model context); history is per plate across visits at the outlet that serviced it. The same plate at another outlet is a separate vehicle record with its own history (BR-006, BR-012). |
 | PR-3 | **Server owns stock.** Local devices may *propose* sales offline; only the server's ledger is authoritative for stock. Conflicts are surfaced, never silently resolved. |
 | PR-4 | **Integers only.** All money is integer rupiah; no floating point anywhere in the money path (BR-001). |
 | PR-5 | **Nothing sensitive without a trail.** Voids, overrides, price edits, data exports, and role changes are audited with actor + reason. |
 | PR-6 | **Counter speed over features.** The default path (walk-in sale, service intake) must be the shortest path in the UI. |
 | PR-7 | **Buyer owns their data and brand.** Product name, logo, receipt branding, tax settings, and data location are buyer-configurable. |
 | PR-8 | **Original, unencumbered delivery.** The delivered UI/visual design is an original implementation. No third-party admin-template code, demo assets, or brand assets are included in the handover (see §8 Dependencies). |
+| PR-9 | **One outlet at a time.** Every operational screen resolves exactly one active outlet. Customers, vehicles, catalog, stock, orders, and reports are outlet-owned; no screen merges or totals two outlets. The only deliberate cross-outlet document is a manual stock transfer (BR-012, BR-013). |
 
 ### 2.2 MVP scope by capability
 
@@ -90,11 +92,11 @@ The buyer recognizes costs in lost history, stock drift, counter delay, and unre
 |---|---|---|---|
 | C1 | Auth, roles, outlets | Owner / Admin / Cashier / Mechanic; outlet-scoped access; audit log | FR-001–FR-005 |
 | C2 | Catalog | Products (SKU, cost, sell price, stock, low-stock threshold) and services (price, estimated duration) per outlet | FR-010–FR-013 |
-| C3 | Customers & vehicles | Customer profiles; vehicles keyed by normalized plate, unique per business; brand/model/year/color/odometer/notes | FR-020–FR-024 |
+| C3 | Customers & vehicles | Customer profiles and vehicles are outlet-owned; vehicles keyed by normalized plate, unique per outlet; brand/model/year/color/odometer/notes | FR-020–FR-024 |
 | C4 | Transaction / service order | Intake → mixed line items → discount → tax → payment (cash, bank transfer, QRIS recorded manually; split payment) → receipt; void with reason + audit; status lifecycle | FR-030–FR-043 |
-| C5 | Vehicle history | Chronological orders, items, mileage, payment status per plate | FR-024 |
-| C6 | Inventory | Stock ledger; decrement on completion; stock-in/adjustment; low-stock list; authorized negative-stock override | FR-050–FR-054 |
-| C7 | Reports | Daily sales, payment mix, service vs product revenue, technician productivity, stock valuation, end-of-day report; CSV export | FR-060–FR-066 |
+| C5 | Vehicle history | Chronological orders, items, mileage, payment status per plate within the active outlet | FR-024 |
+| C6 | Inventory | Stock ledger; decrement on completion; stock-in/adjustment; low-stock list; authorized negative-stock override; manual inter-outlet stock transfer | FR-050–FR-054, FR-073 |
+| C7 | Reports | Per outlet only: daily sales, payment mix, service vs product revenue, technician productivity, stock valuation, end-of-day report; CSV export; no consolidated all-outlet report | FR-060–FR-066, FR-075 |
 | C8 | Mobile offline-first | Queue sales locally, idempotent sync, surfaced conflicts, server-authoritative stock | FR-041–FR-043 |
 | C9 | Receipts | 58 mm / 80 mm thermal printing from Android; browser print fallback; reprint | FR-040 |
 | C10 | Settings & branding | Tax rate, discount caps, receipt branding, product name/logo configurable | FR-070–FR-071 |
@@ -108,6 +110,10 @@ The following are **not** in the MVP. Engineers must not build them speculativel
 - Payment-gateway integration (payments are **recorded manually**; QRIS is recorded, not generated)
 - Loyalty programs, CRM, marketing campaigns
 - Multi-tenant SaaS (one installation serves one workshop business)
+- Central catalog or shared product master across outlets; catalog copy/sync between outlets and automatic price propagation
+- Shared customer/vehicle master or cross-outlet vehicle history
+- Consolidated all-outlet report, dashboard, or export that combines outlets
+- Automatic stock transfer, or a transfer approval workflow beyond the Owner/Admin authorization in BR-013
 - Customer-facing app or web portal; e-commerce
 - WhatsApp (or any messaging) automation
 - E-Faktur / tax-authority electronic invoicing integration
@@ -123,7 +129,7 @@ The following are **not** in the MVP. Engineers must not build them speculativel
 
 **ID stability.** Requirement IDs are stable once released to engineering; renaming, re-scoping, or removing an `FR-nnn` requires a PRD revision (recorded as a new version row at the top of this document and, if it changes scope, a decision entry in §8.3). IDs are never reused.
 
-Every functional requirement in this document is defined exactly once in the table below. `FR-001`–`FR-071` are all **in MVP**; no entry below adds scope beyond §2.2 and §2.3.
+Every functional requirement in this document is defined exactly once in the table below. `FR-001`–`FR-075` are all **in MVP**; no entry below adds scope beyond §2.2 and §2.3.
 
 **Priority legend.** `P0` = required for an acceptance criterion in §3 to pass. `P1` = required for MVP completeness, verified through its listed user story rather than a dedicated acceptance criterion. Priority is a build order hint, not a scope boundary: every row is MVP.
 
@@ -132,8 +138,8 @@ Every functional requirement in this document is defined exactly once in the tab
 | FR-001 | Owner creates, edits, and deactivates staff accounts: exactly one role (Owner, Admin, Cashier, Mechanic), one or more outlet assignments, name and phone. Deactivation blocks login while historical orders and audit entries remain attributed to that person. | P0 | US-01 (AC1.1–AC1.5) |
 | FR-002 | Staff authenticate with their username/phone and password; the server issues the session. An idle session beyond the configured timeout (default 30 minutes) requires re-authentication before any write executes. | P0 | US-02 (AC2.1–AC2.3) |
 | FR-003 | Role permissions are enforced server-side according to Appendix A, not only in the UI. A denied action performs no state change, shows an explanatory Bahasa Indonesia message, and is recorded in the audit log. | P0 | US-01 (AC1.2), US-16 |
-| FR-004 | Outlet scoping: Cashier and Mechanic see only their assigned outlet's data; Owner and Admin see all outlets. Staff assigned to more than one outlet can switch the active outlet, and outlet-scoped lists follow that selection; no outlet switcher is offered to single-outlet staff. | P0 | US-02 (AC2.1, AC2.4), US-16 (AC16.4) |
-| FR-005 | Append-only audit entries for sensitive actions — user/role creation, edit and deactivation, settings changes, price/cost edits, discounts above the role cap, voids, negative-stock overrides, exports, and personal-data anonymization — recording actor, action type, target, timestamp, and before/after values where applicable. | P0 | US-20 (AC20.1–AC20.2) |
+| FR-004 | Outlet scoping: every list, search, detail view, and report resolves exactly one active outlet. Cashier and Mechanic may select only an outlet they are assigned to; Owner and Admin may select any outlet of the business, one at a time. Staff assigned to more than one outlet can switch the active outlet, and every outlet-scoped list follows that selection; no outlet switcher is offered to single-outlet staff. No screen merges rows or totals from two outlets. | P0 | US-02 (AC2.1, AC2.4), US-16 (AC16.4), US-21 (AC21.3–AC21.6) |
+| FR-005 | Append-only audit entries for sensitive actions — user/role creation, edit and deactivation, settings changes, price/cost edits, discounts above the role cap, voids, negative-stock overrides, exports, personal-data anonymization, **manual inter-outlet stock transfers**, and **cross-outlet denials** — recording actor, action type, target, timestamp, outlet ID(s), and before/after values where applicable. Audit payloads never copy customer names, phones, plates, or other outlet record content. | P0 | US-20 (AC20.1–AC20.2), US-21 (AC21.5, AC21.8–AC21.9) |
 | FR-006 | Logout immediately ends the session and clears device-local cached data and the local sync cache, so a signed-out device cannot reuse the session or display cached customer data. | P1 | US-02 |
 | FR-007 | A staff member can change their own password by re-entering the current password; the Owner can reset a staff member's password from user management. Plaintext passwords are never stored, displayed after save, or written to any log. | P1 | US-02 (AC2.2) |
 | FR-008 | Staff list with search by name or phone, filter by role and outlet, and pagination, showing role, outlet assignment, and active/deactivated state. | P1 | US-01 |
@@ -149,12 +155,12 @@ Every functional requirement in this document is defined exactly once in the tab
 | FR-018 | Initial stock for a newly created product is entered as an opening stock-in and recorded as a ledger row; stock-on-hand is never edited directly as a field. | P1 | US-12 (AC12.1) |
 | FR-019 | Low-stock threshold per product, set and edited by Owner or Admin, defaulting to none when not supplied; it feeds the low-stock list (FR-054). | P1 | US-13 |
 | FR-020 | Customer profile create and edit: name and phone required; address optional; free-text notes optional and shown with a minimization warning against unnecessary personal data. | P0 | US-04 (AC4.1) |
-| FR-021 | Vehicle record create and edit: normalized plate plus required brand and model; year, color, odometer, and notes optional. The normalized plate is unique within the workshop business. | P0 | US-04 (AC4.1–AC4.4) |
+| FR-021 | Vehicle record create and edit: normalized plate plus required brand and model; year, color, odometer, and notes optional. The normalized plate is unique within the active outlet; the same normalized plate may exist independently at different outlets as a separate vehicle record. | P0 | US-04 (AC4.1–AC4.4), US-21 (AC21.2) |
 | FR-022 | Plate normalization — uppercase letters A–Z and digits 0–9 only, all whitespace removed — is applied on entry and on every search, and is idempotent so repeated normalization yields the same plate. | P0 | US-04 (AC4.4), US-10 (AC10.1) |
 | FR-023 | Vehicle master fields are editable by permitted roles, including recording the current odometer at intake; the odometer, when supplied, must be a non-negative integer. | P1 | US-04, US-10 (AC10.1) |
-| FR-024 | Vehicle history per plate: chronological orders, newest first, each with order type, line items and quantities, odometer at intake, total, payment status, and balance due, plus totals across visits. Owner and Admin see all outlets; Cashier and Mechanic see their outlet only. | P0 | US-10 (AC10.1–AC10.5) |
-| FR-025 | Customer list with search by name or phone and pagination, used to attach an existing customer to an order or vehicle. | P1 | US-03, US-04 |
-| FR-026 | Vehicle list with search by plate text (normalized before matching), by customer, or by brand, with pagination. | P1 | US-10 |
+| FR-024 | Vehicle history per plate within the active outlet: chronological orders, newest first, each with order type, line items and quantities, odometer at intake, total, payment status, and balance due, plus totals across visits. Owner, Admin, Cashier, and Mechanic all see only the active outlet's orders for that plate; no role sees cross-outlet history in one view. | P0 | US-10 (AC10.1–AC10.5), US-21 (AC21.3) |
+| FR-025 | Customer list with search by name or phone and pagination, used to attach an existing customer to an order or vehicle; outlet-scoped per BR-012, with no cross-outlet match suggestion. | P1 | US-03, US-04 |
+| FR-026 | Vehicle list with search by plate text (normalized before matching), by customer, or by brand, with pagination; outlet-scoped per BR-012, with no cross-outlet match suggestion. | P1 | US-10 |
 | FR-027 | Owner-triggered anonymization of a customer's or staff member's personal fields (name, phone, address) while financial and audit records are preserved, with the anonymization action itself audited per §7.4 (PD-04). | P1 | US-20 (AC20.1), §7.4 |
 | FR-028 | A vehicle is linked to exactly one customer at a time; intake requires selecting an existing customer or creating one in the same flow. | P0 | US-04 (AC4.1) |
 | FR-029 | Owner-triggered export of one customer's personal data (JSON or CSV) to answer an access request; the export is audited per §7.4 (PD-04). | P1 | US-20 (AC20.1), §7.4 |
@@ -195,11 +201,30 @@ Every functional requirement in this document is defined exactly once in the tab
 | FR-064 | Stock valuation report per outlet: stock-on-hand × recorded product cost, in integer rupiah, with the valuation date stated. | P1 | US-12, Cross-cutting |
 | FR-065 | End-of-day report per outlet and date combining counts by status, sales figures, payment mix, expected cash, and the voided orders with their reasons; a date with no orders shows zero figures and an explicit empty state. | P0 | US-18 (AC18.1–AC18.3) |
 | FR-066 | CSV export of every report (FR-060–FR-064) and of the stock ledger: UTF-8 with BOM, RFC 4180 quoting, Bahasa Indonesia header row, integer money without thousand separators, ISO 8601 timestamps with the Asia/Jakarta offset, values matching the on-screen report; Owner and Admin only. | P0 | US-19 (AC19.1–AC19.4), US-16 (AC16.5) |
-| FR-067 | Every report accepts a business-date range and an outlet filter; staff scoped to one outlet can select only that outlet. | P1 | US-18 (AC18.3) |
+| FR-067 | Every report accepts a business-date range and resolves exactly one outlet; there is no all-outlet or consolidated report. Staff scoped to one outlet can select only that outlet; Owner and Admin select one outlet at a time. | P1 | US-18 (AC18.3), US-21 (AC21.6) |
 | FR-068 | Report figures are computed in integer rupiah and attributed to the Asia/Jakarta calendar day of the order's payment, and recomputation from the underlying orders and payments must match every displayed figure exactly. | P0 | US-18 (AC18.2), BR-001, BR-010 |
 | FR-069 | View the audit log with filters by date range, actor, and action type; available to the Owner only, and no edit or delete operation on audit entries exists in the product. | P0 | US-20 (AC20.2–AC20.4) |
 | FR-070 | Per-outlet settings: tax rate (default 11%, may be 0), cashier discount cap (default 0%), session idle timeout (default 30 minutes), receipt paper width (58 or 80 mm), minimum void-reason length (default 10 characters), and receipt numbering prefix. Changing a setting is audited and does not alter existing orders. | P0 | US-17 (AC17.4), US-02 (AC2.3), US-03 (AC3.5) |
 | FR-071 | Buyer-configurable branding: product name, logo, and receipt header/footer text. The buyer may rename and rebrand the product; no third-party brand assets are included in the delivery. | P1 | US-17, Cross-cutting (PR-7, D-7) |
+| FR-072 | Customer and vehicle records are outlet-owned: each belongs to exactly one outlet, is listed, searched, edited, and linked only within that outlet, and is not visible, selectable, or editable from another outlet. The same person or normalized plate may be created independently at multiple outlets as separate records with separate histories; creating the same name/phone or plate at a second outlet **succeeds**, and any duplicate check is scoped to the outlet and never discloses a match elsewhere. No shared master or cross-outlet lookup exists. | P0 | US-21 (AC21.1–AC21.3) |
+| FR-073 | Manual inter-outlet stock transfer — the only cross-outlet operation — is created by Owner or Admin with source outlet, destination outlet, source product, an existing active product at the destination, a positive integer quantity, and a mandatory reason/reference. It posts paired append-only ledger rows (transfer-out at source, transfer-in at destination) in one atomic transaction under a shared transfer reference, never creates an order, payment, tax, or revenue row, never lets source stock go negative, never auto-creates a destination product, is idempotent per client key scoped to business + creating outlet + actor, and is audited with actor, outlets, product mapping, quantity, and reason. | P0 | US-21 (AC21.8, AC21.9, AC21.12), BR-013 |
+| FR-074 | Mobile outlet behavior: a signed-in staff member starts on the first active outlet their scope allows, with no mandatory outlet picker and no remembered outlet. Switching outlet is available only to staff assigned more than one outlet, **purges or replaces the previous outlet's cached customer, vehicle, order, catalog, and stock rows on disk** (not merely hiding them from the current view), and is refused while the current outlet has pending unsynced sales. Losing an assignment to an outlet purges that outlet's cached rows at the next online session. An offline switch attempt is refused with an explanatory Bahasa Indonesia message. | P1 | US-21 (AC21.7) |
+| FR-075 | Reports and exports are per outlet only: every report and CSV export names exactly one outlet, contains no row or total from another outlet, and no consolidated all-outlet report, dashboard, or export exists. A request that attempts to combine outlets is denied and audited. | P0 | US-21 (AC21.6), US-19 |
+
+### 2.5 Multi-outlet independent data — product rules
+
+Decided by the founder on 2026-11-29. These rules apply to every outlet of one workshop business; multi-tenant SaaS remains out of scope (§2.3).
+
+| ID | Rule |
+|---|---|
+| MO-1 | **One business, independent outlets.** The Owner may operate several outlets, but each outlet is its own workspace. Catalog and services, stock ledger, orders, reports, customers, and vehicles are owned by exactly one outlet. |
+| MO-2 | **No central catalog.** Each outlet maintains its own products and services, including SKU, cost, sell price, and stock. Nothing is copied, synchronized, or price-propagated between outlets. A product that exists at two outlets is two records with independent stock and pricing. |
+| MO-3 | **No shared customer or vehicle master.** A customer or vehicle created at Outlet A does not appear at Outlet B. The same person may exist as two customer records and the same plate as two vehicle records, each with its own visit history. |
+| MO-4 | **History follows the outlet.** Vehicle service history shows only orders created at the active outlet. This holds for every role, including Owner and Admin; seeing another outlet's history requires switching the active outlet, and the two histories are never combined. |
+| MO-5 | **Reports are per outlet.** Daily sales, payment mix, service-vs-product revenue, technician productivity, stock valuation, end-of-day, and CSV export each resolve one outlet. There is no consolidated total across outlets. |
+| MO-6 | **Deny cross-outlet access without an oracle.** Cashier and Mechanic may reach only assigned outlets; Owner and Admin may reach any outlet only by switching the active outlet. A request for a record outside the active outlet — including a direct identifier — is refused server-side, changes nothing, and is audited. The denial must be indistinguishable from "no such record in this outlet": same status code, same message, no other-outlet name, ID, name, phone, or plate, and no existence hint in lists, counts, or pagination. Repeated denials from one session are rate-limited and surfaced to the Owner. |
+| MO-7 | **Manual transfer is the only bridge.** A manual stock transfer moves quantity between two outlets' ledgers with explicit authorization, a reason, paired atomic ledger rows, and an audit entry. It moves stock only: no revenue, no order, no cross-outlet catalog, no customer/vehicle data. |
+| MO-8 | **Mobile keeps its start behavior.** The app opens on the first active outlet in the staff member's scope. It offers no mandatory picker and remembers no last-used outlet. Switching reloads outlet-scoped caches and is blocked while the current outlet has pending sales. |
 
 ---
 
@@ -248,8 +273,8 @@ Conventions used in the criteria below:
 
 **Story (JTBD-2).** As a Mechanic or Cashier, I identify the arriving vehicle by its plate and capture brand/model and current odometer.
 
-- **AC4.1 (Happy path, new vehicle).** Given no vehicle with plate `B1234XYZ` exists, When the Cashier performs intake with plate input `b 1234 xyz`, brand "Honda", model "Beat 110", year 2021, color "Hitam", odometer 12450 km, customer "Budi Santoso", Then the vehicle is stored with normalized plate `B1234XYZ` (BR-006), linked to the customer, and a service order in status `DRAFT` is created with the intake odometer recorded.
-- **AC4.2 (Existing plate).** Given vehicle `B1234XYZ` already exists for this business, When intake is performed with the same normalized plate, Then the existing vehicle is reused (no duplicate vehicle record is created) and the intake proceeds.
+- **AC4.1 (Happy path, new vehicle).** Given the active outlet has no vehicle with plate `B1234XYZ`, When the Cashier performs intake with plate input `b 1234 xyz`, brand "Honda", model "Beat 110", year 2021, color "Hitam", odometer 12450 km, customer "Budi Santoso", Then the vehicle is stored at that outlet with normalized plate `B1234XYZ` (BR-006), linked to that outlet's customer, and a service order in status `DRAFT` is created with the intake odometer recorded.
+- **AC4.2 (Existing plate at the same outlet).** Given vehicle `B1234XYZ` already exists at the active outlet, When intake is performed with the same normalized plate, Then the existing outlet vehicle is reused (no duplicate vehicle record is created at that outlet) and the intake proceeds. Given the same plate exists only at a different outlet, Then the active outlet still creates its own new vehicle record (AC21.2).
 - **AC4.3 (Plate required & invalid).** Given intake input with an empty plate, or a plate containing characters outside A–Z/0–9 after normalization, When saved, Then creation is blocked with a Bahasa Indonesia message stating the required format; odometer, when provided, must be a non-negative integer.
 - **AC4.4 (Normalization is idempotent).** Given plates `b1234xyz`, `B 1234 XYZ`, and `B1234XYZ`, When any of them is saved or searched, Then all resolve to the single vehicle `B1234XYZ` (BR-006).
 
@@ -292,12 +317,12 @@ Conventions used in the criteria below:
 
 ### US-10 — Vehicle history lookup (FR-024; BR-012)
 
-**Story (JTBD-2).** As any staff member, I look up a plate and see everything this workshop ever did to that vehicle.
+**Story (JTBD-2).** As any staff member, I look up a plate and see everything the active outlet did to that vehicle.
 
-- **AC10.1 (Happy path).** Given 3 prior orders for `B1234XYZ` (each with line items, odometer at intake, payment status), When any staff member searches `b1234xyz`, Then the results show, newest first: date, order type (sale/service), line items with quantities, odometer, total, and payment status; totals across all visits are shown.
+- **AC10.1 (Happy path).** Given the active outlet has 3 prior orders for `B1234XYZ` (each with line items, odometer at intake, payment status), When any staff member searches `b1234xyz`, Then the results show, newest first: date, order type (sale/service), line items with quantities, odometer, total, and payment status; totals across all visits **at that outlet** are shown.
 - **AC10.2 (Outstanding flag).** Given one of those orders is unpaid (`COMPLETED` not `PAID`), When the history is viewed, Then that order is visually flagged as unpaid with its balance due.
 - **AC10.3 (Empty state).** Given a plate with no prior orders, When searched, Then a clear empty state is shown ("Belum ada riwayat untuk plat ini") with an option to start intake.
-- **AC10.4 (Outlet scope).** Given a Cashier of Outlet A and one of the vehicle's orders belongs to Outlet B, When the Cashier searches the plate, Then only Outlet A orders are shown; when the Owner/Admin searches, Then all outlets' orders for that vehicle are shown (BR-012).
+- **AC10.4 (Outlet scope, every role).** Given a vehicle has orders at Outlet A and Outlet B, When any staff member — including Owner or Admin — views history while Outlet A is active, Then only Outlet A orders and Outlet A totals are shown; after switching to Outlet B, only Outlet B orders and totals are shown; no view, export, or total combines the two outlets (BR-012, FR-024).
 - **AC10.5 (Performance).** Given a vehicle with 1,000 historical orders, When the history is opened, Then the first page renders within the NFR-002 target.
 
 ### US-11 — Stock decrement, non-negativity, and authorized override (FR-051, FR-053; BR-005)
@@ -372,10 +397,29 @@ Conventions used in the criteria below:
 
 ### US-20 — Audit log of sensitive actions (FR-005, FR-013, FR-039, FR-053, FR-066)
 
-- **AC20.1 (Coverage).** Given the following actions were performed: user/role creation or deactivation (US-01), settings change (FR-070), product price/cost edit (FR-013), order discount above cap (AC3.5), void (US-09), negative-stock override (AC11.3), CSV export (US-19), and personal-data deletion/anonymization (§7), When the Owner opens the audit log, Then each action appears with actor, action type, target, timestamp (Asia/Jakarta), and before/after detail where applicable.
+- **AC20.1 (Coverage).** Given the following actions were performed: user/role creation or deactivation (US-01), settings change (FR-070), product price/cost edit (FR-013), order discount above cap (AC3.5), void (US-09), negative-stock override (AC11.3), CSV export (US-19), personal-data deletion/anonymization (§7), manual inter-outlet stock transfer (US-21), and a cross-outlet denial (AC21.5), When the Owner opens the audit log, Then each action appears with actor, action type, target, timestamp (Asia/Jakarta), outlet ID(s), and before/after detail where applicable; no entry copies a customer name, phone, or plate from another outlet.
 - **AC20.2 (Append-only).** Given the audit log, When any user (including Owner) attempts to edit or delete an audit entry through the product, Then no such operation exists or succeeds (append-only).
 - **AC20.3 (Filtering).** Given a large audit log, When the Owner filters by date range, actor, or action type, Then results are constrained accordingly.
 - **AC20.4 (Denial).** Given Dewi (Cashier), When she attempts to view the audit log, Then the attempt is denied (Appendix A).
+
+### US-21 — Multi-outlet independent data (FR-004, FR-021, FR-024, FR-067, FR-072–FR-075; BR-006, BR-012, BR-013)
+
+**Story.** As an Owner or staff member, I work inside one outlet at a time so that I can never accidentally see or act on another outlet's customers, vehicles, orders, stock, or reports, while the Owner can still move between branches.
+
+- **AC21.1 (Outlet-owned customer and vehicle).** Given Outlet A and Outlet B are active outlets, When a Cashier at Outlet A creates customer "Budi Santoso" and vehicle `B1234XYZ`, Then both records belong to Outlet A; the Outlet B customer list, vehicle list, and search return neither record, and no screen offers them for selection at Outlet B.
+- **AC21.2 (Same plate, independent records).** Given vehicle `B1234XYZ` exists at Outlet A, When Outlet B performs intake with the same plate, Then Outlet B creates its own vehicle record (no cross-outlet reuse), and the two records have independent odometer, notes, and visit history. At each outlet, the normalized plate remains unique among that outlet's vehicles.
+- **AC21.3 (History is outlet-scoped for every role).** Given `B1234XYZ` has orders at Outlet A and Outlet B, When the Owner (or any role) views its history while Outlet A is active, Then only Outlet A orders and totals are shown; switching to Outlet B shows only Outlet B orders and totals; there is no combined history and no cross-outlet total (AC10.4).
+- **AC21.4 (Switch resets visible data).** Given the Owner is viewing Outlet A's order list, When they switch the active outlet to Outlet B, Then the active outlet label changes, the previous outlet's rows are removed before or while the new list loads, a loading state is shown, and the final list contains only Outlet B rows. An empty result shows an explicit empty state, not a blank table that could be mistaken for Outlet A data.
+- **AC21.5 (Cross-outlet denial, all roles).** Given Dewi (Cashier, Outlet A), When she requests an Outlet B customer, vehicle, order, stock-ledger row, catalog item, report, or export through the UI or any API endpoint — including a direct identifier lookup — Then the request is refused, no Outlet B field is returned, no state changes, and the denial is audited with actor, action, and target outlet. The response must be indistinguishable from a request for an ID that does not exist in Outlet A: same status code, same Bahasa Indonesia message, same body shape, and no Outlet B name, ID, record content, count, or timing hint. Given an Owner or Admin whose active outlet is A, When they request an Outlet B record by direct identifier without switching, Then the request is refused with a "switch outlet first" message, changes nothing, and is audited; the same request succeeds only after switching to Outlet B (BR-012, FR-003).
+- **AC21.5b (No enumeration through lists or counts).** Given Outlet B has records and Outlet A does not, When a user scoped to Outlet A pages, searches, or reads a total/count endpoint, Then the response contains no Outlet B row, no count that includes Outlet B, and no hint (suggestion, "similar record", error detail) that a matching record exists elsewhere. Given one session repeats cross-outlet denials, Then the requests are rate-limited and the pattern is visible to the Owner in the audit log (NFR-007).
+- **AC21.6 (Reports and exports per outlet).** Given orders exist at Outlet A and Outlet B, When an Owner or Admin opens any report or exports CSV while Outlet A is active, Then every figure, row, filename, and export header names Outlet A only and excludes Outlet B; no product surface offers a consolidated all-outlet view or total (FR-075).
+- **AC21.7 (Mobile start and switch rules).** Given a staff member assigned to Outlets A and B signs in on mobile, Then the app opens on the first active outlet in their scope — no mandatory picker and no remembered outlet. When they switch outlet, Then the previous outlet's cached customer, vehicle, order, catalog, and stock rows are **purged or replaced on disk** (a direct cache inspection after the switch must find no Outlet A personal record), the new outlet's snapshot is loaded, and the switch is announced. Given the current outlet has pending unsynced sales, Then the switch is blocked with an explanation; given the device is offline, Then the switch is refused with an explanation and the active outlet is unchanged; given the staff member loses an assignment to an outlet, Then that outlet's cached rows are purged at the next online session (FR-074).
+- **AC21.8 (Manual transfer happy path).** Given Outlet A has product "Kampas rem" with stock 10 and Outlet B has its own active product for the same physical part, When an Admin records a transfer of 3 units from A to B with a reason, Then one atomic operation writes a `TRANSFER_OUT` ledger row (−3, 10 → 7) at Outlet A and a `TRANSFER_IN` ledger row (+3, destination before → +3) at Outlet B under one shared transfer reference; the transfer creates no order, payment, tax, or revenue row; and an audit entry records actor, both outlets, both products, quantity, and reason (BR-013).
+- **AC21.9 (Transfer boundaries).** Given a transfer request, Then: a Cashier or Mechanic is denied and the denial is audited; a quantity that would make source stock negative is blocked with no ledger row; a missing or inactive destination product blocks the transfer and nothing is auto-created; repeating the same client idempotency key by the same actor and outlet returns the original transfer without a second pair of ledger rows; a replay by a different actor or outlet is rejected without returning the original transfer or its data; and a cross-outlet request by a role outside the transfer permission is refused (BR-013, FR-073).
+- **AC21.10 (No outlet assigned).** Given a signed-in staff member has no active outlet assignment or their only outlet is deactivated, Then every outlet-scoped screen shows an explicit Bahasa Indonesia state explaining that no outlet is available, returns no other outlet's data, and offers only actions their role permits (such as contacting the Owner); no default business-wide data is shown.
+- **AC21.11 (Outlet context accessible and stable).** Given any web or mobile screen, Then the active outlet name is present as text and exposed to assistive technology, a switch is announced through a live region, the selected outlet is programmatically marked, and at 320–1440 px web widths the outlet label and primary actions are not clipped or overlapped. Loading, empty, error, success, disabled, and long-content states each have an explicit presentation; a failed outlet-scoped request shows an error with a retry path and never renders `0`/`Rp 0` or stale rows as if they were the new outlet's data.
+- **AC21.12 (Transfer atomicity and concurrency).** Given a transfer request, When a failure is injected after the first ledger row would be written, Then neither ledger row exists and source stock is unchanged. Given a concurrent sale at the source consumes stock between the check and the commit, Then the transfer does not commit with a negative source; the sale and the transfer cannot both commit against the same unit (BR-013).
+- **AC21.13 (Deactivated outlet).** Given an outlet is deactivated, Then it no longer appears in mobile starts or as a switch target for Cashier/Mechanic, no new order, stock-in, or transfer-in can be created there, and its historical records remain readable only by the Owner for reporting, DSR, and transfer-out; no other role can read its customers, vehicles, or orders (D-16).
 
 ---
 
@@ -387,14 +431,28 @@ Conventions used in the criteria below:
 | **BR-002** | **Tax.** Tax rate is per outlet and configurable; default **11% (PPN)**, and it may be set to **0**. Tax applies to the discounted line subtotal: `tax = round_half_up(line_subtotal − line_discount, 0) × rate`. Order tax = sum of line taxes. Changing the rate affects only orders created afterwards; existing orders are immutable. |
 | **BR-003** | **Discounts.** Discounts are per line and/or per order; expressed as a percentage (0–100, integer) or a fixed rupiah amount (integer ≥ 0). The sum of an order's discounts may never exceed the pre-tax subtotal (total can never become negative or zero-priced without at least one payable line). Discounts above the role cap: Cashier is limited to the outlet's cashier discount cap (default **0%**, configurable per outlet, FR-070); Admin/Owner are unlimited but audited. Every order-level discount above the cap requires the approver's identity recorded. |
 | **BR-004** | **Rounding.** All monetary rounding is to the nearest whole rupiah, **half-up** (e.g., 11% of 12345 = 1357.95 → 1358). Rounding occurs only where BR-002 specifies (per-line tax); totals are sums of already-rounded integers. *(Buyer may direct a fiscal "round-down" convention — see §8 Open decision D-1.)* |
-| **BR-005** | **Stock.** Stock-on-hand per product per outlet. Every stock change is an append-only ledger row (STOCK_IN, ADJUSTMENT, SALE_DECREMENT, SALE_REVERSAL, OVERRIDE-flagged variants) with before/after quantity, actor, reason where applicable, and reference. Stock may **not** go negative unless an Admin/Owner applies a flagged override with a reason (US-11). Each order line decrements stock **exactly once**, at the earlier of the order reaching `COMPLETED` or `PAID`; a void that reverses a decrement restores exactly the previously decremented quantity (SALE_REVERSAL). |
-| **BR-006** | **Plate normalization & uniqueness.** A vehicle's plate is normalized to: uppercase A–Z and 0–9 only, with **all whitespace removed** (`b 1234 xyz` → `B1234XYZ`). Normalization applies on entry and on every search. The normalized plate is **unique within the workshop business** (across its outlets; see Open decision D-5). Brand and model are required alongside the plate; year, color, odometer, and notes are optional. |
-| **BR-007** | **Order status lifecycle.** Statuses: `DRAFT`, `ESTIMATED`, `APPROVED`, `IN_PROGRESS`, `COMPLETED`, `PAID`, `VOID`. Allowed transitions: `DRAFT → ESTIMATED | PAID | VOID`; `ESTIMATED → APPROVED | DRAFT (revert, Admin/Owner, audited) | VOID`; `APPROVED → IN_PROGRESS | PAID | VOID`; `IN_PROGRESS → COMPLETED | PAID | VOID`; `COMPLETED → PAID | VOID`; `PAID → VOID (Owner only)`. `VOID` is terminal. Walk-in sales use `DRAFT → PAID` on full payment. |
+| **BR-005** | **Stock.** Stock-on-hand per product per outlet. Every stock change is an append-only ledger row (STOCK_IN, ADJUSTMENT, SALE_DECREMENT, SALE_REVERSAL, TRANSFER_OUT, TRANSFER_IN, OVERRIDE-flagged variants) with before/after quantity, actor, reason where applicable, and reference. Stock may **not** go negative unless an Admin/Owner applies a flagged override with a reason (US-11); a manual stock transfer never permits a negative source (BR-013). Each order line decrements stock **exactly once**, at the earlier of the order reaching `COMPLETED` or `PAID`; a void that reverses a decrement restores exactly the previously decremented quantity (SALE_REVERSAL). |
+| **BR-006** | **Plate normalization & uniqueness per outlet.** A vehicle's plate is normalized to: uppercase A–Z and 0–9 only, with **all whitespace removed** (`b 1234 xyz` → `B1234XYZ`). Normalization applies on entry and on every search. The normalized plate is **unique within one outlet** (one business + one outlet); the same normalized plate may exist independently at different outlets as a separate vehicle record with its own history. Brand and model are required alongside the plate; year, color, odometer, and notes are optional. *(Amended 2026-11-29; previously unique across the whole business. See §4.1 and D-13 for migration of existing rows.)* |
+| **BR-007** | **Order status lifecycle.** Statuses: `DRAFT`, `ESTIMATED`, `APPROVED`, `IN_PROGRESS`, `COMPLETED`, `PAID`, `VOID`. Allowed transitions: `DRAFT → ESTIMATED \| PAID \| VOID`; `ESTIMATED → APPROVED \| DRAFT (revert, Admin/Owner, audited) \| VOID`; `APPROVED → IN_PROGRESS \| PAID \| VOID`; `IN_PROGRESS → COMPLETED \| PAID \| VOID`; `COMPLETED → PAID \| VOID`; `PAID → VOID (Owner only)`. `VOID` is terminal. Walk-in sales use `DRAFT → PAID` on full payment. |
 | **BR-008** | **Void/refund boundaries.** Void requires a mandatory free-text reason (default minimum 10 characters, configurable). Unpaid orders (`DRAFT`–`COMPLETED`): void by Admin/Owner. Paid orders (`PAID`): void by **Owner only**, recording full per-method refund rows reversing every payment. There are **no partial refunds** in MVP; a paid order is voided whole or not at all. Voided orders are excluded from sales totals and listed in the day report's void section. |
 | **BR-009** | **Payments.** Methods: cash; bank transfer (recorded manually with reference note); QRIS (recorded manually). Multiple payment rows per order (split payment). Balance due = total − sum(payments). Cash tendered above balance requires recording the change (change is stored, not a negative payment). Non-cash payment rows may not exceed the balance due at entry time. Payments may be recorded while status ∈ {`DRAFT` (walk-in only), `APPROVED`, `IN_PROGRESS`, `COMPLETED`}; when balance due reaches 0, status becomes `PAID`. Receipts are issued at `PAID`. |
 | **BR-010** | **Time & timezone.** All timestamps are stored in UTC and rendered in **Asia/Jakarta** (WIB). Business dates (for daily reports) are determined by the Asia/Jakarta calendar day of the order's PAID timestamp. Offline sales carry both a device-captured local time and the server assignment time at sync; reports use the server time. |
 | **BR-011** | **Idempotency & duplicates.** Every transaction created by a client (web or mobile) carries a client-generated unique transaction key. Retrying with the same key returns the original result and must not create a second order, payment, ledger row, or audit duplicate. Double-tap protection is a UI concern layered on top of this server-side guarantee. |
-| **BR-012** | **Outlet scoping.** Every outlet-scoped record (order, catalog item, stock ledger, report) belongs to exactly one outlet. Cashier and Mechanic roles see only their assigned outlet's data. Owner and Admin see all outlets of the business. Vehicle history is per business for Owner/Admin and per outlet for Cashier/Mechanic (US-10 AC10.4). Cross-outlet API requests by scoped roles are denied and logged. |
+| **BR-012** | **Outlet ownership and scoping.** Every outlet-scoped record — order, catalog item, stock ledger row, report, **customer, and vehicle** — belongs to exactly one outlet. Every read and write resolves exactly one active outlet from the session; a query without an outlet predicate is a defect. Cashier and Mechanic may access only an outlet they are assigned to; Owner and Admin may access any outlet of the business, one at a time, and must switch the active outlet before reading a record from another outlet. Vehicle history is **outlet-scoped for every role**, including Owner and Admin: another outlet's history is visible only after switching the active outlet, never in the same view or total. No list, search, report, dashboard, or export returns, merges, or totals rows from two outlets. A cross-outlet request is denied with a response indistinguishable from "not found in this outlet" — same status code, message, and no other-outlet name, ID, or record content — and is audited. Repeated denials from one session are rate-limited and surfaced to the Owner. The only deliberate cross-outlet document is a manual stock transfer (BR-013). *(Amended 2026-11-29; previously Owner/Admin saw business-wide vehicle history. See §4.1.)* |
+| **BR-013** | **Manual stock transfer — the only cross-outlet operation.** A transfer is created by Owner or Admin with source outlet, destination outlet, source product, an **existing active product at the destination** (never auto-created), a positive integer quantity, and a mandatory reason/reference. It writes a paired `TRANSFER_OUT` (source, negative) and `TRANSFER_IN` (destination, positive) ledger row, each with before/after quantity, in one atomic transaction under one shared transfer reference. Source stock may **not** go negative and has **no override path**; an insufficient source blocks the whole transfer and writes nothing. A transfer creates no order, order line, payment, refund, tax, discount, or revenue row, and does not change sales or end-of-day figures; it affects only stock-on-hand, stock movement history, and stock valuation at the two outlets. Every transfer carries a client idempotency key scoped to **business + creating outlet + actor**; a replay by the same actor and outlet returns the original transfer and writes no second ledger pair, while a replay by a different actor or outlet is rejected without returning the original transfer or any of its data. Each transfer is audited with actor, both outlets, both products, quantity, reason/reference, and timestamp. |
+
+### 4.1 Amendments effective 2026-11-29 (before/after)
+
+The founder decided on 2026-11-29 that all operational data is outlet-scoped. The table records every rule changed by that decision. It is an amendment log, not a second set of rules: the table above is normative.
+
+| ID | Old rule (1.1-draft) | New rule (1.2-draft) | Migration consequence |
+|---|---|---|---|
+| **BR-006 / D-5** | Normalized plate unique **across the whole business**; one vehicle record per plate, shared by all outlets. | Normalized plate unique **per outlet**; the same plate may exist independently at each outlet as a separate vehicle record with its own history. Unique key becomes `(outlet, normalized plate)`. | **Decided 2026-11-29: there is no real or staging data yet, so no backfill is required.** The development database may be reset and reseeded, after which the per-outlet key can be created directly. If a non-empty dataset exists at implementation time, use the M1 rule in ADR-0002 §7.1 (assign to the most recent order's outlet, duplicate per using outlet, flag rows with no order) and designate a legacy outlet. |
+| **BR-012** | Owner and Admin saw **business-wide** vehicle history in one view; Cashier/Mechanic saw their outlet. Customers and vehicles were business-level master data with no outlet column. | Vehicle history is **outlet-scoped for every role**; Owner/Admin switch the active outlet to see another outlet's history. Customers and vehicles are outlet-owned records (FR-072). No list, report, or export merges outlets. | **Decided 2026-11-29: no real data exists**, so the schema change is applied to a reset/reseeded development database. If a non-empty dataset appears, the same split rule as BR-006 applies; personal-data export, anonymization, and retention then act per outlet record. |
+| **FR-004** | Owner/Admin "see all outlets" (wording implied one combined view). | Owner/Admin may **access any outlet, one at a time**; every screen resolves one active outlet and never merges rows or totals. | No data change; the read path must take the active outlet from the session at the data layer. |
+| **FR-021 / FR-024 / FR-067** | Vehicle uniqueness per business; history per business for Owner/Admin; reports accept an outlet filter. | Uniqueness per outlet; history per outlet for every role; each report resolves exactly one outlet and no consolidated report exists. | No live data; reset/reseed. If non-empty data appears, apply the BR-006/BR-012 contingency split and require an outlet predicate on every report/export query. |
+
+**Consistency note (no other rule is overridden).** FR-015 already makes each product and service belong to exactly one outlet, and BR-012's outlet ownership now applies the same rule to customers and vehicles; the two requirements agree and neither is narrowed. BR-005's per-outlet stock ledger is unchanged; BR-013 adds the only cross-outlet ledger pair. This Markdown file is the source of truth; no derived PRD copy is maintained in this repository.
 
 ---
 
@@ -410,13 +468,14 @@ All numeric values in this section are **targets for acceptance testing**, not m
 | **NFR-004** | **Receipt print latency.** p95 ≤ 5 s from tapping print to printer output (target, dependent on buyer's printer hardware). | Target |
 | **NFR-005** | **Accessibility.** Web back-office conforms to **WCAG 2.2 AA**; mobile app: minimum touch target 44×44 dp, sufficient color contrast, and screen-reader labels on all interactive elements; all UI text in Bahasa Indonesia. | Requirement |
 | **NFR-006** | **Locale.** All UI strings in Bahasa Indonesia; currency IDR with thousand-dot formatting for display (integers under the hood, BR-001); date display format `dd MMMM yyyy`; timezone Asia/Jakarta (BR-010). | Requirement |
-| **NFR-007** | **Security.** Encrypted transport (TLS 1.2+) for all client–server traffic; passwords stored with an adaptive salted hash; session idle timeout (default 30 min, configurable); least-privilege RBAC enforced server-side (not only in UI); rate limiting on authentication failures; audit log append-only. | Requirement |
+| **NFR-007** | **Security.** Encrypted transport (TLS 1.2+) for all client–server traffic; passwords stored with an adaptive salted hash; session idle timeout (default 30 min, configurable); least-privilege RBAC enforced server-side (not only in UI); rate limiting on authentication failures **and on repeated outlet-scope denials from one session or actor, with the pattern visible to the Owner through the audit log**; audit log append-only. | Requirement |
 | **NFR-008** | **Availability.** Web/mobile server availability target 99.5% per calendar month (target; the mobile app must remain sale-capable offline during outages, FR-042). | Target |
 | **NFR-009** | **Backup & recovery.** Automated backups with **RPO ≤ 15 minutes** and **RTO ≤ 2 hours** (targets); backups encrypted at rest; restore procedure documented and handed over; buyer's operations team runs and verifies restores per their schedule. | Targets |
 | **NFR-010** | **Audit & record retention.** Audit log and transactional records retained by default **10 years**, configurable shorter by the buyer *(Counsel required: confirm retention periods against Indonesian bookkeeping/tax obligations)*; retention expiry handled by a documented cleanup/anonymization job (§7). | Requirement (duration = assumption) |
 | **NFR-011** | **Self-hostability.** Deployable on a single host or small cluster using standard open-source tooling (containers/orchestration-agnostic) with **no mandatory paid SaaS** and **no runtime dependency on any internal tooling**; all dependencies under permissive licenses (MIT, Apache-2.0, ISC, BSD; no GPL/AGPL/SSPL/FSL or commercial-runtime dependencies). | Requirement |
-| **NFR-012** | **Data isolation.** One installation serves exactly one workshop business; all reads/writes are filtered by business and outlet at the data layer (BR-012). | Requirement |
+| **NFR-012** | **Data isolation.** One installation serves exactly one workshop business; all reads/writes resolve **exactly one active outlet** at the data layer, and no query may omit the outlet predicate (BR-012). | Requirement |
 | **NFR-013** | **Capacity assumption.** Performance targets assume per outlet: ≤ 50 staff, ≤ 100k order lines/year, ≤ 20k vehicles. Exceeding these requires re-testing (§8 Assumptions). | Assumption |
+| **NFR-014** | **Outlet context visibility and accessibility.** Every operational screen shows the active outlet name as text (not colour alone) and exposes it as the accessible context; a switch is announced through a live region before new data is presented. The selected outlet is programmatically marked in the switcher. No outlet label, total, or primary action is clipped at 320–1440 px web widths, and touch targets on mobile are at least 44×44 dp. | Requirement |
 
 ---
 
@@ -428,7 +487,7 @@ These are **targets to validate after go-live**, not measured results. Baselines
 |---|---|---|
 | **SM-01** | Time for a trained cashier to complete a 2-line mixed walk-in sale (1 product + 1 service, discount, payment, receipt) | ≤ 3 minutes (target) |
 | **SM-02** | Share of service orders created with a valid normalized plate-linked vehicle | 100% (enforced by FR-036/FR-037) |
-| **SM-03** | Median time to retrieve a vehicle's full history from plate entry | ≤ 10 seconds (target) |
+| **SM-03** | Median time to retrieve a vehicle's full history from plate entry **within the active outlet** | ≤ 10 seconds (target) |
 | **SM-04** | Offline sales that sync without manual conflict resolution | ≥ 95% (target) |
 | **SM-05** | Voids recorded with a reason | 100% (enforced by FR-039/BR-008) |
 | **SM-06** | End-of-day cash reconciliation discrepancies (expected cash vs counted cash) that are not explainable by a recorded refund/change | 0 unexplained per month, per outlet (target) |
@@ -436,6 +495,7 @@ These are **targets to validate after go-live**, not measured results. Baselines
 | **SM-08** | Time for a new cashier to reach independent counter operation after training | ≤ 1 working day (target) |
 | **SM-09** | Receipt prints succeeding on first attempt | ≥ 98% (target; dependent on printer hardware) |
 | **SM-10** | Stock-out incidents on items flagged low-stock before reaching zero | Tracked from go-live; buyer sets the reduction goal against their own baseline (no baseline claimed in this PRD) |
+| **SM-11** | Verified cross-outlet data exposure in a list, search, detail, report, export, or mobile cache (customer, vehicle, order, stock, or report row) | **0** incidents; every denied cross-outlet request produces an audit entry (target) |
 
 ---
 
@@ -460,7 +520,9 @@ These are **targets to validate after go-live**, not measured results. Baselines
 | PD-06 | Service history | Orders, items, mileage per vehicle/person | Customer | Warranty-style history, diagnostics, trust | Performance of contract |
 | PD-07 | Session/technical | Session tokens (stored hashed), device identifiers for the mobile app, sync queue metadata | Staff | Security, offline sync integrity | Legitimate interest |
 
-**Minimization rules (PD-02).** Only the fields above are collected for their stated purposes; free-text notes fields carry a UI warning not to enter unnecessary personal or sensitive data. Passwords are never logged; the audit log stores actor IDs, not credentials; phone numbers are not written to application logs or error trackers.
+**Outlet ownership of personal data (2026-11-29).** PD-02 (customer) and PD-03 (vehicle) records, and the PD-06 service history derived from them, are **owned by exactly one outlet** (BR-012, FR-072). The same person may exist as two independent customer records at two outlets; the same plate may exist as two independent vehicle records. No shared customer or vehicle master exists, and no screen, search, report, export, or mobile cache may combine the two outlets' records. Seeing another outlet's record requires switching the active outlet under the same role rules. The only cross-outlet document is a manual stock transfer (BR-013), which carries product quantity only — never a customer, vehicle, plate, phone number, or order.
+
+**Minimization rules (PD-02).** Only the fields above are collected for their stated purposes; free-text notes fields carry a UI warning not to enter unnecessary personal or sensitive data. The same warning and an explicit maximum length (a product setting fixed when the field ships; no value is fixed in this revision) apply to **reason/reference fields** (void, stock adjustment, stock transfer): staff must not paste a customer name, phone, plate, or other personal data into a reason, and the audit stores only the validated reason — it must not become a personal-data store. Passwords are never logged; the audit log stores actor IDs, not credentials; phone numbers are not written to application logs or error trackers.
 
 **Sensitive/specific personal data (per UU PDP categories):** none is deliberately collected. Free-text fields could leak such data — mitigated by the minimization warning and by counsel review of the privacy notice. *(Counsel required.)*
 
@@ -470,19 +532,20 @@ These are **targets to validate after go-live**, not measured results. Baselines
 |---|---|---|
 | Transactional, payment, and service-history records | 10 years (configurable) | Aligned with common Indonesian bookkeeping retention expectations; **counsel to confirm** |
 | Audit log | Follows the transactional record it references (default 10 years) | Append-only; cannot be shortened below transactional retention |
-| Customer/staff contact data | While the relationship is active; on deletion request → anonymization (PD-04) | Financial integrity of past orders is preserved |
-| Device-local sync queue | Until sync is confirmed; cache cleared on logout | FR-042 |
+| Customer/staff contact data | While the relationship is active; on deletion request → anonymization (PD-04) | Financial integrity of past orders is preserved. Customer/vehicle retention and anonymization act on **each outlet record separately**; anonymizing an Outlet A record does not touch an independent Outlet B record for the same person or plate |
+| Device-local sync queue | Until sync is confirmed; cache cleared on logout | FR-042. The cache is outlet-scoped and replaced on outlet switch (FR-074) |
 
 ### 7.4 Data subject rights mechanics (PD-04)
 
-- **Access/export:** an Owner can export a customer's or staff member's personal data held by the product (JSON or CSV).
-- **Correction:** customer, vehicle, and staff fields are editable by permitted roles (Appendix A); edits to sensitive fields are audited.
-- **Deletion/anonymization:** a deletion request by the Owner anonymizes the subject's personal fields (name/phone/address) while **preserving** the financial and audit record (amounts, dates, plate linkage may be retained per counsel's direction). The deletion/anonymization action is itself audited. *(Counsel required on what must be retained vs erased.)*
+- **Access/export:** an Owner can export a customer's or staff member's personal data held by the product (JSON or CSV). The export is scoped to one outlet record; if the same person has independent records at two outlets, each outlet's data is exported separately and no cross-outlet merged export exists.
+- **Correction:** customer, vehicle, and staff fields are editable by permitted roles (Appendix A) only within the outlet that owns the record; edits to sensitive fields are audited.
+- **Deletion/anonymization:** a deletion request by the Owner anonymizes the subject's personal fields (name/phone/address) in one outlet record while **preserving** the financial and audit record (amounts, dates, plate linkage may be retained per counsel's direction). An independent record at another outlet is a separate action; anonymizing one must not silently reveal or modify the other. The deletion/anonymization action is itself audited with field names and counts, never the erased values. *(Counsel required on what must be retained vs erased.)*
 - **Requests:** requests from data subjects flow through the buyer (Data Controller); the product provides the tooling, not the legal response process.
+- **Cross-outlet search (D-17 resolved):** the product does not merge customer records across outlets and provides no cross-outlet locator in MVP. The Owner searches outlet by outlet and records in the DSR evidence which outlets were checked. A counts-only, Owner-only, audited locator is a possible later feature but is not in this revision and must never return fields or a merged profile.
 
 ### 7.5 Security controls supporting UU PDP (PD-05)
 
-Role-based least privilege (Appendix A), outlet isolation (BR-012), hashed credentials, no sensitive values in logs (PD-02 minimization rules), encrypted transport (NFR-007), encrypted-at-rest backups (NFR-009), append-only audit (US-20).
+Role-based least privilege (Appendix A), outlet ownership and one-active-outlet isolation (BR-012, NFR-012), hashed credentials, no sensitive values in logs (PD-02 minimization rules), encrypted transport (NFR-007), encrypted-at-rest backups (NFR-009), append-only audit (US-20). A cross-outlet denial is audited with actor, action, and target outlet — never with the other outlet's customer name, phone, or plate.
 
 ### 7.6 Breach handling (PD-06)
 
@@ -516,6 +579,7 @@ Role-based least privilege (Appendix A), outlet isolation (BR-012), hashed crede
 - AS-6. One mobile device is assigned per cashier; devices are workshop property.
 - AS-7. Receipts produced are plain thermal receipts, not fiscal/e-Faktur invoices (§2.3).
 - AS-8. The buyer, not the vendor, is the Data Controller and runs retention/counsel decisions (§7.1).
+- AS-9. Each outlet is operated as its own workspace. Staff work in one active outlet at a time; the only planned cross-outlet operation is a manual stock transfer (BR-013). If the buyer later wants shared customers, a central catalog, or consolidated reporting, that is a new product decision and data-model change, not an implementation detail.
 
 ### 8.3 Open buyer decisions
 
@@ -525,7 +589,7 @@ Role-based least privilege (Appendix A), outlet isolation (BR-012), hashed crede
 | D-2 | Cashier discount cap default | 0% (requires Admin/Owner approval each time) vs a small non-zero cap | 0% default, configurable per outlet (most accountable) |
 | D-3 | Hosting model & region | Self-hosted by buyer vs vendor-operated; region (Indonesian region preferred) | Decide with counsel and IT capacity; if vendor-hosted, sign a processor agreement (§7.1) |
 | D-4 | Receipt numbering format | Per-outlet sequential with configurable prefix | Per-outlet sequential; buyer sets prefix |
-| D-5 | Plate uniqueness scope | Unique across the whole business (BR-006 default) vs per outlet | Unique across the business (vehicles travel between outlets) |
+| D-5 | Plate uniqueness scope | (a) unique per outlet (BR-006 now); (b) unique across the whole business | **Resolved 2026-11-29 — (a) unique per outlet.** The same plate may exist independently at each outlet. Migration of existing business-wide vehicle rows is D-13 |
 | D-6 | Deletion semantics for personal data | Hard delete vs anonymization preserving financial records | Anonymization (PD-04), per counsel |
 | D-7 | Product name/branding | Buyer renames "Workshop POS"; logo, receipt header/footer | Any buyer-owned name; FR-071 |
 | D-8 | Audit/record retention duration | 10 years default (NFR-010) vs shorter/longer per counsel | 10 years until counsel confirms |
@@ -533,16 +597,23 @@ Role-based least privilege (Appendix A), outlet isolation (BR-012), hashed crede
 | D-10 | Support, warranty, and update terms after handover | Contract matter between buyer and vendor | Not a product requirement; excluded from this PRD |
 | D-11 | Payment correction before `PAID` | (a) Admin/Owner may correct a mis-keyed payment row with an audit trail (FR-048); (b) no payment edits at all, only whole-order void | (a), bounded to pre-`PAID` and audited |
 | D-12 | Cycle count in MVP | (a) include physical count with variance posting (FR-056) to support SM-07; (b) defer and rely on stock adjustments | (a) if monthly cycle counts are a go-live expectation; otherwise (b) |
+| D-13 | Migration of existing business-wide customer/vehicle rows | (a) no backfill: reset/reseed the development database because no real or staging data exists; (b) if non-empty data appears later, use the M1 split rule (ADR-0002 §7.1) | **Resolved 2026-11-29 — (a).** No real data exists; the database may be reset and reseeded. M1 remains the documented contingency; a legacy outlet is designated only if a non-empty dataset appears |
+| D-14 | Destination product for a manual stock transfer | (a) require an existing active product at the destination and block otherwise; (b) auto-create a destination product from the source product's fields | **Resolved 2026-11-29 — (a).** Missing/inactive destination product blocks the transfer; no auto-create |
+| D-15 | Manual transfer authorization and approval | (a) Owner/Admin creates and posts in one step, audited (BR-013); (b) a second approver or a draft→approve workflow is required | **Resolved 2026-11-29 — (a).** One step, Owner/Admin, mandatory reason, audited; no second approver in MVP |
+| D-16 | Access to a deactivated outlet's historical data | (a) read-only, Owner-only for reporting, DSR, and transfer-out; hidden from Cashier/Mechanic and mobile starts; no new order/stock-in/transfer-in (AC21.13); (b) keep it selectable for permitted roles as a read-only outlet; (c) archive and make it inaccessible in-product | **Resolved 2026-11-29 — (a).** Owner-only read; no other role, no mobile start, no new inflow |
+| D-17 | Cross-outlet data-subject locator | (a) no locator in MVP; Owner searches outlet by outlet and records evidence (NFR-007, §7.4); (b) add an Owner-only, audited locator returning outlet IDs and record counts only, never fields or a merged profile | **Resolved 2026-11-29 — (a).** No locator in MVP; manual outlet-by-outlet search with recorded evidence |
 
 ---
 
 ## Appendix A — Permission matrix (normative for FR-003)
 
-Legend: **Y** = allowed; **N** = denied (denied attempts on sensitive actions are audited); **O** = own outlet only; **A** = all outlets of the business.
+Legend: **Y** = allowed; **N** = denied (denied attempts on sensitive actions are audited); **O** = assigned outlet only, one active outlet at a time; **A** = any outlet of the business, selected one at a time (never a merged view; BR-012).
 
 | Action | Owner | Admin | Cashier | Mechanic |
 |---|---|---|---|---|
 | Manage users/roles/deactivation | Y | N | N | N |
+| Switch active outlet | Y (A) | Y (A) | Y (O, multi-assigned only) | Y (O, multi-assigned only) |
+| Manual inter-outlet stock transfer | Y | Y | N | N |
 | Edit outlet settings (tax, caps, receipt, branding) | Y | N | N | N |
 | View audit log | Y | N | N | N |
 | Product/service create & edit (price, cost) | Y (A) | Y (A) | N | N |
@@ -559,7 +630,7 @@ Legend: **Y** = allowed; **N** = denied (denied attempts on sensitive actions ar
 | Negative-stock override | Y (A) | Y (A) | N | N |
 | View reports (daily, payment mix, service vs product, productivity, stock valuation, end-of-day) | Y (A) | Y (A) | Y (O) | N |
 | CSV export | Y (A) | Y (A) | N | N |
-| Vehicle history lookup | Y (A) | Y (A) | Y (O) | Y (O) |
+| Vehicle history lookup (active outlet only) | Y (A) | Y (A) | Y (O) | Y (O) |
 | Export/anonymize personal data | Y | N | N | N |
 
 ---
@@ -588,5 +659,6 @@ Legend: **Y** = allowed; **N** = denied (denied attempts on sensitive actions ar
 | US-18 | FR-060, FR-061, FR-062, FR-065 | BR-001, BR-010, BR-012 | NFR-002 |
 | US-19 | FR-066 | BR-001, BR-010 | NFR-006 |
 | US-20 | FR-005, FR-013, FR-039, FR-053, FR-066 | — | NFR-010 |
+| US-21 | FR-004, FR-021, FR-024, FR-067, FR-072–FR-075 | BR-006, BR-012, BR-013 | NFR-005, NFR-012, NFR-014 |
 
 *End of document. Changes to this PRD follow the repository's change-review process; requirement IDs are stable once released to engineering.*
