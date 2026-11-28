@@ -42,12 +42,13 @@ import { balanceDueOf } from "@/lib/vehicle-history";
 
 /**
  * Customer master data, anonymization, and personal-data export
- * (FR-020, FR-025, FR-027, FR-029, PD-02, PD-04).
+ * (FR-020, FR-025, FR-027, FR-029, PD-02, PD-04, ADR-0002).
  *
- * Customer rows are business-level, not outlet-owned: every query is scoped by
- * `businessId` and never by an outlet the client supplied. Personal values are
- * masked in list payloads, never copied into audit entries, and erased in place
- * on anonymization while the financial rows that reference the customer stay.
+ * Customers are outlet-owned: creation stamps the session's active outlet and
+ * an update may only touch a row of that outlet. Read/list scoping is P3 and
+ * is not claimed here. Personal values are masked in list payloads, never
+ * copied into audit entries, and erased in place on anonymization while the
+ * financial rows that reference the customer stay.
  */
 
 /** Drizzle's transaction handle is narrower than `Database` but has the same reads/writes. */
@@ -55,6 +56,23 @@ type TransactionHandle = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 function asDatabase(tx: TransactionHandle): Database {
   return tx as unknown as Database;
+}
+
+/**
+ * The outlet that owns new/edited customer rows. ADR-0002 §2.9: one active
+ * outlet per request, never "all outlets". Falls back to the first outlet in
+ * scope the way a mobile sign-in resolves its first active outlet.
+ */
+function requireWriteOutlet(context: AuthContext): string {
+  if (
+    context.activeOutletId &&
+    context.outletIds.includes(context.activeOutletId)
+  ) {
+    return context.activeOutletId;
+  }
+  const [firstOutletId] = context.outletIds;
+  if (firstOutletId) return firstOutletId;
+  throw AuthError.forbidden("Tidak ada outlet aktif untuk menyimpan data.");
 }
 
 type CustomerRow = typeof customers.$inferSelect;
@@ -73,10 +91,9 @@ const LIST_CUSTOMER_COLUMNS = {
 } as const;
 
 /**
- * Business-wide scope for audit writes. Customer rows have no outlet, so the
- * audit row is stored without an outlet id; the outlet list only satisfies the
- * helper's business-membership guard (and always contains an active outlet for
- * a working tenant).
+ * Audit write scope. Create/update rows carry the owning outlet; the outlet
+ * list only satisfies the helper's business-membership guard (and always
+ * contains an active outlet for a working tenant).
  */
 async function auditScope(
   db: Database,
@@ -304,6 +321,7 @@ export async function createCustomer(
 
   const parsed = parseInput(createCustomerSchema, input);
   const businessId = context.user.businessId;
+  const outletId = requireWriteOutlet(context);
   const fields = Object.keys(parsed).sort();
 
   return db.transaction(async (tx) => {
@@ -311,6 +329,7 @@ export async function createCustomer(
       .insert(customers)
       .values({
         businessId,
+        outletId,
         name: parsed.name,
         phone: parsed.phone,
         address: parsed.address ?? null,
@@ -325,6 +344,7 @@ export async function createCustomer(
       entityType: "customer",
       entityId: created.id,
       actorId: context.user.id,
+      outletId,
       // Field names only: audit rows must never hold personal values (PD-02).
       after: { fields },
     });
@@ -350,6 +370,7 @@ export async function updateCustomer(
 
   const parsed = parseInput(updateCustomerSchema, input);
   const businessId = context.user.businessId;
+  const outletId = requireWriteOutlet(context);
 
   const result = await db.transaction(async (tx) => {
     const [current] = await tx
@@ -359,6 +380,7 @@ export async function updateCustomer(
         and(
           eq(customers.id, id),
           eq(customers.businessId, businessId),
+          eq(customers.outletId, outletId),
           isNull(customers.deletedAt),
         ),
       )
@@ -407,6 +429,7 @@ export async function updateCustomer(
       entityType: "customer",
       entityId: updated.id,
       actorId: context.user.id,
+      outletId,
       before: { fields },
       after: { fields },
     });

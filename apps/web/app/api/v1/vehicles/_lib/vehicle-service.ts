@@ -45,12 +45,15 @@ import { toHistoryOrder, type HistoryLineSource } from "@/lib/vehicle-history";
 
 /**
  * Vehicle master data + per-plate service history (FR-021–FR-024, FR-026,
- * FR-028, BR-006, BR-012).
+ * FR-028, BR-006 as amended by ADR-0002, BR-012).
  *
- * Plates are normalized only through `@workshop-pos/core`; the stored form is
- * the identity, so a duplicate create answers "reused" instead of writing a
- * second row. History reads are outlet-filtered and every cross-outlet attempt
- * is audited before it is refused.
+ * Vehicles are outlet-owned: a row is keyed by `(outlet_id,
+ * normalized_plate)`, so one plate may exist at two outlets, and the attached
+ * customer must belong to the same outlet. Plates are normalized only through
+ * `@workshop-pos/core`; the stored form is the identity, so a duplicate create
+ * within the same outlet answers "reused" instead of writing a second row.
+ * History reads are outlet-filtered and every cross-outlet attempt is audited
+ * before it is refused.
  */
 
 /** Drizzle's transaction handle is narrower than `Database` but has the same reads/writes. */
@@ -118,9 +121,8 @@ interface VehicleRow {
 type VehicleListRow = Omit<VehicleRow, "vin" | "notes">;
 
 /**
- * Business-wide scope for audit writes. Vehicles have no outlet column, so the
- * audit row is stored without an outlet id; the outlet list only satisfies the
- * helper's business-membership guard.
+ * Audit write scope. Create/update rows carry the owning outlet; the outlet
+ * list only satisfies the helper's business-membership guard.
  */
 async function auditScope(
   db: Database,
@@ -384,14 +386,16 @@ export async function getVehicle(
 }
 
 /**
- * Reuse path (AC4.2): the unique constraint, not a prior SELECT, is the
- * authority, so two concurrent creates still produce exactly one row. The
- * existing vehicle is returned untouched; soft-deleted rows still own the
- * plate, which is why this read does not filter `deletedAt`.
+ * Reuse path (AC4.2): the per-outlet unique constraint, not a prior SELECT, is
+ * the authority, so two concurrent creates in one outlet still produce exactly
+ * one row. The existing vehicle is returned untouched; soft-deleted rows still
+ * own the plate, which is why this read does not filter `deletedAt`. The lookup
+ * is outlet-scoped: the same plate at another outlet is a different record.
  */
 async function loadVehicleByPlate(
   db: Database,
   businessId: string,
+  outletId: string,
   normalizedPlate: string,
 ): Promise<VehicleRow | null> {
   const [row] = await db
@@ -402,11 +406,13 @@ async function loadVehicleByPlate(
       and(
         eq(customers.id, vehicles.customerId),
         eq(customers.businessId, businessId),
+        eq(customers.outletId, vehicles.outletId),
       ),
     )
     .where(
       and(
         eq(vehicles.businessId, businessId),
+        eq(vehicles.outletId, outletId),
         eq(vehicles.normalizedPlate, normalizedPlate),
       ),
     )
@@ -436,6 +442,7 @@ function requireAssignableCustomer(
 async function lockCustomer(
   tx: TransactionHandle,
   businessId: string,
+  outletId: string,
   customerId: string,
 ): Promise<{ id: string; name: string; anonymizedAt: Date | null } | undefined> {
   const [row] = await tx
@@ -449,6 +456,7 @@ async function lockCustomer(
       and(
         eq(customers.id, customerId),
         eq(customers.businessId, businessId),
+        eq(customers.outletId, outletId),
         isNull(customers.deletedAt),
       ),
     )
@@ -475,18 +483,23 @@ export async function createVehicle(
   const parsed = parseInput(createVehicleSchema, input);
   const normalizedPlate = canonicalPlate(parsed.plate);
   const businessId = context.user.businessId;
+  const outletId = activeOutletIdOf(context);
+  if (!outletId) {
+    throw AuthError.forbidden("Tidak ada outlet aktif untuk menyimpan data.");
+  }
   const fields = Object.keys(parsed).sort();
 
   try {
     const created = await db.transaction(async (tx) => {
       const customer = requireAssignableCustomer(
-        await lockCustomer(tx, businessId, parsed.customerId),
+        await lockCustomer(tx, businessId, outletId, parsed.customerId),
       );
 
       const [vehicle] = await tx
         .insert(vehicles)
         .values({
           businessId,
+          outletId,
           customerId: customer.id,
           normalizedPlate,
           brand: parsed.brand,
@@ -506,6 +519,7 @@ export async function createVehicle(
         entityType: "vehicle",
         entityId: vehicle.id,
         actorId: context.user.id,
+        outletId,
         // Field names only: the plate and VIN are personal data (PD-02).
         after: { fields },
       });
@@ -521,9 +535,14 @@ export async function createVehicle(
   } catch (error) {
     if (
       uniqueViolationConstraint(error) ===
-      "vehicles_business_id_normalized_plate_unique"
+      "vehicles_outlet_id_normalized_plate_unique"
     ) {
-      const existing = await loadVehicleByPlate(db, businessId, normalizedPlate);
+      const existing = await loadVehicleByPlate(
+        db,
+        businessId,
+        outletId,
+        normalizedPlate,
+      );
       if (existing) return { item: toVehicle(existing), reused: true };
     }
     throw error;
@@ -549,6 +568,10 @@ export async function updateVehicle(
   const normalizedPlate =
     parsed.plate === undefined ? undefined : canonicalPlate(parsed.plate);
   const businessId = context.user.businessId;
+  const outletId = activeOutletIdOf(context);
+  if (!outletId) {
+    throw AuthError.forbidden("Tidak ada outlet aktif untuk menyimpan data.");
+  }
 
   try {
     return await db.transaction(async (tx) => {
@@ -566,6 +589,7 @@ export async function updateVehicle(
           and(
             eq(vehicles.id, id),
             eq(vehicles.businessId, businessId),
+            eq(vehicles.outletId, outletId),
             isNull(vehicles.deletedAt),
           ),
         )
@@ -578,7 +602,7 @@ export async function updateVehicle(
         parsed.customerId === undefined
           ? { id: current.customerId, name: current.customerName, anonymizedAt: current.customerAnonymizedAt }
           : requireAssignableCustomer(
-              await lockCustomer(tx, businessId, parsed.customerId),
+              await lockCustomer(tx, businessId, outletId, parsed.customerId),
             );
 
       const nextPlate = normalizedPlate ?? current.normalizedPlate;
@@ -633,6 +657,7 @@ export async function updateVehicle(
         entityType: "vehicle",
         entityId: updated.id,
         actorId: context.user.id,
+        outletId,
         before: { fields },
         after: { fields },
       });
@@ -647,9 +672,9 @@ export async function updateVehicle(
     if (
       normalizedPlate !== undefined &&
       uniqueViolationConstraint(error) ===
-        "vehicles_business_id_normalized_plate_unique"
+        "vehicles_outlet_id_normalized_plate_unique"
     ) {
-      const message = `Nomor polisi ${normalizedPlate} sudah digunakan kendaraan lain.`;
+      const message = `Nomor polisi ${normalizedPlate} sudah digunakan kendaraan lain di outlet ini.`;
       throw AuthError.conflict(message, { plate: [message] });
     }
     throw error;

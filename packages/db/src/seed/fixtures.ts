@@ -112,6 +112,7 @@ export const SEED_SERVICE = {
 export const SEED_CUSTOMER = {
   id: SEED_CUSTOMER_ID,
   businessId: SEED_BUSINESS_ID,
+  outletId: SEED_OUTLET_ID,
   name: "Budi Santoso",
   phone: "081234567890",
 } as const;
@@ -119,6 +120,7 @@ export const SEED_CUSTOMER = {
 export const SEED_VEHICLE = {
   id: SEED_VEHICLE_ID,
   businessId: SEED_BUSINESS_ID,
+  outletId: SEED_OUTLET_ID,
   customerId: SEED_CUSTOMER_ID,
   normalizedPlate: "B1234XYZ",
   brand: "Honda",
