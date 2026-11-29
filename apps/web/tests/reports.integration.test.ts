@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 
 import { and, eq, sql } from "drizzle-orm";
 import { Pool } from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { AuthContext, AuthError } from "@workshop-pos/auth";
 import type { Database } from "@workshop-pos/db";
@@ -72,6 +72,8 @@ const PAY1 = "f8000000-0000-4000-8000-000000000001";
 
 const DATE = "2026-11-27";
 const PRIOR = "2026-11-26";
+
+let scopeGuard: typeof import("../lib/outlet-scope");
 
 let db: Database;
 let pool: Pool;
@@ -143,6 +145,7 @@ async function expectRejection(
 }
 
 beforeAll(async () => {
+  scopeGuard = await import("../lib/outlet-scope");
   assertTestDatabase(TEST_DATABASE_URL);
 
   tables = await import("@workshop-pos/db");
@@ -660,6 +663,10 @@ afterAll(async () => {
   await pool?.end().catch(() => undefined);
 });
 
+beforeEach(() => {
+  scopeGuard.resetScopeMissBudget();
+});
+
 describe("daily sales report (FR-060, FR-068)", () => {
   it("recomputes gross, discounts, tax, net, and status counts exactly", async () => {
     const report = await reports.getDailySalesReport(db, owner, {
@@ -702,7 +709,14 @@ describe("daily sales report (FR-060, FR-068)", () => {
     });
     expect(empty.days[0]?.countsByStatus.PAID).toBe(0);
 
-    const outletB = await reports.getDailySalesReport(db, owner, {
+    const ownerAtB = makeContext(
+      OWNER_ID,
+      "Rina Uji",
+      "OWNER",
+      [OUTLET_A, OUTLET_B],
+      OUTLET_B,
+    );
+    const outletB = await reports.getDailySalesReport(db, ownerAtB, {
       from: DATE,
       to: DATE,
       outletId: OUTLET_B,

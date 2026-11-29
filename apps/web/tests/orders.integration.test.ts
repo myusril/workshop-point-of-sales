@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { and, eq, sql } from "drizzle-orm";
 import { Pool } from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { AuthContext, AuthError } from "@workshop-pos/auth";
 import type { CreateOrderRequest, OrderDetail } from "@workshop-pos/contracts";
@@ -66,6 +66,8 @@ const SERVICE_OIL_ID = "c6000000-0000-4000-8000-000000000004";
 const PRODUCT_PART_ID = "c6000000-0000-4000-8000-000000000005";
 const PRODUCT_B_ID = "c6000000-0000-4000-8000-000000000006";
 const PRODUCT_ZERO_ID = "c6000000-0000-4000-8000-000000000007";
+
+let scopeGuard: typeof import("../lib/outlet-scope");
 
 let db: Database;
 let pool: Pool;
@@ -231,6 +233,7 @@ async function advance(
 }
 
 beforeAll(async () => {
+  scopeGuard = await import("../lib/outlet-scope");
   testDatabaseName(TEST_DATABASE_URL);
 
   tables = await import("@workshop-pos/db");
@@ -441,6 +444,10 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await pool.end();
+});
+
+beforeEach(() => {
+  scopeGuard.resetScopeMissBudget();
 });
 
 describe("AC3.1 mixed sale and payment", () => {
@@ -987,10 +994,15 @@ describe("RBAC and outlet scoping (BR-012)", () => {
     const created = await orders.createOrder(db, cashierA, serviceOrderInput(cashierA));
     const orderId = created.item.id;
 
-    await expectRejection(
+    const foreign = await expectRejection(
       () => orders.getOrderDetail(db, cashierB, orderId),
-      "FORBIDDEN",
+      "NOT_FOUND",
     );
+    const missing = await expectRejection(
+      () => orders.getOrderDetail(db, cashierB, randomUUID()),
+      "NOT_FOUND",
+    );
+    expect(foreign.message).toBe(missing.message);
     const audit = await auditRows("rbac.cross_outlet_denied", orderId);
     expect(audit.some((row) => row.actorId === CASHIER_B_ID)).toBe(true);
 
@@ -1097,14 +1109,19 @@ describe("receipts and estimates (FR-040, FR-047)", () => {
   });
 
   it("honours the 80 mm template configured for the second outlet", async () => {
-    const created = await orders.createOrder(db, owner, {
+    const ownerAtB = makeContext(OWNER_ID, "Rina Uji", "OWNER", [OUTLET_A, OUTLET_B], OUTLET_B);
+    const created = await orders.createOrder(db, ownerAtB, {
       kind: "SALE",
-      outletId: OUTLET_B,
       lines: [{ lineType: "PRODUCT", catalogItemId: PRODUCT_B_ID, quantity: 1 }],
       idempotencyKey: randomUUID(),
     });
-    await pay(owner, created.item.id, "CASH", created.item.total);
-    const document = await receipts.getReceiptDocument(db, owner, created.item.id, "RECEIPT");
+    await pay(ownerAtB, created.item.id, "CASH", created.item.total);
+    const document = await receipts.getReceiptDocument(
+      db,
+      ownerAtB,
+      created.item.id,
+      "RECEIPT",
+    );
 
     expect(document.paperWidth).toBe(80);
     expect(document.columns).toBe(48);

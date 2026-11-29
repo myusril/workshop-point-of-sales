@@ -1,12 +1,6 @@
 import { and, asc, count, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 
-import {
-  assertPermission,
-  assertOutletAccessAudited,
-  AuthError,
-  CROSS_OUTLET_MESSAGE,
-  type AuthContext,
-} from "@workshop-pos/auth";
+import { assertPermission, AuthError, type AuthContext } from "@workshop-pos/auth";
 import {
   type DailySalesReport,
   type EndOfDayReport,
@@ -38,6 +32,10 @@ import {
 } from "@workshop-pos/db";
 
 import { allocateDiscount } from "./order-pricing";
+import {
+  assertRequestedOutletIsActive,
+  requireActiveOutlet,
+} from "./outlet-scope";
 
 /**
  * Report read models (PRD FR-060–FR-068).
@@ -121,33 +119,25 @@ async function loadOutlet(
 ): Promise<OutletSummary> {
   assertPermission(context, action);
 
-  const outletId =
-    requestedOutletId ??
-    (context.activeOutletId && context.outletIds.includes(context.activeOutletId)
-      ? context.activeOutletId
-      : context.outletIds.length === 1
-        ? (context.outletIds[0] ?? null)
-        : null);
-
-  if (!outletId) {
-    throw AuthError.validation({
-      outletId: ["Pilih outlet terlebih dahulu untuk membuka laporan."],
-    });
-  }
-
-  if (!context.outletIds.includes(outletId)) {
-    await assertOutletAccessAudited(db, context, outletId, action, {
-      entityType: REPORT_ENTITY,
-      entityId,
-    });
-    throw AuthError.forbidden(CROSS_OUTLET_MESSAGE);
-  }
+  // Exactly the active outlet: Owner/Admin switch outlets, they do not read a
+  // wider scope. A requested outlet that differs is an audited denial.
+  const active = await requireActiveOutlet(db, context);
+  await assertRequestedOutletIsActive(
+    db,
+    context,
+    active.outletId,
+    requestedOutletId,
+    { action, entityType: REPORT_ENTITY, entityId },
+  );
 
   const [outlet] = await db
     .select({ id: outlets.id, name: outlets.name })
     .from(outlets)
     .where(
-      and(eq(outlets.id, outletId), eq(outlets.businessId, context.user.businessId)),
+      and(
+        eq(outlets.id, active.outletId),
+        eq(outlets.businessId, active.businessId),
+      ),
     )
     .limit(1);
   if (!outlet) {

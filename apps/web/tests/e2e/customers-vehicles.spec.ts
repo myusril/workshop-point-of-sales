@@ -466,7 +466,8 @@ test.describe("customer and vehicle screens", () => {
     await expect(
       page.getByText("Riwayat hanya-baca sampai modul transaksi tersedia.", { exact: true }),
     ).toBeVisible();
-    await expect(page.getByText("Menampilkan riwayat semua outlet.")).toBeVisible();
+    await expect(page.getByText(/^Hanya outlet /)).toBeVisible();
+    await expect(page.getByText("Menampilkan riwayat semua outlet.")).toHaveCount(0);
     await expect(page.getByText("Belum ada riwayat untuk plat ini.")).toBeVisible();
     await expect(page.getByText("Total belanja")).toBeVisible();
     await expect(page.getByText(/Rp\s0/).first()).toBeVisible();

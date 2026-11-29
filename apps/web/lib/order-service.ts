@@ -94,6 +94,14 @@ import {
 import { applyStockMovement } from "@/app/api/v1/inventory/_lib/inventory-service";
 
 import {
+  assertRequestedOutletIsActive,
+  chargeScopedMiss,
+  denyForeignRecord,
+  recordCrossOutletDenial,
+  requireActiveOutlet,
+} from "./outlet-scope";
+
+import {
   orderCreateRequestHash,
   paymentRecordRequestHash,
 } from "./order-idempotency";
@@ -120,6 +128,7 @@ import { balanceDueOf } from "./vehicle-history";
  */
 
 type TransactionHandle = Parameters<Parameters<Database["transaction"]>[0]>[0];
+const ORDER_NOT_FOUND = "Transaksi tidak ditemukan.";
 type OrderRow = typeof orders.$inferSelect;
 type LineRow = typeof orderLines.$inferSelect;
 type PaymentRow = typeof payments.$inferSelect;
@@ -151,11 +160,16 @@ function asDatabase(tx: TransactionHandle): Database {
   return tx as unknown as Database;
 }
 
+/**
+ * ADR-0002 §9: one request acts on exactly the session's active outlet.
+ * Owner/Admin switch the active outlet; there is no business-wide scope.
+ */
 function scopeOf(context: AuthContext): OutletScope {
-  if (context.outletIds.length === 0) {
+  const active = context.activeOutletId?.trim() ?? "";
+  if (active.length === 0 || !context.outletIds.includes(active)) {
     throw AuthError.forbidden(CROSS_OUTLET_MESSAGE);
   }
-  return { businessId: context.user.businessId, outletIds: context.outletIds };
+  return { businessId: context.user.businessId, outletIds: [active] };
 }
 
 async function requireAction(
@@ -322,7 +336,8 @@ async function loadScopedOrder(
   context: AuthContext,
   orderId: string,
 ): Promise<OrderRow> {
-  const scope = scopeOf(context);
+  const active = await requireActiveOutlet(db, context);
+  const scope = active.scope;
   const [row] = await db
     .select()
     .from(orders)
@@ -336,6 +351,7 @@ async function loadScopedOrder(
     .limit(1);
 
   if (!row) {
+    chargeScopedMiss(context, "view_vehicle_history");
     const [foreign] = await db
       .select({ outletId: orders.outletId })
       .from(orders)
@@ -343,16 +359,17 @@ async function loadScopedOrder(
       .limit(1);
 
     if (foreign) {
-      await auditDenial(db, context, {
+      // Another outlet's order answers the same not-found as a missing id; the
+      // attempt is audited without any of that order's data.
+      await denyForeignRecord(db, context, {
         action: "view_vehicle_history",
         entityType: "order",
         entityId: orderId,
-        outletId: foreign.outletId,
-        crossOutlet: true,
+        requestedOutletId: foreign.outletId,
+        notFoundMessage: ORDER_NOT_FOUND,
       });
-      throw AuthError.forbidden(CROSS_OUTLET_MESSAGE);
     }
-    throw AuthError.notFound("Transaksi tidak ditemukan.");
+    throw AuthError.notFound(ORDER_NOT_FOUND);
   }
 
   if (context.user.role === "MECHANIC" && row.technicianId !== context.user.id) {
@@ -388,34 +405,28 @@ async function lockOrder(
     )
     .limit(1)
     .for("update");
-  if (!row) throw AuthError.notFound("Transaksi tidak ditemukan.");
+  if (!row) throw AuthError.notFound(ORDER_NOT_FOUND);
   return row;
 }
 
+/**
+ * The order's outlet is the active outlet. A caller-supplied `outletId` is
+ * never authority: a different assigned outlet is an audited cross-outlet
+ * denial, not a way to write into it.
+ */
 async function resolveOutletId(
   db: Database,
   context: AuthContext,
   requested: string | undefined,
   entityId: string,
 ): Promise<string> {
-  const candidate = (
-    requested ??
-    context.activeOutletId ??
-    context.outletIds[0] ??
-    ""
-  ).trim();
-
-  if (candidate.length === 0 || !context.outletIds.includes(candidate)) {
-    await auditDenial(db, context, {
-      action: "create_sale",
-      entityType: "order",
-      entityId,
-      outletId: candidate.length > 0 ? candidate : context.activeOutletId,
-      crossOutlet: true,
-    });
-    throw AuthError.forbidden(CROSS_OUTLET_MESSAGE);
-  }
-  return candidate;
+  const active = await requireActiveOutlet(db, context);
+  await assertRequestedOutletIsActive(db, context, active.outletId, requested, {
+    action: "create_sale",
+    entityType: "order",
+    entityId,
+  });
+  return active.outletId;
 }
 
 async function requireTechnician(
@@ -441,32 +452,82 @@ async function requireTechnician(
   }
 }
 
+/**
+ * Association checks are active-outlet scoped. A customer/vehicle in another
+ * outlet answers the same validation message as a missing id; the attempt is
+ * audited before the error so a rolled-back order cannot erase the denial.
+ */
 async function requireCustomer(
   db: Database,
-  businessId: string,
+  context: AuthContext,
+  outletId: string,
   customerId: string,
+  auditDb: Database = db,
 ): Promise<void> {
+  const businessId = context.user.businessId;
   const [row] = await db
     .select({ id: customers.id })
     .from(customers)
-    .where(and(eq(customers.id, customerId), eq(customers.businessId, businessId)))
+    .where(
+      and(
+        eq(customers.id, customerId),
+        eq(customers.businessId, businessId),
+        eq(customers.outletId, outletId),
+      ),
+    )
     .limit(1);
   if (!row) {
+    chargeScopedMiss(context, "manage_customers");
+    const [foreign] = await db
+      .select({ outletId: customers.outletId })
+      .from(customers)
+      .where(and(eq(customers.id, customerId), eq(customers.businessId, businessId)))
+      .limit(1);
+    if (foreign && foreign.outletId !== outletId) {
+      await recordCrossOutletDenial(auditDb, context, {
+        action: "manage_customers",
+        entityType: "customer",
+        entityId: customerId,
+        requestedOutletId: foreign.outletId,
+      });
+    }
     throw AuthError.validation({ customerId: ["Pelanggan tidak ditemukan."] });
   }
 }
 
 async function requireVehicle(
   db: Database,
-  businessId: string,
+  context: AuthContext,
+  outletId: string,
   vehicleId: string,
 ): Promise<{ customerId: string }> {
+  const businessId = context.user.businessId;
   const [row] = await db
     .select({ id: vehicles.id, customerId: vehicles.customerId })
     .from(vehicles)
-    .where(and(eq(vehicles.id, vehicleId), eq(vehicles.businessId, businessId)))
+    .where(
+      and(
+        eq(vehicles.id, vehicleId),
+        eq(vehicles.businessId, businessId),
+        eq(vehicles.outletId, outletId),
+      ),
+    )
     .limit(1);
   if (!row) {
+    chargeScopedMiss(context, "manage_customers");
+    const [foreign] = await db
+      .select({ outletId: vehicles.outletId })
+      .from(vehicles)
+      .where(and(eq(vehicles.id, vehicleId), eq(vehicles.businessId, businessId)))
+      .limit(1);
+    if (foreign && foreign.outletId !== outletId) {
+      await recordCrossOutletDenial(db, context, {
+        action: "manage_customers",
+        entityType: "vehicle",
+        entityId: vehicleId,
+        requestedOutletId: foreign.outletId,
+      });
+    }
     throw AuthError.validation({ vehicleId: ["Kendaraan tidak ditemukan."] });
   }
   return { customerId: row.customerId };
@@ -804,7 +865,13 @@ async function buildOrderDetail(
         await db
           .select({ id: customers.id, name: customers.name })
           .from(customers)
-          .where(eq(customers.id, order.customerId))
+          .where(
+            and(
+              eq(customers.id, order.customerId),
+              eq(customers.businessId, scope.businessId),
+              eq(customers.outletId, order.outletId),
+            ),
+          )
           .limit(1)
       )[0]
     : undefined;
@@ -819,7 +886,13 @@ async function buildOrderDetail(
             model: vehicles.model,
           })
           .from(vehicles)
-          .where(eq(vehicles.id, order.vehicleId))
+          .where(
+            and(
+              eq(vehicles.id, order.vehicleId),
+              eq(vehicles.businessId, scope.businessId),
+              eq(vehicles.outletId, order.outletId),
+            ),
+          )
           .limit(1)
       )[0]
     : undefined;
@@ -1162,11 +1235,11 @@ export async function createOrder(
   const resolvedVehicleId = input.vehicleId ?? null;
   let resolvedCustomerId = input.customerId ?? null;
   if (resolvedVehicleId) {
-    const vehicle = await requireVehicle(db, context.user.businessId, resolvedVehicleId);
+    const vehicle = await requireVehicle(db, context, outletId, resolvedVehicleId);
     resolvedCustomerId = resolvedCustomerId ?? vehicle.customerId;
   }
   if (resolvedCustomerId) {
-    await requireCustomer(db, context.user.businessId, resolvedCustomerId);
+    await requireCustomer(db, context, outletId, resolvedCustomerId);
   }
 
   try {
@@ -1318,6 +1391,7 @@ export async function updateOrderHeader(
   input: UpdateOrderRequest,
 ): Promise<OrderResponse> {
   const existing = await loadScopedOrder(db, context, orderId);
+  const active = await requireActiveOutlet(db, context);
   const action: RbacAction =
     existing.kind === "SALE" ? "create_sale" : "service_intake";
   await requireAction(db, context, action, orderId, existing.outletId);
@@ -1349,14 +1423,14 @@ export async function updateOrderHeader(
       if (input.vehicleId === null) {
         vehicleId = null;
       } else {
-        const vehicle = await requireVehicle(db, scope.businessId, input.vehicleId);
+        const vehicle = await requireVehicle(db, context, active.outletId, input.vehicleId);
         vehicleId = input.vehicleId;
         if (input.customerId === undefined) customerId = vehicle.customerId;
       }
     }
     if (input.customerId !== undefined) {
       if (input.customerId !== null) {
-        await requireCustomer(db, scope.businessId, input.customerId);
+        await requireCustomer(db, context, active.outletId, input.customerId);
       }
       customerId = input.customerId;
     }
@@ -1971,6 +2045,7 @@ export async function listTechnicians(
   db: Database,
   context: AuthContext,
 ): Promise<OrderTechnicianListResponse> {
+  const active = await requireActiveOutlet(db, context);
   const rows = await db
     .selectDistinct({ id: user.id, name: user.name })
     .from(user)
@@ -1980,7 +2055,7 @@ export async function listTechnicians(
         eq(user.businessId, context.user.businessId),
         eq(user.role, "MECHANIC"),
         isNull(user.deactivatedAt),
-        inArray(staffOutlets.outletId, [...context.outletIds]),
+        eq(staffOutlets.outletId, active.outletId),
       ),
     )
     .orderBy(asc(user.name));
@@ -2107,6 +2182,7 @@ async function loadPaymentInScope(
   db: Database,
   context: AuthContext,
   paymentId: string,
+  auditDb: Database,
 ): Promise<{ payment: PaymentRow; order: OrderRow }> {
   const scope = scopeOf(context);
   const [row] = await db
@@ -2122,7 +2198,30 @@ async function loadPaymentInScope(
     )
     .limit(1);
 
-  if (!row) throw AuthError.notFound("Pembayaran tidak ditemukan.");
+  if (!row) {
+    chargeScopedMiss(context, "record_payment");
+    const [foreign] = await db
+      .select({ outletId: orders.outletId })
+      .from(payments)
+      .innerJoin(orders, eq(orders.id, payments.orderId))
+      .where(
+        and(
+          eq(payments.id, paymentId),
+          eq(orders.businessId, scope.businessId),
+        ),
+      )
+      .limit(1);
+    if (foreign) {
+      await denyForeignRecord(auditDb, context, {
+        action: "record_payment",
+        entityType: "payment",
+        entityId: paymentId,
+        requestedOutletId: foreign.outletId,
+        notFoundMessage: "Pembayaran tidak ditemukan.",
+      });
+    }
+    throw AuthError.notFound("Pembayaran tidak ditemukan.");
+  }
   return row;
 }
 
@@ -2153,10 +2252,11 @@ export async function correctPayment(
     );
   }
 
+  await requireActiveOutlet(db, context);
   const scope = scopeOf(context);
 
   return db.transaction(async (tx) => {
-    const existing = await loadPaymentInScope(asDatabase(tx), context, paymentId);
+    const existing = await loadPaymentInScope(asDatabase(tx), context, paymentId, db);
     assertPaymentCorrectable(existing.order);
 
     const order = await lockOrder(tx, scope, existing.order.id);
@@ -2271,10 +2371,11 @@ export async function deletePayment(
     );
   }
 
+  await requireActiveOutlet(db, context);
   const scope = scopeOf(context);
 
   return db.transaction(async (tx) => {
-    const existing = await loadPaymentInScope(asDatabase(tx), context, paymentId);
+    const existing = await loadPaymentInScope(asDatabase(tx), context, paymentId, db);
     assertPaymentCorrectable(existing.order);
     const order = await lockOrder(tx, scope, existing.order.id);
     assertPaymentCorrectable(order);
@@ -2445,7 +2546,8 @@ export async function listOrders(
   context: AuthContext,
   query: OrderListQuery,
 ): Promise<OrderListResponse> {
-  const scope = scopeOf(context);
+  const active = await requireActiveOutlet(db, context);
+  const scope = active.scope;
   const conditions = [outletScoped(orders, scope)];
 
   if (query.status) conditions.push(eq(orders.status, query.status));
@@ -2576,7 +2678,8 @@ export async function recordReceiptPrint(
   detail: OrderDetail,
   documentKind: "RECEIPT" | "ESTIMATE",
 ): Promise<number> {
-  const scope = scopeOf(context);
+  const active = await requireActiveOutlet(db, context);
+  const scope = active.scope;
   const previous = await loadPrintCount(db, scope.businessId, detail.id, documentKind);
   const next = previous + 1;
 
@@ -2616,6 +2719,12 @@ export interface OfflineSaleOptions {
    * the cashier who took the money.
    */
   salesActorId?: string;
+  /**
+   * Root connection used for denial audits. The sale itself runs in the
+   * caller's transaction, so a denial written on that handle would roll back
+   * with the failed attempt.
+   */
+  denialDb?: Database;
 }
 
 export interface OfflineSaleOutcome {
@@ -2709,9 +2818,17 @@ export async function applyOfflineSale(
   input: SyncApplyRequest,
   options: OfflineSaleOptions = {},
 ): Promise<OfflineSaleOutcome> {
-  const scope = scopeOf(context);
+  const denialDb = options.denialDb ?? database;
+  const active = await requireActiveOutlet(database, context);
+  const scope = active.scope;
   const outletId = input.outletId;
-  if (!context.outletIds.includes(outletId) || context.activeOutletId !== outletId) {
+  if (active.outletId !== outletId) {
+    await recordCrossOutletDenial(denialDb, context, {
+      action: "create_sale",
+      entityType: "order",
+      entityId: input.clientKey,
+      requestedOutletId: outletId,
+    });
     throw AuthError.forbidden(CROSS_OUTLET_MESSAGE);
   }
   if (options.stockOverrideReason !== undefined && options.voidReason !== undefined) {
@@ -3006,10 +3123,30 @@ export async function applyOfflineSale(
           and(
             eq(vehicles.id, input.order.vehicleId),
             eq(vehicles.businessId, scope.businessId),
+            eq(vehicles.outletId, outletId),
           ),
         )
         .limit(1);
       if (!vehicle) {
+        chargeScopedMiss(context, "manage_customers");
+        const [foreign] = await tx
+          .select({ outletId: vehicles.outletId })
+          .from(vehicles)
+          .where(
+            and(
+              eq(vehicles.id, input.order.vehicleId),
+              eq(vehicles.businessId, scope.businessId),
+            ),
+          )
+          .limit(1);
+        if (foreign && foreign.outletId !== outletId) {
+          await recordCrossOutletDenial(denialDb, context, {
+            action: "manage_customers",
+            entityType: "vehicle",
+            entityId: input.order.vehicleId,
+            requestedOutletId: foreign.outletId,
+          });
+        }
         throw AuthError.validation({
           "order.vehicleId": ["Kendaraan tidak ditemukan."],
         });
@@ -3037,7 +3174,7 @@ export async function applyOfflineSale(
       resolvedCustomerId = resolvedCustomerId ?? vehicle.customerId;
     }
     if (resolvedCustomerId) {
-      await requireCustomer(handle, scope.businessId, resolvedCustomerId);
+      await requireCustomer(database, context, outletId, resolvedCustomerId, denialDb);
     }
 
     // Server-authoritative stock: every product line is checked against the
