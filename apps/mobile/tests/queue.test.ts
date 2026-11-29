@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import {
-  clearPersonalCaches,
+  clearOutletScopedCaches,
   countQueue,
   getOutletSettings,
   cacheOrderDetail,
@@ -240,7 +240,7 @@ describe("offline cache scoping and erasure (PD-04, AC14.4)", () => {
     const history = await getVehicleHistory(db, "vehicle-1");
     expect(history).not.toBeNull();
 
-    await clearPersonalCaches(db);
+    await clearOutletScopedCaches(db);
     expect(await listCustomers(db, TEST_OUTLET_ID)).toEqual([]);
     expect(await getVehicleHistory(db, "vehicle-1")).toBeNull();
     await db.close();

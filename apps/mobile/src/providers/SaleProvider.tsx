@@ -84,16 +84,16 @@ function cartLineFromItem(item: CachedCatalogItem): CartLine {
 
 export function SaleProvider({ children }: { children: ReactNode }) {
   const runtime = getRuntime();
-  const { session } = useAuth();
+  const { session, activeOutletId } = useAuth();
   const { online, lastSummary, reload: reloadQueue, runNow } = useSync();
   const [cart, setCart] = useState<CartState>(() => emptyCart());
   const [settings, setSettings] = useState<OutletSettings | null>(null);
   const [customer, setCustomer] = useState<SaleContextValue["customer"]>(null);
   const [vehicle, setVehicle] = useState<SaleContextValue["vehicle"]>(null);
 
-  const activeOutletId = session?.activeOutletId ?? null;
   const outletName =
-    session?.outlets.find((outlet) => outlet.id === activeOutletId)?.name ?? "Outlet";
+    session?.outlets.find((outlet) => outlet.id === activeOutletId)?.name ??
+    (activeOutletId ? "Outlet" : "Outlet tidak tersedia");
 
   const reloadSettings = useCallback(async () => {
     if (!activeOutletId) return;
@@ -110,6 +110,17 @@ export function SaleProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void reloadSettings();
   }, [reloadSettings, lastSummary]);
+
+  useEffect(() => {
+    // A switch (or an unavailable outlet) must never carry the previous outlet's
+    // cart, customer, vehicle, or policy into the new label. The queue is
+    // untouched; only in-memory sale state resets.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCart(emptyCart());
+    setCustomer(null);
+    setVehicle(null);
+    setSettings(null);
+  }, [activeOutletId]);
 
   const addItem = useCallback(
     (item: CachedCatalogItem) => {
@@ -212,6 +223,12 @@ export function SaleProvider({ children }: { children: ReactNode }) {
   const checkout = useCallback(
     async (payments: readonly PlannedPayment[], options?: { clientKey?: string }) => {
       if (!session) throw new SaleRuleError("session", "Sesi berakhir. Masuk kembali.");
+      if (!activeOutletId) {
+        throw new SaleRuleError(
+          "outlet",
+          "Outlet aktif tidak tersedia. Pilih outlet lain di menu Lainnya.",
+        );
+      }
       if (!hasAction(session, "create_sale")) {
         throw new SaleRuleError(
           "role",
@@ -234,7 +251,20 @@ export function SaleProvider({ children }: { children: ReactNode }) {
       if (online) void runNow();
       return result;
     },
-    [cart, clearCart, customer, online, outletName, reloadQueue, runNow, runtime, session, settings, vehicle],
+    [
+      activeOutletId,
+      cart,
+      clearCart,
+      customer,
+      online,
+      outletName,
+      reloadQueue,
+      runNow,
+      runtime,
+      session,
+      settings,
+      vehicle,
+    ],
   );
 
   const value = useMemo<SaleContextValue>(

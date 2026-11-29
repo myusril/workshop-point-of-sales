@@ -8,7 +8,7 @@ import { getRuntime } from "@/src/providers/runtime";
 import { useSync } from "@/src/providers/SyncProvider";
 import { Header, SyncChip } from "@/src/components/chrome";
 import { EmptyState, ErrorState, LoadingState, Notice, SectionTitle, Segmented } from "@/src/components/forms";
-import { Button, Card } from "@/src/components/ui";
+import { Button, Card, TextLink } from "@/src/components/ui";
 import { listCatalog, type CachedCatalogItem } from "@/src/db/repository";
 import { formatWibTimestamp } from "@/src/format";
 import { useTheme } from "@/src/theme/ThemeProvider";
@@ -24,8 +24,8 @@ export default function StokScreen() {
   const theme = useTheme();
   const router = useRouter();
   const runtime = getRuntime();
-  const { session } = useAuth();
-  const { online, pendingTotal, conflicts, failed, syncing, cacheAt, cacheFresh, foreignPending, refreshCache } = useSync();
+  const { session, activeOutletId, outletUnavailable } = useAuth();
+  const { online, pendingTotal, conflicts, failed, syncing, cacheAt, cacheFresh, foreignPending, preservedPending, refreshCache } = useSync();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("ALL");
   const [items, setItems] = useState<CachedCatalogItem[]>([]);
@@ -34,11 +34,15 @@ export default function StokScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [cacheError, setCacheError] = useState<string | null>(null);
 
-  const outletId = session?.activeOutletId ?? null;
+  const outletId = activeOutletId;
   const canAdjust = session?.user.role === "OWNER" || session?.user.role === "ADMIN";
 
   const load = useCallback(async () => {
-    if (!outletId) return;
+    if (!outletId) {
+      setItems([]);
+      setLoading(false);
+      return;
+    }
     try {
       const rows = await listCatalog(runtime.db, outletId, { query, itemType: "PRODUCT" });
       setItems(filter === "LOW" ? rows.filter((item) => item.isLowStock) : rows);
@@ -100,7 +104,7 @@ export default function StokScreen() {
           <SyncChip
             online={online}
             syncing={syncing}
-            queued={pendingTotal + foreignPending}
+            queued={outletUnavailable ? preservedPending : pendingTotal + foreignPending}
             conflicts={conflicts}
             failed={failed}
             onPress={() => router.push("/sinkron")}
@@ -112,6 +116,20 @@ export default function StokScreen() {
         contentContainerStyle={{ padding: theme.spacing[16], gap: theme.spacing[12] }}
         keyboardShouldPersistTaps="handled"
       >
+        {outletUnavailable ? (
+          <>
+            <Notice
+              tone="warning"
+              title="Outlet aktif tidak tersedia"
+              message="Stok outlet sebelumnya tidak ditampilkan dan tidak dimuat. Pilih outlet aktif untuk melanjutkan."
+            />
+            <TextLink
+              label="Pilih outlet di Lainnya"
+              onPress={() => router.push("/lainnya")}
+            />
+          </>
+        ) : (
+          <>
         {!online ? (
           <Notice
             tone="warning"
@@ -245,6 +263,8 @@ export default function StokScreen() {
             Peran Anda hanya dapat melihat stok. Penyesuaian dan stock-in dilakukan Admin/Pemilik.
           </Text>
         ) : null}
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

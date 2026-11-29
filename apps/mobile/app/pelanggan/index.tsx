@@ -8,6 +8,7 @@ import { getRuntime } from "@/src/providers/runtime";
 import { useSync } from "@/src/providers/SyncProvider";
 import { Header } from "@/src/components/chrome";
 import { EmptyState, LoadingState, Notice } from "@/src/components/forms";
+import { TextLink } from "@/src/components/ui";
 import { listCustomers, type CachedCustomer } from "@/src/db/repository";
 import { useTheme } from "@/src/theme/ThemeProvider";
 
@@ -15,15 +16,21 @@ export default function PelangganScreen() {
   const theme = useTheme();
   const router = useRouter();
   const runtime = getRuntime();
-  const { session } = useAuth();
+  const { activeOutletId, outletUnavailable } = useAuth();
   const { online } = useSync();
   const [query, setQuery] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [rows, setRows] = useState<CachedCustomer[]>([]);
 
   useEffect(() => {
-    const outletId = session?.activeOutletId;
-    if (!outletId) return;
+    const outletId = activeOutletId;
+    if (!outletId) {
+      // The outlet-scoped SQLite read has nothing to load; one explicit state.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setRows([]);
+      setLoaded(true);
+      return;
+    }
     let cancelled = false;
     void listCustomers(runtime.db, outletId, query)
       .then((items) => {
@@ -36,12 +43,26 @@ export default function PelangganScreen() {
     return () => {
       cancelled = true;
     };
-  }, [query, runtime, session?.activeOutletId]);
+  }, [activeOutletId, query, runtime]);
 
   return (
     <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: theme.color.bg.canvas }}>
       <Header title="Pelanggan" onBack={() => router.back()} />
       <ScrollView contentContainerStyle={{ padding: theme.spacing[16], gap: theme.spacing[12] }} keyboardShouldPersistTaps="handled">
+        {outletUnavailable ? (
+          <>
+            <Notice
+              tone="warning"
+              title="Outlet aktif tidak tersedia"
+              message="Daftar pelanggan tidak dimuat. Pilih outlet aktif untuk melanjutkan."
+            />
+            <TextLink
+              label="Pilih outlet di Lainnya"
+              onPress={() => router.push("/lainnya")}
+            />
+          </>
+        ) : (
+          <>
         {!online ? (
           <Notice
             tone="neutral"
@@ -97,6 +118,8 @@ export default function PelangganScreen() {
               </Text>
             </View>
           ))
+        )}
+          </>
         )}
       </ScrollView>
     </SafeAreaView>

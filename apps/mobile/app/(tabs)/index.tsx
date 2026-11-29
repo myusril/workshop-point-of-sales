@@ -34,8 +34,8 @@ export default function JualScreen() {
   const theme = useTheme();
   const router = useRouter();
   const runtime = getRuntime();
-  const { session } = useAuth();
-  const { online, conflicts, failed, pendingTotal, foreignPending, syncing, cacheAt, cacheFresh, cacheLoading, cacheError, refreshCache } = useSync();
+  const { session, activeOutletId, outletUnavailable } = useAuth();
+  const { online, conflicts, failed, pendingTotal, foreignPending, preservedPending, syncing, cacheAt, cacheFresh, cacheLoading, cacheError, refreshCache } = useSync();
   const {
     cart,
     outletName,
@@ -74,7 +74,7 @@ export default function JualScreen() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const outletId = session?.activeOutletId ?? null;
+  const outletId = activeOutletId;
 
   useEffect(() => {
     if (session?.user.role === "MECHANIC") {
@@ -213,15 +213,31 @@ export default function JualScreen() {
           <SyncChip
             online={online}
             syncing={syncing}
-            queued={pendingTotal + foreignPending}
+            queued={outletUnavailable ? preservedPending : pendingTotal + foreignPending}
             conflicts={conflicts}
             failed={failed}
             onPress={() => router.push("/sinkron")}
           />
         }
       />
-      {!online ? <OfflineBanner queued={pendingTotal + foreignPending} /> : null}
+      {!online && !outletUnavailable ? (
+        <OfflineBanner queued={pendingTotal + foreignPending} />
+      ) : null}
 
+      {outletUnavailable ? (
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ padding: theme.spacing[16], gap: theme.spacing[12] }}
+        >
+          <Notice
+            tone="warning"
+            title="Outlet aktif tidak tersedia"
+            message="Transaksi baru tidak dapat dimulai sampai Anda memilih outlet aktif. Antrean transaksi yang belum tersinkron tetap tersimpan di perangkat."
+          />
+          <TextLink label="Pilih outlet di Lainnya" onPress={() => router.push("/lainnya")} />
+        </ScrollView>
+      ) : (
+        <>
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ padding: theme.spacing[16], gap: theme.spacing[12] }}
@@ -600,6 +616,8 @@ export default function JualScreen() {
           style={{ minWidth: 140 }}
         />
       </View>
+        </>
+      )}
     </SafeAreaView>
   );
 }

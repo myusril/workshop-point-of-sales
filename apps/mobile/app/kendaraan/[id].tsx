@@ -8,8 +8,8 @@ import { useAuth } from "@/src/providers/AuthProvider";
 import { getRuntime } from "@/src/providers/runtime";
 import { useSync } from "@/src/providers/SyncProvider";
 import { Header, Money } from "@/src/components/chrome";
-import { EmptyState, Notice, SectionTitle } from "@/src/components/forms";
-import { Card } from "@/src/components/ui";
+import { EmptyState, LoadingState, Notice, SectionTitle } from "@/src/components/forms";
+import { Card, TextLink } from "@/src/components/ui";
 import { getVehicleHistory } from "@/src/db/repository";
 import { formatWibTimestamp } from "@/src/format";
 import { useTheme } from "@/src/theme/ThemeProvider";
@@ -18,28 +18,50 @@ export default function RiwayatKendaraanScreen() {
   const theme = useTheme();
   const router = useRouter();
   const runtime = getRuntime();
-  const { session } = useAuth();
+  const { activeOutletId, outletUnavailable } = useAuth();
   const { online } = useSync();
   const params = useLocalSearchParams<{ id: string }>();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const [history, setHistory] = useState<VehicleHistoryResponse | null>(null);
   const [cachedAt, setCachedAt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
-    const outletId = session?.activeOutletId;
-    if (!outletId) return;
+    const outletId = activeOutletId;
+    if (!outletId) {
+      // No scoped read is allowed; the explicit unavailable notice renders.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setLoading(false);
+      setHistory(null);
+      setCachedAt(null);
+      setError(null);
+      return;
+    }
+    // A new outlet/id must show its own loading state, never the previous
+    // record's body.
+    setLoading(true);
+    setHistory(null);
+    setCachedAt(null);
+    setError(null);
     (async () => {
       const cached = await getVehicleHistory(runtime.db, id);
       if (cancelled) return;
       const parsed = vehicleHistoryResponseSchema.safeParse(cached?.payload);
+      const hasCache = parsed.success;
       if (parsed.success) {
         setHistory(parsed.data);
         setCachedAt(cached?.cachedAt ?? null);
       }
-      if (!online) return;
+      // Offline shows the cached body (or the honest empty state) right away.
+      // Online without a cache keeps loading until the network attempt settles.
+      if (!online) {
+        setLoading(false);
+        return;
+      }
+      if (hasCache) setLoading(false);
       try {
         await runtime.refresher.refreshHistory(outletId, id);
         const refreshed = await getVehicleHistory(runtime.db, id);
@@ -52,12 +74,14 @@ export default function RiwayatKendaraanScreen() {
         }
       } catch {
         if (!cancelled) setError("Riwayat terbaru tidak dapat dimuat. Menampilkan data tersimpan.");
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [id, online, runtime, session?.activeOutletId]);
+  }, [activeOutletId, id, online, runtime]);
 
   return (
     <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: theme.color.bg.canvas }}>
@@ -67,10 +91,25 @@ export default function RiwayatKendaraanScreen() {
         onBack={() => router.back()}
       />
       <ScrollView contentContainerStyle={{ padding: theme.spacing[16], gap: theme.spacing[12] }}>
-        {!online ? <Notice tone="neutral" message="Membaca riwayat tersimpan tanpa koneksi." /> : null}
-        {error ? <Notice tone="warning" message={error} /> : null}
+        {outletUnavailable ? (
+          <Notice
+            tone="warning"
+            title="Outlet aktif tidak tersedia"
+            message="Riwayat outlet sebelumnya tidak dimuat. Pilih outlet aktif untuk melanjutkan."
+          />
+        ) : !online ? (
+          <Notice tone="neutral" message="Membaca riwayat tersimpan tanpa koneksi." />
+        ) : null}
+        {!outletUnavailable && error ? <Notice tone="warning" message={error} /> : null}
 
-        {history ? (
+        {outletUnavailable ? (
+          <TextLink
+            label="Pilih outlet di Lainnya"
+            onPress={() => router.push("/lainnya")}
+          />
+        ) : loading ? (
+          <LoadingState label="Memuat riwayat kendaraan…" />
+        ) : history ? (
           <>
             <Card>
               <Text style={[theme.type("title.sm"), { color: theme.color.text.primary }]}>
@@ -139,7 +178,7 @@ export default function RiwayatKendaraanScreen() {
         ) : (
           <EmptyState
             title="Riwayat belum tersimpan"
-            body="Buka riwayat ini saat online agar dapat dibaca lagi tanpa koneksi."
+            body="Data kendaraan ini belum tersimpan di perangkat. Buka saat online untuk memuatnya."
           />
         )}
       </ScrollView>

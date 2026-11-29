@@ -2,6 +2,7 @@ import { createCacheRefresher } from "@/src/cache/refresh";
 import {
   getCacheRefreshed,
   getOutletSettings,
+  getVehicleHistory,
   listCatalog,
   listCustomers,
   migrate,
@@ -150,6 +151,54 @@ describe("offline cache refresh (AC14.4, DESIGN §7.5)", () => {
     });
     await expect(refresher.refreshAll(TEST_OUTLET_ID)).rejects.toThrow("dibatalkan");
     expect(await listCatalog(db, TEST_OUTLET_ID)).toEqual([]);
+    await db.close();
+  });
+
+  it("aborts the settings write when the generation changes during order detail", async () => {
+    const db = createNodeSqlDatabase();
+    await migrate(db);
+    const generation = { current: 0 };
+    const refresher = createCacheRefresher({
+      db,
+      generation,
+      endpoints: endpoints({
+        orderDetail: jest.fn(async () => {
+          generation.current += 1;
+          return {
+            id: "order-1",
+            settings: { taxRate: 12, paperWidth: 80, cashierDiscountCapPercent: 5, voidReasonMinLength: 12 },
+          };
+        }),
+      }),
+      now: () => new Date("2026-11-27T02:00:00.000Z"),
+    });
+
+    await refresher.refreshAll(TEST_OUTLET_ID);
+    const settings = await getOutletSettings(db, TEST_OUTLET_ID, "2026-11-27T02:00:00.000Z");
+    expect(settings.source).toBe("DEFAULT");
+    await db.close();
+  });
+
+  it("aborts a vehicle-history write when the generation changes mid-request", async () => {
+    const db = createNodeSqlDatabase();
+    await migrate(db);
+    const generation = { current: 0 };
+    const refresher = createCacheRefresher({
+      db,
+      generation,
+      endpoints: endpoints({
+        vehicleHistory: jest.fn(async () => {
+          generation.current += 1;
+          return { vehicle: { id: "vehicle-1" }, orders: [] };
+        }),
+      }),
+      now: () => new Date("2026-11-27T02:00:00.000Z"),
+    });
+
+    await expect(refresher.refreshHistory(TEST_OUTLET_ID, "vehicle-1")).rejects.toThrow(
+      "dibatalkan",
+    );
+    expect(await getVehicleHistory(db, "vehicle-1")).toBeNull();
     await db.close();
   });
 

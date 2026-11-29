@@ -26,16 +26,20 @@ export default function PesananScreen() {
   const theme = useTheme();
   const router = useRouter();
   const runtime = getRuntime();
-  const { session } = useAuth();
-  const { online, queue, pendingTotal, foreignPending, conflicts, failed, syncing, refreshCache, cacheAt } = useSync();
+  const { session, activeOutletId, outletUnavailable } = useAuth();
+  const { online, queue, pendingTotal, foreignPending, preservedPending, conflicts, failed, syncing, refreshCache, cacheAt } = useSync();
   const [serverOrders, setServerOrders] = useState<OrderListItem[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [cacheError, setCacheError] = useState<string | null>(null);
   const [loadingOrders, setLoadingOrders] = useState(true);
 
   const loadCached = useCallback(async () => {
-    const outletId = session?.activeOutletId;
-    if (!outletId) return;
+    const outletId = activeOutletId;
+    if (!outletId) {
+      setServerOrders([]);
+      setLoadingOrders(false);
+      return;
+    }
     try {
       const rows = await listCachedOrders(runtime.db, outletId);
       const parsed: OrderListItem[] = [];
@@ -51,10 +55,11 @@ export default function PesananScreen() {
     } finally {
       setLoadingOrders(false);
     }
-  }, [runtime, session]);
+  }, [activeOutletId, runtime, session]);
 
   useEffect(() => {
     // Cached orders are SQLite rows; the async read sets list state once.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadCached();
   }, [loadCached, cacheAt]);
 
@@ -92,7 +97,7 @@ export default function PesananScreen() {
           <SyncChip
             online={online}
             syncing={syncing}
-            queued={pendingTotal + foreignPending}
+            queued={outletUnavailable ? preservedPending : pendingTotal + foreignPending}
             conflicts={conflicts}
             failed={failed}
             onPress={() => router.push("/sinkron")}
@@ -103,13 +108,29 @@ export default function PesananScreen() {
         style={{ flex: 1 }}
         contentContainerStyle={{ padding: theme.spacing[16], gap: theme.spacing[12] }}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => void refresh()}
-            tintColor={theme.color.accent.default}
-          />
+          outletUnavailable ? undefined : (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => void refresh()}
+              tintColor={theme.color.accent.default}
+            />
+          )
         }
       >
+        {outletUnavailable ? (
+          <>
+            <Notice
+              tone="warning"
+              title="Outlet aktif tidak tersedia"
+              message="Pesanan outlet sebelumnya tidak dimuat. Antrean transaksi yang tersimpan tetap ada; pilih outlet aktif untuk melanjutkan."
+            />
+            <TextLink
+              label="Pilih outlet di Lainnya"
+              onPress={() => router.push("/lainnya")}
+            />
+          </>
+        ) : (
+          <>
         {cacheError ? <Notice tone="warning" message={cacheError} /> : null}
         {!online ? (
           <Notice
@@ -223,6 +244,8 @@ export default function PesananScreen() {
               </Card>
             </Pressable>
           ))
+        )}
+          </>
         )}
       </ScrollView>
     </SafeAreaView>

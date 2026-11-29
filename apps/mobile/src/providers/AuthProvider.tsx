@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { canOverrideStock, sessionFromLogin, type StoredSession } from "@/src/auth/session-store";
 import { checkPin, createPinRecord } from "@/src/auth/pin";
 import {
-  clearPersonalCaches,
+  clearOutletScopedCaches,
   countPendingForOutlet,
   countQueue,
   purgeLocalData,
@@ -43,9 +43,22 @@ export interface UnlockResult {
   requiresFullLogin?: boolean;
 }
 
+export interface SwitchOutletResult {
+  /** The outlet the server pinned; `null` when no active outlet is available. */
+  outletId: string | null;
+}
+
 export interface AuthContextValue {
   status: AuthStatus;
   session: StoredSession | null;
+  /**
+   * The active outlet when it is still assigned and active; `null` when the
+   * session's pinned outlet is unavailable. Screens must not load outlet-scoped
+   * data while this is `null`.
+   */
+  activeOutletId: string | null;
+  /** Signed in, but the pinned outlet is no longer assigned or active. */
+  outletUnavailable: boolean;
   hasPin: boolean;
   message: string | null;
   canOverrideStock: boolean;
@@ -55,7 +68,7 @@ export interface AuthContextValue {
   lock: () => void;
   unlock: (pin: string) => Promise<UnlockResult>;
   setPin: (pin: string) => Promise<void>;
-  switchOutlet: (outletId: string) => Promise<void>;
+  switchOutlet: (outletId: string) => Promise<SwitchOutletResult>;
   expireSession: () => Promise<void>;
   pendingCount: () => Promise<number>;
   clearMessage: () => void;
@@ -74,6 +87,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [hasPin, setHasPin] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const mounted = useRef(true);
+  const unavailablePurgedFor = useRef<string | null>(null);
+
+  // The server only returns active, assigned outlets, so a pinned id that is no
+  // longer in the list means the outlet was deactivated. Deriving instead of
+  // remembering a null keeps the persisted snapshot schema unchanged and still
+  // fails closed after an offline restart.
+  const activeOutletId = useMemo(() => {
+    if (!session) return null;
+    const outlet = session.outlets.find((entry) => entry.id === session.activeOutletId);
+    return outlet && outlet.isActive ? outlet.id : null;
+  }, [session]);
+  const outletUnavailable = session !== null && activeOutletId === null;
+
+  // An unavailable outlet must not leave the previous outlet's read cache on
+  // disk for the next outlet choice to pick up. The guard runs once per pinned
+  // id so a failed statement does not retry on every render.
+  useEffect(() => {
+    if (!outletUnavailable) {
+      unavailablePurgedFor.current = null;
+      return;
+    }
+    const key = session?.activeOutletId ?? "";
+    if (unavailablePurgedFor.current === key) return;
+    unavailablePurgedFor.current = key;
+    getRuntime().cacheGeneration.current += 1;
+    clearReceiptFiles();
+    void clearOutletScopedCaches(getRuntime().db).catch(() => {
+      if (mounted.current) {
+        setMessage(
+          "Data outlet sebelumnya gagal dibersihkan dari perangkat. Keluar lalu masuk kembali untuk membersihkannya.",
+        );
+      }
+    });
+  }, [outletUnavailable, session?.activeOutletId]);
 
   const clearLocalSession = useCallback(
     async (withMessage: string | null) => {
@@ -102,7 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const counts = await countQueue(getRuntime().db);
       pending =
         counts.QUEUED + counts.SENDING + counts.RETRY + counts.CONFLICT + counts.FAILED;
-      await clearPersonalCaches(getRuntime().db);
+      await clearOutletScopedCaches(getRuntime().db);
     } catch {
       // A storage failure must not hide the terminal sign-in state.
     } finally {
@@ -135,7 +182,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (stored && pinRecordExists && !pin) {
         await getRuntime().sessionStore.clear();
         getRuntime().token.current = null;
-        await clearPersonalCaches(getRuntime().db);
+        await clearOutletScopedCaches(getRuntime().db);
         if (mounted.current) setStatus("signedOut");
         return;
       }
@@ -145,7 +192,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         getRuntime().token.current = null;
         // An expired/absent session must not leave the previous user's
         // customer/vehicle cache readable to the next sign-in.
-        await clearPersonalCaches(getRuntime().db);
+        await clearOutletScopedCaches(getRuntime().db);
         if (mounted.current) setStatus("signedOut");
         return;
       }
@@ -187,16 +234,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error("Server tidak mengirim kredensial perangkat. Hubungi administrator.");
       }
       await getRuntime().sessionStore.clearPin();
-      const previous = await getRuntime().sessionStore.load();
       const nextSession = sessionFromLogin(response);
       getRuntime().cacheGeneration.current += 1;
-      if (
-        previous &&
-        (previous.user.id !== nextSession.user.id ||
-          previous.activeOutletId !== nextSession.activeOutletId)
-      ) {
-        await clearPersonalCaches(getRuntime().db);
-      }
+      // Always drop the previous read cache: a failed fail-closed switch can
+      // leave rows behind with no stored session to compare against.
+      await clearOutletScopedCaches(getRuntime().db);
       getRuntime().token.current = response.token;
       await getRuntime().sessionStore.setToken(response.token);
       await getRuntime().sessionStore.save(nextSession);
@@ -236,7 +278,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Best effort; the local credential is removed either way.
     }
     // The next user must not see the previous user's cached customers/vehicles.
-    await clearPersonalCaches(getRuntime().db);
+    await clearOutletScopedCaches(getRuntime().db);
     await clearLocalSession(
       "Masuk dengan kata sandi. Transaksi yang belum tersinkron tetap tersimpan di perangkat.",
     );
@@ -250,7 +292,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (pin: string): Promise<UnlockResult> => {
       const current = await getRuntime().sessionStore.load();
       if (current && expired(current)) {
-        await clearPersonalCaches(getRuntime().db);
+        await clearOutletScopedCaches(getRuntime().db);
         await clearLocalSession(
           "Sesi berakhir karena tidak ada aktivitas. Masuk kembali; transaksi tersimpan tetap ada.",
         );
@@ -297,40 +339,82 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const switchOutlet = useCallback(
-    async (outletId: string) => {
-      const current = await getRuntime().sessionStore.load();
-      if (current) {
-        const pending = await countPendingForOutlet(
-          getRuntime().db,
-          current.activeOutletId,
-        );
+    async (outletId: string): Promise<SwitchOutletResult> => {
+      const runtime = getRuntime();
+      const stored = await runtime.sessionStore.load();
+      if (!stored) throw new Error("Sesi berakhir. Masuk kembali untuk melanjutkan.");
+      if (!stored.outlets.some((outlet) => outlet.id === outletId && outlet.isActive)) {
+        throw new Error("Outlet tersebut tidak tersedia untuk akun Anda.");
+      }
+      if (stored.activeOutletId === outletId) return { outletId };
+
+      // The queue belongs to the outlet being left. Block while it still exists,
+      // but do not let a preserved queue for an unavailable outlet trap the
+      // recovery switch (that queue has no syncable active outlet anymore).
+      const currentAvailable = stored.outlets.some(
+        (outlet) => outlet.id === stored.activeOutletId && outlet.isActive,
+      );
+      if (currentAvailable) {
+        const pending = await countPendingForOutlet(runtime.db, stored.activeOutletId);
         if (pending > 0) throw new QueueNotEmptyError(pending);
       }
-      const payload = await getRuntime().endpoints.switchOutlet(outletId);
-      const stored = await getRuntime().sessionStore.load();
-      if (!stored) throw new Error("Sesi berakhir. Masuk kembali untuk melanjutkan.");
+
+      // The server call runs before any local mutation: an offline or denied
+      // switch leaves the selected outlet, its session, and its cache untouched.
+      const payload = await runtime.endpoints.switchOutlet(outletId);
+      const resolved = payload.session.activeOutletId;
+      if (!resolved) {
+        // The server accepted the call but pinned no outlet. Keeping the old pin
+        // would mix scopes; drop the read cache and credential, then fail closed.
+        try {
+          await runtime.endpoints.logout();
+        } catch {
+          // Best effort; the local credential is cleared either way.
+        }
+        await clearOutletScopedCaches(runtime.db);
+        await clearLocalSession(
+          "Outlet tujuan tidak aktif. Masuk kembali untuk melanjutkan.",
+        );
+        throw new Error("Outlet tujuan tidak aktif. Masuk kembali untuk melanjutkan.");
+      }
       const next: StoredSession = {
         ...stored,
         user: payload.user,
-        activeOutletId: payload.session.activeOutletId ?? outletId,
+        activeOutletId: resolved,
         idleTimeoutMinutes: payload.session.idleTimeoutMinutes,
         sessionExpiresAt: payload.session.expiresAt,
         outlets: payload.outlets,
         allowedActions: payload.allowedActions,
       };
-      getRuntime().cacheGeneration.current += 1;
-      clearReceiptFiles();
-      await getRuntime().sessionStore.save(next);
+
+      // Abort any in-flight refresh before it can rewrite the outlet we leave.
+      runtime.cacheGeneration.current += 1;
+      try {
+        // Purge before the visible label flips, so no previous-outlet row can
+        // ever be rendered under the new outlet's name.
+        await clearOutletScopedCaches(runtime.db);
+        clearReceiptFiles();
+        await runtime.sessionStore.save(next);
+      } catch {
+        // The server already pinned the device token to the new outlet, so
+        // continuing with the old label would mix scopes. Fail closed; the
+        // outbox and paid sales stay on disk for the next sign-in.
+        try {
+          await runtime.endpoints.logout();
+        } catch {
+          // Best effort: the local credential is cleared either way.
+        }
+        await clearLocalSession(
+          "Outlet baru gagal disimpan di perangkat. Masuk kembali; transaksi tersimpan tetap ada.",
+        );
+        throw new Error(
+          "Outlet baru belum tersimpan di perangkat. Masuk kembali untuk melanjutkan.",
+        );
+      }
       setSession(next);
-      await getRuntime().db.transaction(async (tx) => {
-        await tx.run("DELETE FROM cached_customers");
-        await tx.run("DELETE FROM cached_vehicles");
-        await tx.run("DELETE FROM cached_vehicle_history");
-        await tx.run("DELETE FROM cached_orders");
-        await tx.run("DELETE FROM cache_state");
-      });
+      return { outletId: resolved };
     },
-    [],
+    [clearLocalSession],
   );
 
   /** Called by the auto-lock timer when the absolute session expiry passes. */
@@ -341,7 +425,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // The session is already unusable locally; revocation is best effort.
     }
-    await clearPersonalCaches(getRuntime().db);
+    await clearOutletScopedCaches(getRuntime().db);
     await clearLocalSession(
       "Sesi berakhir karena tidak ada aktivitas. Masuk kembali; transaksi tersimpan tetap ada.",
     );
@@ -356,6 +440,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       status,
       session,
+      activeOutletId,
+      outletUnavailable,
       hasPin,
       message,
       canOverrideStock: canOverrideStock(session),
@@ -373,6 +459,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [
       status,
       session,
+      activeOutletId,
+      outletUnavailable,
       hasPin,
       message,
       signIn,

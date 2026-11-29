@@ -2,7 +2,7 @@ import { DEFAULT_TAX_RATE_PERCENT } from "@workshop-pos/core";
 import type { SyncApplyRequest, SyncConflictDetail, SyncResult } from "@workshop-pos/contracts";
 
 import type { SqlDatabase, SqlParam } from "./executor";
-import { PERSONAL_DATA_TABLES, SCHEMA_STATEMENTS } from "./schema";
+import { OUTLET_SCOPED_CACHE_TABLES, PERSONAL_DATA_TABLES, SCHEMA_STATEMENTS } from "./schema";
 
 /** Local persistence for the offline cache and the sync outbox. */
 
@@ -986,13 +986,16 @@ export async function purgeLocalData(db: SqlDatabase): Promise<void> {
   });
 }
 
-/** Keeps the unsynced queue while dropping customer/vehicle caches. */
-export async function clearPersonalCaches(db: SqlDatabase): Promise<void> {
+/**
+ * Drops every outlet-scoped read cache while preserving the outbox and the
+ * paid-but-unsynced `local_orders` rows. One helper owns the table list so an
+ * outlet switch, sign-out, expiry, or unavailable outlet can never miss a
+ * cached collection.
+ */
+export async function clearOutletScopedCaches(db: SqlDatabase): Promise<void> {
   await db.transaction(async (tx) => {
-    await tx.run("DELETE FROM cached_customers");
-    await tx.run("DELETE FROM cached_vehicles");
-    await tx.run("DELETE FROM cached_vehicle_history");
-    await tx.run("DELETE FROM cached_orders");
-    await tx.run("DELETE FROM cache_state");
+    for (const table of OUTLET_SCOPED_CACHE_TABLES) {
+      await tx.run(`DELETE FROM ${table}`);
+    }
   });
 }
