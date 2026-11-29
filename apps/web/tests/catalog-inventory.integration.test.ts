@@ -903,6 +903,73 @@ describe(`catalog and inventory over ${DATABASE_NAME}`, () => {
     expect(notFound.message).toContain("tidak ditemukan");
   });
 
+  it("denies catalog and stock when the active outlet is unavailable instead of using the first assignment", async () => {
+    const missingActive = makeContext(
+      OWNER_ID,
+      "Rina Uji",
+      "OWNER",
+      [OUTLET_PRIMARY, OUTLET_SECOND],
+      null,
+    );
+    const unassignedActive = makeContext(
+      OWNER_ID,
+      "Rina Uji",
+      "OWNER",
+      [OUTLET_PRIMARY],
+      OUTLET_SECOND,
+    );
+
+    const [priceBefore] = await db
+      .select({ price: tables.products.price })
+      .from(tables.products)
+      .where(eq(tables.products.id, brk001.id));
+    const ledgerBefore = await ledgerRowCount(brk001.id);
+
+    for (const context of [missingActive, unassignedActive]) {
+      const listError = await expectRejection(
+        () =>
+          catalog.listCatalog(db, context, {
+            type: "product",
+            status: "all",
+            page: 1,
+            pageSize: 100,
+            sort: "name",
+            dir: "asc",
+          }),
+        "FORBIDDEN",
+      );
+      expect(listError.message).toContain("Outlet aktif");
+
+      await expectRejection(
+        () => inventory.listInventoryProducts(db, context),
+        "FORBIDDEN",
+      );
+      await expectRejection(
+        () => inventory.listLowStock(db, context),
+        "FORBIDDEN",
+      );
+      await expectRejection(
+        () =>
+          inventory.recordStockIn(db, context, {
+            productId: brk001.id,
+            quantity: 1,
+          }),
+        "FORBIDDEN",
+      );
+      await expectRejection(
+        () => catalog.updateProduct(db, context, brk001.id, { price: "1" }),
+        "FORBIDDEN",
+      );
+    }
+
+    const [priceAfter] = await db
+      .select({ price: tables.products.price })
+      .from(tables.products)
+      .where(eq(tables.products.id, brk001.id));
+    expect(priceAfter?.price).toBe(priceBefore?.price);
+    expect(await ledgerRowCount(brk001.id)).toBe(ledgerBefore);
+  });
+
   it("allows exactly one concurrent last-unit sale decrement", async () => {
     const attempts = await Promise.allSettled(
       concurrentLineIds.map((orderLineId) =>

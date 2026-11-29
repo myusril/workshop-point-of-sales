@@ -116,13 +116,21 @@ interface WrittenMovement {
   entry: LedgerRow;
 }
 
+/**
+ * Resolves the one outlet this request may read or write. The auth guard
+ * deliberately returns a null active outlet when the stored outlet is missing,
+ * unassigned, or deactivated; widening to the first assigned outlet here would
+ * silently read or write another branch's stock.
+ */
 function scopeOf(context: AuthContext): OutletScope {
-  const active =
-    context.activeOutletId && context.outletIds.includes(context.activeOutletId)
-      ? context.activeOutletId
-      : (context.outletIds[0] ?? null);
-  if (!active) {
-    throw AuthError.forbidden("Anda belum ditugaskan ke outlet mana pun.");
+  const active = context.activeOutletId;
+  if (!active || !context.outletIds.includes(active)) {
+    if (context.outletIds.length === 0) {
+      throw AuthError.forbidden("Anda belum ditugaskan ke outlet mana pun.");
+    }
+    throw AuthError.forbidden(
+      "Outlet aktif tidak tersedia. Pilih outlet lain atau hubungi Pemilik.",
+    );
   }
   return { businessId: context.user.businessId, outletIds: [active] };
 }
