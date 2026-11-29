@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -31,6 +31,11 @@ import {
   type OutletScope,
 } from "@workshop-pos/db";
 
+import {
+  assertRequestedOutletIsActive,
+  chargeScopedMiss,
+  requireActiveOutlet,
+} from "@/lib/outlet-scope";
 import {
   applyOfflineSale,
   OfflineSaleConflictError,
@@ -125,9 +130,10 @@ async function requireSyncAction(
 }
 
 /**
- * The request's outlet must be in the session scope. A bearer token is pinned
- * to one outlet, so a device cannot upload into a sibling outlet merely because
- * its signed-in user has access to both.
+ * The request's outlet must equal the session's active outlet (ADR-0002 §9).
+ * A bearer token is pinned to one outlet, so a device cannot upload into a
+ * sibling outlet merely because its signed-in user has access to both. The
+ * sync body is never allowed to choose a different active outlet.
  */
 async function resolveSyncOutlet(
   db: Database,
@@ -136,25 +142,12 @@ async function resolveSyncOutlet(
   action: RbacAction,
   clientKey: string,
 ): Promise<void> {
-  const inScope = context.outletIds.includes(outletId);
-  const pinnedMismatch =
-    context.method === "bearer" &&
-    context.activeOutletId !== null &&
-    context.activeOutletId !== outletId;
-
-  if (inScope && !pinnedMismatch) return;
-
-  await auditDenial(db, context, {
+  const active = await requireActiveOutlet(db, context);
+  await assertRequestedOutletIsActive(db, context, active.outletId, outletId, {
     action,
     entityType: "sync_key",
     entityId: clientKey,
-    outletId,
-    crossOutlet: true,
-    reason: pinnedMismatch
-      ? "device token is pinned to another outlet"
-      : "outlet outside the caller's assigned scope",
   });
-  throw AuthError.forbidden(CROSS_OUTLET_MESSAGE);
 }
 
 async function readStoredSyncEnvelope(
@@ -389,7 +382,7 @@ export async function applySyncSale(
     }
 
     try {
-      const outcome = await applyOfflineSale(handle, scopedContext, input);
+      const outcome = await applyOfflineSale(handle, scopedContext, input, { denialDb: db });
       const notices = [...outcome.notices];
       const cashNotice = cashReportingNotice(deviceRecordedAt, now);
       if (cashNotice) {
@@ -488,6 +481,7 @@ export async function applySyncSale(
     });
   } catch (error) {
     if (error instanceof SyncOutletMismatchError) {
+      chargeScopedMiss(context, "create_sale");
       await auditDenial(db, context, {
         action: "create_sale",
         entityType: "sync_key",
@@ -588,6 +582,7 @@ export async function resolveSyncConflict(
         original,
         input.action === "OVERRIDE"
           ? {
+              denialDb: db,
               // The override actor already holds `override_stock`; the ledger
               // flag is still computed per line, so only genuinely negative
               // lines are marked. Re-linking stays explicit to PLATE conflicts.
@@ -597,7 +592,7 @@ export async function resolveSyncConflict(
                 : {}),
               salesActorId: envelope.actorId,
             }
-          : { voidReason: input.reason, salesActorId: envelope.actorId },
+          : { denialDb: db, voidReason: input.reason, salesActorId: envelope.actorId },
       );
     } catch (error) {
       if (!(error instanceof OfflineSaleConflictError)) throw error;
@@ -757,24 +752,18 @@ export async function listSyncConflicts(
   db: Database,
   context: AuthContext,
 ): Promise<SyncConflictListResponse> {
-  if (context.outletIds.length === 0) {
-    return { items: [] };
-  }
+  const active = await requireActiveOutlet(db, context);
 
   await requireSyncAction(
     db,
     context,
     "create_sale",
     "sync.conflicts",
-    context.activeOutletId ?? context.outletIds[0] ?? "",
+    active.outletId,
   );
 
-  // A bearer device sees only its pinned outlet; a web session sees its scope.
-  const visibleOutletIds =
-    context.method === "bearer" && context.activeOutletId !== null
-      ? [context.activeOutletId]
-      : [...context.outletIds];
-
+  // One active outlet for every method: Owner/Admin switch outlets instead of
+  // reading a business-wide conflict list.
   const rows = await db
     .select()
     .from(syncKeys)
@@ -783,7 +772,7 @@ export async function listSyncConflicts(
         eq(syncKeys.businessId, context.user.businessId),
         eq(syncKeys.state, "CONFLICT"),
         isNull(syncKeys.resolvedAt),
-        inArray(syncKeys.outletId, visibleOutletIds),
+        eq(syncKeys.outletId, active.outletId),
       ),
     )
     .orderBy(asc(syncKeys.createdAt), asc(syncKeys.clientKey));

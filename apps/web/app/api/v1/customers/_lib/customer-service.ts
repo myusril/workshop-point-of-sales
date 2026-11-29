@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, isNull, ne, or, sql } from "drizzle-orm";
 
 import type {
   AnonymizeCustomerRequest,
@@ -35,9 +35,13 @@ import {
   payments,
   vehicles,
   type Database,
-  type OutletScope,
 } from "@workshop-pos/db";
 
+import {
+  chargeScopedMiss,
+  denyForeignRecord,
+  requireActiveOutlet,
+} from "@/lib/outlet-scope";
 import { balanceDueOf } from "@/lib/vehicle-history";
 
 /**
@@ -45,10 +49,11 @@ import { balanceDueOf } from "@/lib/vehicle-history";
  * (FR-020, FR-025, FR-027, FR-029, PD-02, PD-04, ADR-0002).
  *
  * Customers are outlet-owned: creation stamps the session's active outlet and
- * an update may only touch a row of that outlet. Read/list scoping is P3 and
- * is not claimed here. Personal values are masked in list payloads, never
- * copied into audit entries, and erased in place on anonymization while the
- * financial rows that reference the customer stay.
+ * every read/update/list/export is predicated on that same active outlet
+ * (ADR-0002 §9). A row in another outlet answers the same generic not-found as
+ * a missing id and the attempt is audited. Personal values are masked in list
+ * payloads, never copied into audit entries, and erased in place on
+ * anonymization while the financial rows that reference the customer stay.
  */
 
 /** Drizzle's transaction handle is narrower than `Database` but has the same reads/writes. */
@@ -59,21 +64,11 @@ function asDatabase(tx: TransactionHandle): Database {
 }
 
 /**
- * The outlet that owns new/edited customer rows. ADR-0002 §2.9: one active
- * outlet per request, never "all outlets". Falls back to the first outlet in
- * scope the way a mobile sign-in resolves its first active outlet.
+ * ADR-0002 §9: every customer read/write resolves exactly one outlet — the
+ * session's active outlet. A missing, unassigned, or deactivated active outlet
+ * is denied instead of widening to another assigned outlet.
  */
-function requireWriteOutlet(context: AuthContext): string {
-  if (
-    context.activeOutletId &&
-    context.outletIds.includes(context.activeOutletId)
-  ) {
-    return context.activeOutletId;
-  }
-  const [firstOutletId] = context.outletIds;
-  if (firstOutletId) return firstOutletId;
-  throw AuthError.forbidden("Tidak ada outlet aktif untuk menyimpan data.");
-}
+const CUSTOMER_NOT_FOUND = "Pelanggan tidak ditemukan.";
 
 type CustomerRow = typeof customers.$inferSelect;
 
@@ -89,28 +84,6 @@ const LIST_CUSTOMER_COLUMNS = {
   createdAt: customers.createdAt,
   updatedAt: customers.updatedAt,
 } as const;
-
-/**
- * Audit write scope. Create/update rows carry the owning outlet; the outlet
- * list only satisfies the helper's business-membership guard (and always
- * contains an active outlet for a working tenant).
- */
-async function auditScope(
-  db: Database,
-  context: AuthContext,
-): Promise<OutletScope> {
-  const businessId = context.user.businessId;
-  if (context.outletIds.length > 0) {
-    return { businessId, outletIds: context.outletIds };
-  }
-
-  const rows = await db
-    .select({ id: outlets.id })
-    .from(outlets)
-    .where(and(eq(outlets.businessId, businessId), eq(outlets.isActive, true)));
-
-  return { businessId, outletIds: rows.map((row) => row.id) };
-}
 
 /** `%` and `_` are LIKE wildcards; a literal search term must not become one. */
 function containsPattern(term: string): string {
@@ -192,10 +165,12 @@ function toListItem(
 
 function listConditions(
   businessId: string,
+  outletId: string,
   query: CustomerListQuery,
 ) {
   const conditions = [
     eq(customers.businessId, businessId),
+    eq(customers.outletId, outletId),
     isNull(customers.deletedAt),
   ];
 
@@ -218,14 +193,14 @@ function listConditions(
   return conditions;
 }
 
-/** One business-scoped page; the response never carries a full phone number. */
+/** One active-outlet page; the response never carries a full phone number. */
 export async function listCustomers(
   db: Database,
   context: AuthContext,
   query: CustomerListQuery,
 ): Promise<CustomerListResponse> {
-  const businessId = context.user.businessId;
-  const conditions = listConditions(businessId, query);
+  const active = await requireActiveOutlet(db, context);
+  const conditions = listConditions(active.businessId, active.outletId, query);
 
   const [rows, countRows] = await Promise.all([
     db
@@ -239,6 +214,7 @@ export async function listCustomers(
         and(
           eq(vehicles.customerId, customers.id),
           eq(vehicles.businessId, customers.businessId),
+          eq(vehicles.outletId, active.outletId),
           isNull(vehicles.deletedAt),
         ),
       )
@@ -288,19 +264,47 @@ export async function getCustomer(
     throw AuthError.forbidden(denialMessage("manage_customers"));
   }
 
+  const active = await requireActiveOutlet(db, context);
   const [row] = await db
     .select()
     .from(customers)
     .where(
       and(
         eq(customers.id, id),
-        eq(customers.businessId, context.user.businessId),
+        eq(customers.businessId, active.businessId),
+        eq(customers.outletId, active.outletId),
         isNull(customers.deletedAt),
       ),
     )
     .limit(1);
 
-  if (!row) throw AuthError.notFound("Pelanggan tidak ditemukan.");
+  if (!row) {
+    // The same generic response whether the id is absent or belongs to
+    // another outlet; both charge the same budget, and the latter is audited
+    // without copying its data.
+    chargeScopedMiss(context, "manage_customers");
+    const [foreign] = await db
+      .select({ outletId: customers.outletId })
+      .from(customers)
+      .where(
+        and(
+          eq(customers.id, id),
+          eq(customers.businessId, active.businessId),
+          ne(customers.outletId, active.outletId),
+        ),
+      )
+      .limit(1);
+    if (foreign) {
+      await denyForeignRecord(db, context, {
+        action: "manage_customers",
+        entityType: "customer",
+        entityId: id,
+        requestedOutletId: foreign.outletId,
+        notFoundMessage: CUSTOMER_NOT_FOUND,
+      });
+    }
+    throw AuthError.notFound(CUSTOMER_NOT_FOUND);
+  }
   return toCustomer(row);
 }
 
@@ -320,8 +324,9 @@ export async function createCustomer(
   }
 
   const parsed = parseInput(createCustomerSchema, input);
-  const businessId = context.user.businessId;
-  const outletId = requireWriteOutlet(context);
+  const active = await requireActiveOutlet(db, context);
+  const businessId = active.businessId;
+  const outletId = active.outletId;
   const fields = Object.keys(parsed).sort();
 
   return db.transaction(async (tx) => {
@@ -339,7 +344,7 @@ export async function createCustomer(
 
     if (!created) throw new Error("Customer insert returned no row");
 
-    await appendAuditEntry(asDatabase(tx), await auditScope(asDatabase(tx), context), {
+    await appendAuditEntry(asDatabase(tx), active.scope, {
       action: "customer.created",
       entityType: "customer",
       entityId: created.id,
@@ -369,8 +374,9 @@ export async function updateCustomer(
   }
 
   const parsed = parseInput(updateCustomerSchema, input);
-  const businessId = context.user.businessId;
-  const outletId = requireWriteOutlet(context);
+  const active = await requireActiveOutlet(db, context);
+  const businessId = active.businessId;
+  const outletId = active.outletId;
 
   const result = await db.transaction(async (tx) => {
     const [current] = await tx
@@ -387,7 +393,30 @@ export async function updateCustomer(
       .limit(1)
       .for("update");
 
-    if (!current) throw AuthError.notFound("Pelanggan tidak ditemukan.");
+    if (!current) {
+      chargeScopedMiss(context, "manage_customers");
+      const [foreign] = await tx
+        .select({ outletId: customers.outletId })
+        .from(customers)
+        .where(
+          and(
+            eq(customers.id, id),
+            eq(customers.businessId, businessId),
+            ne(customers.outletId, outletId),
+          ),
+        )
+        .limit(1);
+      if (foreign) {
+        await denyForeignRecord(db, context, {
+          action: "manage_customers",
+          entityType: "customer",
+          entityId: id,
+          requestedOutletId: foreign.outletId,
+          notFoundMessage: CUSTOMER_NOT_FOUND,
+        });
+      }
+      throw AuthError.notFound(CUSTOMER_NOT_FOUND);
+    }
     if (current.anonymizedAt !== null) {
       throw AuthError.conflict(
         "Pelanggan sudah dianonimkan sehingga datanya tidak dapat diubah.",
@@ -424,7 +453,7 @@ export async function updateCustomer(
 
     if (!updated) throw new Error("Customer update returned no row");
 
-    await appendAuditEntry(asDatabase(tx), await auditScope(asDatabase(tx), context), {
+    await appendAuditEntry(asDatabase(tx), active.scope, {
       action: "customer.updated",
       entityType: "customer",
       entityId: updated.id,
@@ -461,7 +490,9 @@ export async function anonymizeCustomer(
   }
 
   const { reason } = parseInput(anonymizeCustomerSchema, input);
-  const businessId = context.user.businessId;
+  const active = await requireActiveOutlet(db, context);
+  const businessId = active.businessId;
+  const outletId = active.outletId;
 
   return db.transaction(async (tx) => {
     const [current] = await tx
@@ -471,13 +502,37 @@ export async function anonymizeCustomer(
         and(
           eq(customers.id, id),
           eq(customers.businessId, businessId),
+          eq(customers.outletId, outletId),
           isNull(customers.deletedAt),
         ),
       )
       .limit(1)
       .for("update");
 
-    if (!current) throw AuthError.notFound("Pelanggan tidak ditemukan.");
+    if (!current) {
+      chargeScopedMiss(context, "manage_personal_data");
+      const [foreign] = await tx
+        .select({ outletId: customers.outletId })
+        .from(customers)
+        .where(
+          and(
+            eq(customers.id, id),
+            eq(customers.businessId, businessId),
+            ne(customers.outletId, outletId),
+          ),
+        )
+        .limit(1);
+      if (foreign) {
+        await denyForeignRecord(db, context, {
+          action: "manage_personal_data",
+          entityType: "customer",
+          entityId: id,
+          requestedOutletId: foreign.outletId,
+          notFoundMessage: CUSTOMER_NOT_FOUND,
+        });
+      }
+      throw AuthError.notFound(CUSTOMER_NOT_FOUND);
+    }
     if (current.anonymizedAt !== null) {
       throw AuthError.conflict("Pelanggan sudah dianonimkan.");
     }
@@ -500,7 +555,7 @@ export async function anonymizeCustomer(
 
     if (!updated) throw new Error("Customer anonymization returned no row");
 
-    await appendAuditEntry(asDatabase(tx), await auditScope(asDatabase(tx), context), {
+    await appendAuditEntry(asDatabase(tx), active.scope, {
       action: "customer.anonymized",
       entityType: "customer",
       entityId: updated.id,
@@ -538,7 +593,9 @@ export async function exportCustomerPersonalData(
     throw AuthError.forbidden(denialMessage("manage_personal_data"));
   }
 
-  const businessId = context.user.businessId;
+  const active = await requireActiveOutlet(db, context);
+  const businessId = active.businessId;
+  const outletId = active.outletId;
 
   return db.transaction(async (tx) => {
     const [customer] = await tx
@@ -548,12 +605,36 @@ export async function exportCustomerPersonalData(
         and(
           eq(customers.id, id),
           eq(customers.businessId, businessId),
+          eq(customers.outletId, outletId),
           isNull(customers.deletedAt),
         ),
       )
       .limit(1);
 
-    if (!customer) throw AuthError.notFound("Pelanggan tidak ditemukan.");
+    if (!customer) {
+      chargeScopedMiss(context, "manage_personal_data");
+      const [foreign] = await tx
+        .select({ outletId: customers.outletId })
+        .from(customers)
+        .where(
+          and(
+            eq(customers.id, id),
+            eq(customers.businessId, businessId),
+            ne(customers.outletId, outletId),
+          ),
+        )
+        .limit(1);
+      if (foreign) {
+        await denyForeignRecord(db, context, {
+          action: "manage_personal_data",
+          entityType: "customer",
+          entityId: id,
+          requestedOutletId: foreign.outletId,
+          notFoundMessage: CUSTOMER_NOT_FOUND,
+        });
+      }
+      throw AuthError.notFound(CUSTOMER_NOT_FOUND);
+    }
 
     const vehicleRows = await tx
       .select({
@@ -571,6 +652,7 @@ export async function exportCustomerPersonalData(
       .where(
         and(
           eq(vehicles.businessId, businessId),
+          eq(vehicles.outletId, outletId),
           eq(vehicles.customerId, customer.id),
           isNull(vehicles.deletedAt),
         ),
@@ -593,6 +675,7 @@ export async function exportCustomerPersonalData(
         and(
           eq(orders.id, payments.orderId),
           eq(orders.businessId, businessId),
+          eq(orders.outletId, outletId),
           eq(orders.customerId, customer.id),
         ),
       )
@@ -621,6 +704,7 @@ export async function exportCustomerPersonalData(
       .where(
         and(
           eq(orders.businessId, businessId),
+          eq(orders.outletId, outletId),
           eq(orders.customerId, customer.id),
         ),
       )
@@ -645,7 +729,7 @@ export async function exportCustomerPersonalData(
       };
     });
 
-    await appendAuditEntry(asDatabase(tx), await auditScope(asDatabase(tx), context), {
+    await appendAuditEntry(asDatabase(tx), active.scope, {
       action: "customer.exported",
       entityType: "customer",
       entityId: customer.id,

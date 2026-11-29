@@ -1,11 +1,6 @@
 import { and, asc, eq, gte, lt } from "drizzle-orm";
 
-import {
-  assertOutletAccessAudited,
-  assertPermission,
-  AuthError,
-  type AuthContext,
-} from "@workshop-pos/auth";
+import { assertPermission, AuthError, type AuthContext } from "@workshop-pos/auth";
 import {
   type ExportLedgerQuery,
   type ExportReportKind,
@@ -25,6 +20,10 @@ import {
   type Database,
 } from "@workshop-pos/db";
 
+import {
+  assertRequestedOutletIsActive,
+  requireActiveOutlet,
+} from "./outlet-scope";
 import {
   getDailySalesReport,
   getEndOfDayReport,
@@ -381,30 +380,24 @@ export async function buildLedgerCsv(
 ): Promise<CsvExport> {
   assertPermission(context, "export_csv");
 
-  const outletId =
-    query.outletId ??
-    (context.activeOutletId && context.outletIds.includes(context.activeOutletId)
-      ? context.activeOutletId
-      : context.outletIds.length === 1
-        ? (context.outletIds[0] ?? null)
-        : null);
-  if (!outletId) {
-    throw AuthError.validation({
-      outletId: ["Pilih outlet terlebih dahulu untuk mengekspor buku besar stok."],
-    });
-  }
-  if (!context.outletIds.includes(outletId)) {
-    await assertOutletAccessAudited(db, context, outletId, "export_csv", {
-      entityType: "stock_ledger",
-      entityId: "export",
-    });
-    throw AuthError.forbidden("Anda tidak memiliki akses ke outlet tersebut.");
-  }
+  const active = await requireActiveOutlet(db, context);
+  await assertRequestedOutletIsActive(
+    db,
+    context,
+    active.outletId,
+    query.outletId,
+    { action: "export_csv", entityType: "stock_ledger", entityId: "export" },
+  );
 
   const [outlet] = await db
     .select({ id: outlets.id, name: outlets.name })
     .from(outlets)
-    .where(and(eq(outlets.id, outletId), eq(outlets.businessId, context.user.businessId)))
+    .where(
+      and(
+        eq(outlets.id, active.outletId),
+        eq(outlets.businessId, active.businessId),
+      ),
+    )
     .limit(1);
   if (!outlet) throw AuthError.notFound("Outlet tidak ditemukan.");
 

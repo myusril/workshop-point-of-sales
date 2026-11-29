@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { and, eq, sql } from "drizzle-orm";
 import { Pool } from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { AuthContext, AuthError } from "@workshop-pos/auth";
 import type {
@@ -55,6 +55,8 @@ const VEHICLE_ID = "c7000000-0000-4000-8000-000000000003";
 const PRODUCT_BRK_ID = "c7000000-0000-4000-8000-000000000004";
 const PRODUCT_FILTER_ID = "c7000000-0000-4000-8000-000000000005";
 const SERVICE_OIL_ID = "c7000000-0000-4000-8000-000000000006";
+
+let scopeGuard: typeof import("../lib/outlet-scope");
 
 let db: Database;
 let pool: Pool;
@@ -271,6 +273,7 @@ function filterSale(
 }
 
 beforeAll(async () => {
+  scopeGuard = await import("../lib/outlet-scope");
   testDatabaseName(TEST_DATABASE_URL);
 
   tables = await import("@workshop-pos/db");
@@ -493,6 +496,10 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await pool.end();
+});
+
+beforeEach(() => {
+  scopeGuard.resetScopeMissBudget();
 });
 
 describe("POST /api/v1/sync — apply", () => {
@@ -894,7 +901,7 @@ describe("scoping and conflict codes", () => {
     expect(decrements[0]?.override).toBe(true);
   });
 
-  it("scopes a bearer device's conflict list to its pinned outlet", async () => {
+  it("scopes the conflict list to the active outlet for every method", async () => {
     await db.insert(tables.syncKeys).values({
       businessId: BUSINESS_ID,
       outletId: OUTLET_B,
@@ -927,7 +934,125 @@ describe("scoping and conflict codes", () => {
     });
     expect(
       webView.items.some((item) => item.clientKey === "offline-outlet-b-visible"),
+    ).toBe(false);
+
+    const switched = await sync.listSyncConflicts(db, {
+      ...floating,
+      method: "web",
+      activeOutletId: OUTLET_B,
+    });
+    expect(
+      switched.items.some((item) => item.clientKey === "offline-outlet-b-visible"),
     ).toBe(true);
+  });
+
+  it("rejects a web sync body and replay for another outlet", async () => {
+    const ordersBefore = await db
+      .select({ id: tables.orders.id })
+      .from(tables.orders);
+
+    const bodyB = saleInput({ outletId: OUTLET_B, clientKey: "web-cross-outlet-write" });
+    await expectRejection(() => sync.applySyncSale(db, owner, bodyB), "FORBIDDEN");
+    expect(
+      await db
+        .select({ id: tables.syncKeys.id })
+        .from(tables.syncKeys)
+        .where(eq(tables.syncKeys.clientKey, "web-cross-outlet-write")),
+    ).toHaveLength(0);
+    expect(
+      await auditRows("rbac.cross_outlet_denied", "web-cross-outlet-write"),
+    ).toHaveLength(1);
+
+    await db.insert(tables.syncKeys).values({
+      businessId: BUSINESS_ID,
+      outletId: OUTLET_B,
+      clientKey: "web-cross-outlet-replay",
+      state: "CONFLICT",
+      conflictCode: "STOCK_INSUFFICIENT",
+      deviceRecordedAt: new Date(),
+      attemptCount: 1,
+      lastAttemptAt: new Date(),
+    });
+    await expectRejection(
+      () =>
+        sync.applySyncSale(
+          db,
+          owner,
+          saleInput({ clientKey: "web-cross-outlet-replay", outletId: OUTLET_A }),
+        ),
+      "FORBIDDEN",
+    );
+
+    const foreignCustomerId = randomUUID();
+    const foreignVehicleId = randomUUID();
+    await db.insert(tables.customers).values({
+      id: foreignCustomerId,
+      businessId: BUSINESS_ID,
+      outletId: OUTLET_B,
+      name: "Pelanggan Cabang",
+      phone: "081234567892",
+    });
+    await db.insert(tables.vehicles).values({
+      id: foreignVehicleId,
+      businessId: BUSINESS_ID,
+      outletId: OUTLET_B,
+      customerId: foreignCustomerId,
+      normalizedPlate: "B9999SYN",
+      brand: "Honda",
+      model: "Beat",
+    });
+    await expectRejection(
+      () =>
+        sync.applySyncSale(
+          db,
+          owner,
+          saleInput({
+            clientKey: "web-cross-outlet-vehicle",
+            vehicleId: foreignVehicleId,
+            customerId: foreignCustomerId,
+          }),
+        ),
+      "VALIDATION_ERROR",
+    );
+    expect(
+      await auditRows("rbac.cross_outlet_denied", foreignVehicleId),
+    ).toHaveLength(1);
+    expect(
+      await db
+        .select({ id: tables.syncKeys.id })
+        .from(tables.syncKeys)
+        .where(eq(tables.syncKeys.clientKey, "web-cross-outlet-vehicle")),
+    ).toHaveLength(0);
+
+    // Active-outlet vehicle with a foreign customer exercises the customer
+    // association deny path (vehicle passes, customer is denied).
+    await expectRejection(
+      () =>
+        sync.applySyncSale(
+          db,
+          owner,
+          saleInput({
+            clientKey: "web-cross-outlet-customer",
+            vehicleId: null,
+            customerId: foreignCustomerId,
+          }),
+        ),
+      "VALIDATION_ERROR",
+    );
+    expect(
+      await auditRows("rbac.cross_outlet_denied", foreignCustomerId),
+    ).toHaveLength(1);
+    expect(
+      await db
+        .select({ id: tables.syncKeys.id })
+        .from(tables.syncKeys)
+        .where(eq(tables.syncKeys.clientKey, "web-cross-outlet-customer")),
+    ).toHaveLength(0);
+
+    const ordersAfter = await db
+      .select({ id: tables.orders.id })
+      .from(tables.orders);
+    expect(ordersAfter.length).toBe(ordersBefore.length);
   });
 
   it("flags a sale synced after the business date rolled over for cash reporting", async () => {

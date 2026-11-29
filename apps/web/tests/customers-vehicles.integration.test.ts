@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { and, eq } from "drizzle-orm";
 import { Pool } from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { AuthError, AuthContext } from "@workshop-pos/auth";
 import {
@@ -69,6 +69,8 @@ const MECHANIC_ID = "wp5_mechanic";
 const BULK_ORDER_COUNT = 1_000;
 const BULK_START = new Date("2025-01-01T00:00:00.000Z");
 
+let scopeGuard: typeof import("../lib/outlet-scope");
+
 let db: Database;
 let pool: Pool;
 let tables: typeof DbModule;
@@ -77,6 +79,7 @@ let customerService: typeof CustomerModule;
 let vehicleService: typeof VehicleModule;
 
 let owner: AuthContext;
+let ownerAtSecond: AuthContext;
 let cashier: AuthContext;
 let mechanic: AuthContext;
 
@@ -177,6 +180,7 @@ async function auditRows(action: string, entityId: string) {
 }
 
 beforeAll(async () => {
+  scopeGuard = await import("../lib/outlet-scope");
   testDatabaseName(TEST_DATABASE_URL);
 
   tables = await import("@workshop-pos/db");
@@ -352,7 +356,7 @@ beforeAll(async () => {
 
   // ADR-0002: the same normalized plate may exist at two outlets as two
   // independent vehicles with independent history.
-  const ownerAtSecond = makeContext(
+  ownerAtSecond = makeContext(
     OWNER_ID,
     "Rina Uji",
     "OWNER",
@@ -865,6 +869,10 @@ afterAll(async () => {
   await pool?.end();
 });
 
+beforeEach(() => {
+  scopeGuard.resetScopeMissBudget();
+});
+
 describe(`customers and vehicles over ${DATABASE_NAME}`, () => {
   it("lists customers with a masked phone and a live vehicle count", async () => {
     const page = await customerService.listCustomers(db, owner, {
@@ -1120,7 +1128,7 @@ describe(`customers and vehicles over ${DATABASE_NAME}`, () => {
 
     const secondHistory = await vehicleService.getVehicleHistory(
       db,
-      owner,
+      ownerAtSecond,
       vehicleSecondary.id,
       { page: 1, pageSize: 25 },
     );
@@ -1360,9 +1368,9 @@ describe(`customers and vehicles over ${DATABASE_NAME}`, () => {
     expect(history.total).toBe(3);
     expect(history.totalPages).toBe(1);
     expect(history.scope).toEqual({
-      allOutlets: true,
-      outletId: null,
-      outletName: null,
+      allOutlets: false,
+      outletId: OUTLET_PRIMARY,
+      outletName: "Outlet Pusat",
     });
     expect(history.vehicle.id).toBe(vehicleSmallHistory.id);
 
@@ -1495,7 +1503,7 @@ describe(`customers and vehicles over ${DATABASE_NAME}`, () => {
     });
   });
 
-  it("scopes Cashier history to the active outlet and lets Owner read all outlets", async () => {
+  it("scopes history to the active outlet for every role, including Owner", async () => {
     const cashierHistory = await vehicleService.getVehicleHistory(
       db,
       cashier,
@@ -1536,27 +1544,33 @@ describe(`customers and vehicles over ${DATABASE_NAME}`, () => {
     });
     expect(ownerFiltered.totals.totalSpent).toBe("90000000");
 
-    // A vehicle owned by Outlet Pusat has no history at Outlet Cabang: the
-    // per-outlet plate key creates a separate vehicle there instead.
-    const ownerSecond = await vehicleService.getVehicleHistory(
-      db,
-      owner,
-      vehicleBulk.id,
-      { page: 1, pageSize: 25, outletId: OUTLET_SECOND },
+    // Owner must switch the active outlet (no business-wide fallback) and
+    // cannot read the primary-outlet vehicle from the second outlet.
+    await expectRejection(
+      () =>
+        vehicleService.getVehicleHistory(db, owner, vehicleSecondary.id, {
+          page: 1,
+          pageSize: 25,
+        }),
+      "NOT_FOUND",
     );
-    expect(ownerSecond.total).toBe(0);
-    expect(ownerSecond.totals).toEqual({
-      visits: 0,
-      totalSpent: "0",
-      outstanding: "0",
+
+    const ownerSecondHistory = await vehicleService.getVehicleHistory(
+      db,
+      ownerAtSecond,
+      vehicleSecondary.id,
+      { page: 1, pageSize: 25 },
+    );
+    expect(ownerSecondHistory.total).toBe(2);
+    expect(ownerSecondHistory.scope).toEqual({
+      allOutlets: false,
+      outletId: OUTLET_SECOND,
+      outletName: "Outlet Cabang",
     });
   });
 
   it("denies a scoped role another outlet and audits the cross-outlet attempt", async () => {
-    const before = await db
-      .select({ id: tables.auditLog.id })
-      .from(tables.auditLog)
-      .where(eq(tables.auditLog.action, "rbac.cross_outlet_denied"));
+    const before = await auditRows("rbac.cross_outlet_denied", vehicleBulk.id);
 
     const error = await expectRejection(
       () =>
