@@ -150,6 +150,7 @@ export function createCacheRefresher(options: {
         assertWritable();
         const detail = await options.endpoints.orderDetail(newest.id);
         const previous = await getOutletSettings(options.db, outletId, refreshedAt);
+        assertWritable();
         await saveOutletSettings(options.db, {
           outletId,
           taxRate: detail.settings.taxRate,
@@ -188,7 +189,17 @@ export function createCacheRefresher(options: {
       return promise;
     },
     async refreshHistory(outletId, vehicleId) {
+      const generationAtStart = options.generation?.current;
       const history = await options.endpoints.vehicleHistory(vehicleId);
+      // A switch/sign-out during the request must not write the previous
+      // outlet's vehicle history after the purge.
+      if (
+        options.generation &&
+        generationAtStart !== undefined &&
+        options.generation.current !== generationAtStart
+      ) {
+        throw new Error("Pemuatan cache dibatalkan karena sesi berubah.");
+      }
       await saveVehicleHistory(options.db, outletId, vehicleId, history, now().toISOString());
     },
     isRefreshing() {

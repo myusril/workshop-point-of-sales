@@ -41,11 +41,20 @@ export interface SyncContextValue {
   cacheLoading: boolean;
   cacheError: string | null;
   foreignPending: number;
+  /** Pending rows across every outlet; the count stays visible when the outlet is unavailable. */
+  preservedPending: number;
+  /** The pinned outlet is no longer assigned/active; no scoped rows may be read. */
+  outletUnavailable: boolean;
   lastError: string | null;
   lastSummary: SyncRunSummary | null;
   reload: () => Promise<void>;
   runNow: (manual?: boolean) => Promise<SyncRunSummary | null>;
-  refreshCache: () => Promise<void>;
+  /**
+   * Pulls the read cache for the active outlet. A switch passes the outlet it
+   * just pinned so the refresh cannot race the React state update and reload
+   * the outlet being left.
+   */
+  refreshCache: (outletId?: string) => Promise<void>;
 }
 
 const SyncContext = createContext<SyncContextValue | null>(null);
@@ -57,7 +66,7 @@ function errorMessage(error: unknown): string {
 }
 
 export function SyncProvider({ children }: { children: ReactNode }) {
-  const { status, session } = useAuth();
+  const { status, activeOutletId, outletUnavailable } = useAuth();
   const [online, setOnline] = useState(true);
   const [onlineKnown, setOnlineKnown] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -68,15 +77,15 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const [cacheError, setCacheError] = useState<string | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
   const [lastSummary, setLastSummary] = useState<SyncRunSummary | null>(null);
-  const sessionRef = useRef(session);
+  const activeOutletRef = useRef(activeOutletId);
   const runningRef = useRef(false);
   const autoSyncKeyRef = useRef<string | null>(null);
   const bootstrapRefreshKeyRef = useRef<string | null>(null);
   const refreshSeqRef = useRef(0);
 
   useEffect(() => {
-    sessionRef.current = session;
-  }, [session]);
+    activeOutletRef.current = activeOutletId;
+  }, [activeOutletId]);
 
   const reload = useCallback(async () => {
     const rows = await listQueue(getRuntime().db);
@@ -116,13 +125,15 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const refreshCache = useCallback(async () => {
-    const current = sessionRef.current;
-    if (!current) return;
+  const refreshCache = useCallback(async (targetOutletId?: string) => {
+    const outletId = targetOutletId ?? activeOutletRef.current;
+    // No active outlet means no scoped read is allowed: never fall back to the
+    // stale pinned id or to "every outlet".
+    if (!outletId) return;
     const seq = ++refreshSeqRef.current;
     setCacheLoading(true);
     try {
-      await getRuntime().refresher.refreshAll(current.activeOutletId);
+      await getRuntime().refresher.refreshAll(outletId);
       if (seq === refreshSeqRef.current) setCacheError(null);
     } catch (error) {
       // An outlet switch/sign-out aborts the in-flight refresh; that stale
@@ -140,14 +151,20 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       if (status !== "signedIn") return null;
       if (runningRef.current) return null;
       if (!manual && !online) return null;
+      const outletId = activeOutletRef.current;
+      // An unavailable outlet must not upload the preserved queue of another
+      // outlet; its rows wait for the explicit recovery switch.
+      if (!outletId) {
+        setLastError(
+          "Outlet aktif tidak tersedia. Pilih outlet aktif di Lainnya sebelum mengirim antrean.",
+        );
+        return null;
+      }
       runningRef.current = true;
       setSyncing(true);
       setLastError(null);
       try {
-        const summary = await getRuntime().engine.run({
-          manual,
-          outletId: sessionRef.current?.activeOutletId ?? null,
-        });
+        const summary = await getRuntime().engine.run({ manual, outletId });
         setLastSummary(summary);
         if (summary.unauthorised) {
           setLastError("Sesi berakhir. Masuk kembali untuk melanjutkan sinkronisasi.");
@@ -156,7 +173,6 @@ export function SyncProvider({ children }: { children: ReactNode }) {
             // A bootstrap refresh may have fetched its snapshot before this
             // upload committed. Joining it alone would cache pre-sale stock and
             // label it "Stok server", so wait out the overlap and fetch again.
-            const outletId = sessionRef.current?.activeOutletId;
             const refresher = getRuntime().refresher;
             if (outletId && refresher.isRefreshing()) {
               await refresher.refreshAll(outletId);
@@ -185,8 +201,15 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       bootstrapRefreshKeyRef.current = null;
       return;
     }
+    if (!activeOutletId) {
+      // Explicit unavailable state owns the screen; no scoped load or upload.
+      autoSyncKeyRef.current = null;
+      bootstrapRefreshKeyRef.current = null;
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      void reload();
+      return;
+    }
     // The queue is SQLite state, not render state; the first read is async.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     void reload();
     // `online` starts optimistic; wait for NetInfo before touching the network.
     if (!onlineKnown) return;
@@ -202,12 +225,12 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     // outlet plus the connectivity transition, so this refreshes once per
     // sign-in/outlet/online change instead of on every render, and the refresher
     // keeps its single-flight guard for an overlapping post-sale refresh.
-    const refreshKey = `${session?.activeOutletId ?? ""}:${key}`;
+    const refreshKey = `${activeOutletId}:${key}`;
     if (online && bootstrapRefreshKeyRef.current !== refreshKey) {
       bootstrapRefreshKeyRef.current = refreshKey;
-      void refreshCache().catch(() => undefined);
+      void refreshCache(activeOutletId).catch(() => undefined);
     }
-  }, [onlineKnown, status, online, reload, refreshCache, runNow, session?.activeOutletId]);
+  }, [onlineKnown, status, online, activeOutletId, reload, refreshCache, runNow]);
 
   useEffect(() => {
     if (status !== "signedIn") return;
@@ -248,7 +271,9 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [nextRetryAt, online, runNow]);
 
-  const activeOutletId = session?.activeOutletId ?? null;
+  // No active outlet means no receipt or customer row may be shown: the queue
+  // detail stays hidden and only the preserved count is surfaced, so the next
+  // user on the shared device cannot open another user's sale.
   const visibleQueue = useMemo(
     () => (activeOutletId ? queue.filter((row) => row.outletId === activeOutletId) : []),
     [activeOutletId, queue],
@@ -270,6 +295,18 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     for (const row of visibleQueue) base[row.state] += 1;
     return base;
   }, [visibleQueue]);
+  const preservedPending = useMemo(
+    () =>
+      queue.filter(
+        (row) =>
+          row.state === "QUEUED" ||
+          row.state === "SENDING" ||
+          row.state === "RETRY" ||
+          row.state === "CONFLICT" ||
+          row.state === "FAILED",
+      ).length,
+    [queue],
+  );
 
 
   const value = useMemo<SyncContextValue>(() => {
@@ -288,6 +325,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       cacheLoading,
       cacheError,
       foreignPending,
+      preservedPending,
+      outletUnavailable,
       lastError,
       lastSummary,
       reload,
@@ -304,6 +343,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     cacheLoading,
     cacheError,
     foreignPending,
+    preservedPending,
+    outletUnavailable,
     lastError,
     lastSummary,
     reload,

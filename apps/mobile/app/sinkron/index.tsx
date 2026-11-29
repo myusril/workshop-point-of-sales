@@ -30,6 +30,8 @@ export default function SinkronScreen() {
     conflicts,
     failed,
     foreignPending,
+    preservedPending,
+    outletUnavailable,
     lastError,
     lastSummary,
     runNow,
@@ -72,7 +74,7 @@ export default function SinkronScreen() {
         onBack={() => router.back()}
       />
       <ScrollView contentContainerStyle={{ padding: theme.spacing[16], gap: theme.spacing[12] }}>
-        {!online ? (
+        {!online && !outletUnavailable ? (
           <Notice
             tone="warning"
             message="Anda offline. Transaksi baru tetap bisa dibuat; antrean dikirim otomatis saat koneksi kembali."
@@ -90,9 +92,13 @@ export default function SinkronScreen() {
         <Card>
           <SectionTitle>Sisa pekerjaan</SectionTitle>
           <Text style={[theme.type("body"), { color: theme.color.text.secondary }]}>
-            {pendingTotal + foreignPending === 0
-              ? "Tidak ada transaksi menunggu."
-              : `${pendingTotal + foreignPending} transaksi menunggu · ${conflicts} perlu tinjauan · ${failed} gagal permanen · ${foreignPending} dari outlet lain.`}
+            {outletUnavailable
+              ? preservedPending > 0
+                ? `${preservedPending} transaksi tersimpan untuk outlet yang tidak aktif. Pilih outlet aktif di Lainnya untuk mengirimnya; transaksi ini tidak hilang.`
+                : "Tidak ada transaksi menunggu."
+              : pendingTotal + foreignPending === 0
+                ? "Tidak ada transaksi menunggu."
+                : `${pendingTotal + foreignPending} transaksi menunggu · ${conflicts} perlu tinjauan · ${failed} gagal permanen · ${foreignPending} dari outlet lain.`}
           </Text>
           {lastSummary ? (
             <Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>
@@ -104,13 +110,22 @@ export default function SinkronScreen() {
             label={syncing ? "Mengirim…" : "Sinkronkan sekarang"}
             onPress={() => void syncNow()}
             loading={syncing}
-            disabled={!online}
+            disabled={!online || outletUnavailable}
           />
+          {outletUnavailable ? (
+            <Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>
+              Sinkronisasi memerlukan outlet aktif. Pilih outlet di Lainnya.
+            </Text>
+          ) : null}
           <TextLink
             label="Muat ulang katalog, pelanggan, dan stok"
             onPress={() => {
               if (!online) {
                 setMessage("Muat ulang data memerlukan koneksi.");
+                return;
+              }
+              if (outletUnavailable) {
+                setMessage("Pilih outlet aktif di Lainnya sebelum memuat data.");
                 return;
               }
               void refreshCache().catch(() =>
@@ -121,7 +136,19 @@ export default function SinkronScreen() {
         </Card>
 
         <SectionTitle>Antrean</SectionTitle>
-        {rows.length === 0 ? (
+        {outletUnavailable ? (
+          <>
+            <EmptyState
+              title="Antrean outlet tidak aktif"
+              body={
+                preservedPending > 0
+                  ? `${preservedPending} transaksi tersimpan untuk outlet yang tidak aktif. Antrean disembunyikan di perangkat bersama; pilih outlet aktif di Lainnya untuk melihat dan mengirimnya.`
+                  : "Tidak ada transaksi tersimpan. Pilih outlet aktif di Lainnya untuk melihat antrean outlet tersebut."
+              }
+            />
+            <TextLink label="Pilih outlet di Lainnya" onPress={() => router.push("/lainnya")} />
+          </>
+        ) : rows.length === 0 ? (
           <EmptyState
             title="Antrean kosong"
             body="Tidak ada penjualan yang menunggu. Transaksi yang sudah tersinkron ada di tab Pesanan."

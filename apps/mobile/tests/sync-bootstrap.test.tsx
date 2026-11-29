@@ -66,9 +66,16 @@ jest.mock("@react-native-community/netinfo", () => ({
   },
 }));
 
-const mockAuth: { status: "signedIn"; session: StoredSession } = {
+const mockAuth: {
+  status: "signedIn";
+  session: StoredSession;
+  activeOutletId: string;
+  outletUnavailable: boolean;
+} = {
   status: "signedIn",
   session: testSession(),
+  activeOutletId: TEST_OUTLET_ID,
+  outletUnavailable: false,
 };
 
 jest.mock("@/src/providers/AuthProvider", () => ({

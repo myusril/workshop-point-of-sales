@@ -116,7 +116,26 @@ export const SCHEMA_STATEMENTS: readonly string[] = [
   )`,
 ];
 
+/**
+ * Every read cache that belongs to one active outlet. Switching outlet, signing
+ * out, expiring, or losing the active outlet clears exactly these tables; the
+ * outbox and `local_orders` are deliberately absent because paid-but-unsynced
+ * sales are preserved across outlet switches and session expiry.
+ */
+export const OUTLET_SCOPED_CACHE_TABLES: readonly string[] = [
+  "cached_catalog",
+  "cached_customers",
+  "cached_vehicles",
+  "cached_vehicle_history",
+  "cached_orders",
+  "outlet_settings",
+  "cache_state",
+];
+
 export const PERSONAL_DATA_TABLES: readonly string[] = [
+  // Sign-out is the destructive wipe: even the catalog cache leaves the device
+  // so the next user cannot read the previous outlet's catalog rows offline.
+  "cached_catalog",
   "cached_customers",
   "cached_vehicles",
   "cached_vehicle_history",
