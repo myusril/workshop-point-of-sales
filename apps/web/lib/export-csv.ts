@@ -50,6 +50,8 @@ export const LEDGER_ENTRY_LABELS: Record<string, string> = {
   ADJUSTMENT: "Penyesuaian",
   SALE_DECREMENT: "Pengurangan penjualan",
   SALE_REVERSAL: "Pembalikan penjualan",
+  TRANSFER_OUT: "Transfer keluar",
+  TRANSFER_IN: "Transfer masuk",
 };
 
 const STATUS_COLUMNS = [

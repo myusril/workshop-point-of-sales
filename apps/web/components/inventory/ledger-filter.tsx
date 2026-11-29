@@ -6,7 +6,14 @@ import { Label } from "@/components/ui/label";
 import { LEDGER_ENTRY_TYPE_LABELS } from "@/lib/inventory-labels";
 
 const ENTRY_TYPE_OPTIONS: { value: LedgerEntryType; label: string }[] = (
-  ["STOCK_IN", "ADJUSTMENT", "SALE_DECREMENT", "SALE_REVERSAL"] as const
+  [
+    "STOCK_IN",
+    "ADJUSTMENT",
+    "SALE_DECREMENT",
+    "SALE_REVERSAL",
+    "TRANSFER_OUT",
+    "TRANSFER_IN",
+  ] as const
 ).map((value) => ({ value, label: LEDGER_ENTRY_TYPE_LABELS[value] }));
 
 interface LedgerFilterProps {

@@ -11,3 +11,4 @@ export * from "./settings.ts";
 export * from "./stock.ts";
 export * from "./sync.ts";
 export * from "./tenancy.ts";
+export * from "./transfers.ts";

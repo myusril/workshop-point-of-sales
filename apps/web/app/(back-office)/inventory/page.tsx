@@ -122,6 +122,14 @@ export default async function InventoryPage({ searchParams }: InventoryPageProps
       <PageHeader
         title="Stok"
         description="Stok dihitung dari buku besar, bukan diubah langsung. Setiap stok masuk dan penyesuaian menyimpan pelaku, waktu, alasan, dan referensi."
+        actions={
+          <Link
+            className={buttonVariants({ variant: "secondary" })}
+            href="/inventory/transfers"
+          >
+            Transfer stok
+          </Link>
+        }
       />
 
       <div className="bo-stack">

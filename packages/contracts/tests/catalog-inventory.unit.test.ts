@@ -16,6 +16,8 @@ import {
   productItemSchema,
   serviceItemSchema,
   stockInRequestSchema,
+  stockTransferCreateSchema,
+  stockTransferSchema,
   updateProductSchema,
   updateServiceSchema,
 } from "../src/index.ts";
@@ -236,6 +238,7 @@ describe("inventory response contracts", () => {
       override: false,
       reason: null,
       sourceType: "ORDER",
+      sourceId: null,
       sourceRef: null,
       actorId: "wp4_cashier",
       actorName: "Dewi Uji",
@@ -313,5 +316,83 @@ describe("inventory response contracts", () => {
     expect(catalogListResponseSchema.safeParse({ ...page, totalPages: -1 }).success).toBe(
       false,
     );
+  });
+});
+
+describe("manual transfer contracts", () => {
+  const base = {
+    sourceOutletId: OUTLET_ID,
+    destinationOutletId: "b0000000-0000-4000-8000-000000000003",
+    sourceProductId: PRODUCT_ID,
+    destinationProductId: "c0000000-0000-4000-8000-000000000002",
+    quantity: 3,
+    reason: "Pindah stok ke cabang",
+    idempotencyKey: "transfer-key-0001",
+  };
+
+  it("requires distinct outlets/products, a positive quantity, and a real reason", () => {
+    expect(stockTransferCreateSchema.safeParse(base).success).toBe(true);
+    expect(
+      stockTransferCreateSchema.safeParse({
+        ...base,
+        destinationOutletId: OUTLET_ID,
+      }).success,
+    ).toBe(false);
+    expect(
+      stockTransferCreateSchema.safeParse({
+        ...base,
+        sourceProductId: base.destinationProductId,
+      }).success,
+    ).toBe(false);
+    expect(stockTransferCreateSchema.safeParse({ ...base, quantity: 0 }).success).toBe(
+      false,
+    );
+    expect(stockTransferCreateSchema.safeParse({ ...base, reason: "  x  " }).success).toBe(
+      false,
+    );
+  });
+
+  it("round-trips a transfer with both legs and the shared reference", () => {
+    const transfer = stockTransferSchema.parse({
+      id: "a0000000-0000-4000-8000-000000000001",
+      code: "TRF-AB12CD34EF56",
+      quantity: 3,
+      reason: base.reason,
+      reference: null,
+      actorId: "p6_owner",
+      actorName: "Rina Uji",
+      createdAt: "2026-11-30T03:00:00.000Z",
+      source: {
+        outletId: OUTLET_ID,
+        outletName: "Outlet Pusat",
+        productId: PRODUCT_ID,
+        sku: "BRK-001",
+        productName: "Kampas Rem Depan",
+        unit: "pcs",
+        quantityBefore: 10,
+        quantityAfter: 7,
+        ledgerEntryId: "e0000000-0000-4000-8000-000000000010",
+      },
+      destination: {
+        outletId: base.destinationOutletId,
+        outletName: "Outlet Cabang",
+        productId: base.destinationProductId,
+        sku: "BRK-001-CBG",
+        productName: "Kampas Rem Depan",
+        unit: "pcs",
+        quantityBefore: 2,
+        quantityAfter: 5,
+        ledgerEntryId: "e0000000-0000-4000-8000-000000000011",
+      },
+      replayed: false,
+    });
+
+    expect(stockTransferSchema.parse(JSON.parse(JSON.stringify(transfer)))).toEqual(
+      transfer,
+    );
+    expect(transfer.source.quantityAfter - transfer.source.quantityBefore).toBe(-3);
+    expect(
+      transfer.destination.quantityAfter - transfer.destination.quantityBefore,
+    ).toBe(3);
   });
 });

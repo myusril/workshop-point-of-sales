@@ -1,6 +1,7 @@
 "use client";
 
 import type { LedgerEntry, LedgerEntryType } from "@workshop-pos/contracts";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { DataTable, type DataTableColumn } from "@/components/back-office/data-table";
@@ -17,6 +18,8 @@ const ENTRY_TONES: Record<LedgerEntryType, "success" | "warning" | "info" | "neu
   ADJUSTMENT: "warning",
   SALE_DECREMENT: "neutral",
   SALE_REVERSAL: "info",
+  TRANSFER_OUT: "neutral",
+  TRANSFER_IN: "info",
 };
 
 const LEDGER_COLUMNS: DataTableColumn<LedgerEntry>[] = [
@@ -63,7 +66,19 @@ const LEDGER_COLUMNS: DataTableColumn<LedgerEntry>[] = [
     cell: (entry) => (
       <div className="bo-cell-name">
         <Badge tone="neutral">{SOURCE_TYPE_LABELS[entry.sourceType]}</Badge>
-        {entry.sourceRef ? <span className="bo-cell-sub bo-cell-mono">{entry.sourceRef}</span> : null}
+        {entry.sourceRef ? (
+          entry.sourceType === "TRANSFER" && entry.sourceId ? (
+            <Link
+              className="bo-cell-sub bo-cell-mono bo-link-inline"
+              href={`/inventory/transfers/${entry.sourceId}`}
+              aria-label={`Buka transfer ${entry.sourceRef}`}
+            >
+              {entry.sourceRef}
+            </Link>
+          ) : (
+            <span className="bo-cell-sub bo-cell-mono">{entry.sourceRef}</span>
+          )
+        ) : null}
       </div>
     ),
   },

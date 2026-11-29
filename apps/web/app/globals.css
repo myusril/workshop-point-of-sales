@@ -1986,6 +1986,10 @@ body {
   border-color: var(--wpos-color-status-info-border);
 }
 
+.bo-alert--spaced {
+  margin-bottom: var(--wpos-space-16);
+}
+
 /* --- Ruled data table ----------------------------------------------------- */
 
 .bo-table-scroll {
@@ -2645,6 +2649,185 @@ body {
 
 .bo-toast .bo-icon-button {
   color: inherit;
+}
+
+/* --- Inter-outlet stock transfer ----------------------------------------- */
+
+.bo-transfer-route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--wpos-space-16);
+  align-items: start;
+  min-width: 0;
+}
+
+.bo-transfer-route__arrow {
+  align-self: center;
+  margin: 0;
+  color: var(--wpos-color-text-muted);
+  font-size: 24px;
+  line-height: 1;
+}
+
+.bo-transfer-leg {
+  display: grid;
+  gap: var(--wpos-space-16);
+  min-width: 0;
+  margin: 0;
+  padding: var(--wpos-space-16);
+  background: var(--wpos-color-bg-surface-sunken);
+  border: 1px solid var(--wpos-color-border-subtle);
+  border-radius: var(--wpos-radius-sm);
+}
+
+.bo-transfer-leg__legend {
+  padding: 0 var(--wpos-space-6);
+  color: var(--wpos-color-text-primary);
+  font-size: var(--wpos-text-label-size);
+  font-weight: 600;
+  line-height: var(--wpos-text-label-line-height);
+}
+
+.bo-transfer-result {
+  display: grid;
+  gap: var(--wpos-space-12);
+  padding: var(--wpos-space-16);
+  background: var(--wpos-color-status-success-bg);
+  border: 1px solid var(--wpos-color-status-success-border);
+  border-radius: var(--wpos-radius-sm);
+}
+
+.bo-transfer-result__title {
+  margin: 0;
+  color: var(--wpos-color-status-success-fg);
+  font-size: var(--wpos-text-body-lg-size);
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.bo-transfer-result__copy {
+  margin: 0;
+  color: var(--wpos-color-text-primary);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.bo-transfer-result__legs {
+  display: grid;
+  gap: var(--wpos-space-12);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  min-width: 0;
+}
+
+.bo-transfer-leg-summary {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--wpos-space-12);
+  background: var(--wpos-color-bg-surface);
+  border: 1px solid var(--wpos-color-border-subtle);
+  border-radius: var(--wpos-radius-sm);
+}
+
+.bo-transfer-leg-summary__label {
+  margin: 0;
+  color: var(--wpos-color-text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.bo-transfer-leg-summary__outlet,
+.bo-transfer-leg-summary__product,
+.bo-transfer-leg-summary__stock {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bo-transfer-leg-summary__outlet {
+  color: var(--wpos-color-text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.bo-transfer-leg-summary__product,
+.bo-transfer-leg-summary__stock {
+  color: var(--wpos-color-text-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+}
+
+.bo-transfer-code {
+  display: inline-flex;
+  min-height: var(--wpos-target-web);
+  align-items: center;
+  color: var(--wpos-color-accent-text);
+  font-family: var(--wpos-font-mono, monospace);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bo-link-inline {
+  display: inline-flex;
+  min-height: var(--wpos-target-web);
+  align-items: center;
+  color: var(--wpos-color-accent-text);
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bo-link-inline:hover,
+.bo-transfer-code:hover {
+  color: var(--wpos-color-accent-hover);
+}
+
+.bo-transfer-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: var(--wpos-space-12);
+  margin: 0;
+}
+
+.bo-transfer-meta__item {
+  min-width: 0;
+  padding: var(--wpos-space-12);
+  background: var(--wpos-color-bg-surface-sunken);
+  border: 1px solid var(--wpos-color-border-subtle);
+  border-radius: var(--wpos-radius-sm);
+}
+
+.bo-transfer-meta__item--wide {
+  grid-column: 1 / -1;
+}
+
+.bo-transfer-meta dt {
+  color: var(--wpos-color-text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.bo-transfer-meta dd {
+  margin: var(--wpos-space-4) 0 0;
+  color: var(--wpos-color-text-primary);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  .bo-transfer-route {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bo-transfer-route__arrow {
+    justify-self: center;
+    transform: rotate(90deg);
+  }
 }
 
 /* --- Token-only layout helpers (no inline style attributes) --------------- */

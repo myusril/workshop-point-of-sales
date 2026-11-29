@@ -51,6 +51,7 @@ const READ_INSERT_GRANTS = [
   "stock_ledger",
   "audit_log",
   "order_status_events",
+  "stock_transfers",
 ];
 
 beforeAll(async () => {
@@ -156,7 +157,7 @@ describe("append-only enforcement and grants", () => {
         order by c.relname`,
     );
 
-    expect(tables.length).toBe(23);
+    expect(tables.length).toBe(24);
     for (const table of tables) {
       const { rows } = await handle.pool.query<{ allowed: boolean }>(
         `select has_table_privilege(
@@ -196,10 +197,10 @@ describe("append-only enforcement and grants", () => {
       expected[table] = ["INSERT", "SELECT"];
     }
 
-    expect(Object.keys(expected)).toHaveLength(23);
+    expect(Object.keys(expected)).toHaveLength(24);
     expect(READ_UPDATE_GRANTS).toHaveLength(12);
     expect(READ_UPDATE_DELETE_GRANTS).toHaveLength(7);
-    expect(READ_INSERT_GRANTS).toHaveLength(4);
+    expect(READ_INSERT_GRANTS).toHaveLength(5);
 
     const { rows } = await handle.pool.query<{
       table_name: string;

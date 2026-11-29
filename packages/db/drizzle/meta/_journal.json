@@ -36,6 +36,20 @@
       "when": 1795898793065,
       "tag": "0004_p1_outlet_ownership",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795991345209,
+      "tag": "0005_p6_transfer_enums",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795991345210,
+      "tag": "0006_p6_stock_transfers",
+      "breakpoints": true
     }
   ]
 }

@@ -11,6 +11,7 @@ const BACK_OFFICE_ROUTES = [
   "/customers",
   "/vehicles",
   "/inventory",
+  "/inventory/transfers",
   "/reports",
   "/reports?report=payment-mix",
   "/reports?report=end-of-day",
