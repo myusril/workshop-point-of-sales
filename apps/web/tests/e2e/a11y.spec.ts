@@ -6,6 +6,7 @@ import { signInWithApi } from "./helpers";
 const BACK_OFFICE_ROUTES = [
   "/",
   "/orders",
+  "/orders/new",
   "/catalog",
   "/customers",
   "/vehicles",
