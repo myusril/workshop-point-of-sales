@@ -171,6 +171,7 @@ function toLedgerEntry(
     override: row.override,
     reason: row.reason,
     sourceType: row.sourceType,
+    sourceId: row.sourceId,
     sourceRef: row.sourceRef,
     actorId: row.createdBy,
     actorName,
@@ -348,7 +349,11 @@ function planMovement(
 
 interface MovementIntent {
   productId: string;
-  entryType: LedgerEntryType;
+  entryType:
+    | "STOCK_IN"
+    | "ADJUSTMENT"
+    | "SALE_DECREMENT"
+    | "SALE_REVERSAL";
   delta: number;
   override: boolean;
   reason: string | null;

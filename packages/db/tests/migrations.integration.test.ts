@@ -52,14 +52,14 @@ describe("migrations", () => {
   it("applies the schema and guard migrations", async () => {
     handle = await migrateTestDatabase();
 
-    expect(await appliedMigrationCount(handle.pool)).toBe(5);
+    expect(await appliedMigrationCount(handle.pool)).toBe(7);
 
     const { rows: tableRows } = await handle.pool.query<{ count: string }>(
       `select count(*)::text as count
          from information_schema.tables
         where table_schema = 'public' and table_type = 'BASE TABLE'`,
     );
-    expect(Number(tableRows[0]?.count ?? "0")).toBe(23);
+    expect(Number(tableRows[0]?.count ?? "0")).toBe(24);
 
     const { rows: triggerRows } = await handle.pool.query<{ tgname: string }>(
       `select tgname from pg_trigger where not tgisinternal order by tgname`,
@@ -74,6 +74,8 @@ describe("migrations", () => {
       "refunds_full_refund_guard",
       "stock_ledger_append_only_guard",
       "stock_ledger_server_created_at",
+      "stock_transfers_append_only_guard",
+      "stock_transfers_reference_guard",
     ]);
   });
 

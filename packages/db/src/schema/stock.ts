@@ -98,6 +98,21 @@ export const stockLedger = pgTable(
       "stock_ledger_order_source_requires_id",
       sql`${t.sourceType} <> 'ORDER' or ${t.sourceId} is not null`,
     ),
+    // Transfer checks compare the enum as text on purpose. A migration that
+    // adds these enum labels and installs these constraints can run inside one
+    // transaction only when the new labels are never used as enum literals.
+    check(
+      "stock_ledger_transfer_source_matches",
+      sql`${t.entryType}::text not in ('TRANSFER_OUT', 'TRANSFER_IN') or (${t.sourceType}::text = 'TRANSFER' and ${t.sourceId} is not null and ${t.orderLineId} is null and ${t.override} = false)`,
+    ),
+    check(
+      "stock_ledger_transfer_direction",
+      sql`(${t.entryType}::text <> 'TRANSFER_OUT' or ${t.quantityAfter} < ${t.quantityBefore}) and (${t.entryType}::text <> 'TRANSFER_IN' or ${t.quantityAfter} > ${t.quantityBefore})`,
+    ),
+    check(
+      "stock_ledger_transfer_source_type_matches",
+      sql`${t.sourceType}::text <> 'TRANSFER' or ${t.entryType}::text in ('TRANSFER_OUT', 'TRANSFER_IN')`,
+    ),
     uniqueIndex("stock_ledger_order_line_entry_unique")
       .on(t.orderLineId, t.entryType)
       .where(sql`${t.entryType} in ('SALE_DECREMENT', 'SALE_REVERSAL')`),

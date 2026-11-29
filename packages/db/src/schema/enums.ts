@@ -28,6 +28,8 @@ export const ledgerEntryType = pgEnum("ledger_entry_type", [
   "ADJUSTMENT",
   "SALE_DECREMENT",
   "SALE_REVERSAL",
+  "TRANSFER_OUT",
+  "TRANSFER_IN",
 ]);
 
 export const ledgerSourceType = pgEnum("ledger_source_type", [
@@ -35,6 +37,7 @@ export const ledgerSourceType = pgEnum("ledger_source_type", [
   "STOCK_IN",
   "ADJUSTMENT",
   "CYCLE_COUNT",
+  "TRANSFER",
 ]);
 
 export const syncState = pgEnum("sync_state", ["QUEUED", "APPLIED", "CONFLICT"]);

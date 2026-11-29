@@ -5,11 +5,19 @@ export const LEDGER_ENTRY_TYPES = [
   "ADJUSTMENT",
   "SALE_DECREMENT",
   "SALE_REVERSAL",
+  "TRANSFER_OUT",
+  "TRANSFER_IN",
 ] as const;
 export const ledgerEntryTypeSchema = z.enum(LEDGER_ENTRY_TYPES);
 export type LedgerEntryType = z.infer<typeof ledgerEntryTypeSchema>;
 
-export const LEDGER_SOURCE_TYPES = ["ORDER", "STOCK_IN", "ADJUSTMENT", "CYCLE_COUNT"] as const;
+export const LEDGER_SOURCE_TYPES = [
+  "ORDER",
+  "STOCK_IN",
+  "ADJUSTMENT",
+  "CYCLE_COUNT",
+  "TRANSFER",
+] as const;
 export const ledgerSourceTypeSchema = z.enum(LEDGER_SOURCE_TYPES);
 export type LedgerSourceType = z.infer<typeof ledgerSourceTypeSchema>;
 
@@ -74,6 +82,7 @@ export const ledgerEntrySchema = z.object({
   override: z.boolean(),
   reason: z.string().nullable(),
   sourceType: ledgerSourceTypeSchema,
+  sourceId: z.uuid().nullable(),
   sourceRef: z.string().nullable(),
   actorId: z.string(),
   actorName: z.string(),
@@ -126,3 +135,132 @@ export const lowStockResponseSchema = z.object({
   items: z.array(lowStockItemSchema),
 });
 export type LowStockResponse = z.infer<typeof lowStockResponseSchema>;
+
+/**
+ * Manual inter-outlet transfer (ADR-0002 §5, BR-013). Source and destination
+ * are always explicit; nothing here accepts an outlet from a cookie or a
+ * combined all-outlet scope.
+ */
+export const STOCK_TRANSFER_REASON_MIN = 3;
+export const STOCK_TRANSFER_REASON_MAX = 200;
+
+const transferIdempotencyKeySchema = z
+  .string()
+  .trim()
+  .min(8, "Kunci idempotensi minimal 8 karakter.")
+  .max(128, "Kunci idempotensi maksimal 128 karakter.");
+
+export const stockTransferCreateSchema = z
+  .object({
+    sourceOutletId: z.uuid("Outlet sumber tidak valid."),
+    destinationOutletId: z.uuid("Outlet tujuan tidak valid."),
+    sourceProductId: z.uuid("Produk sumber tidak valid."),
+    destinationProductId: z.uuid("Produk tujuan tidak valid."),
+    quantity: z
+      .number()
+      .int("Jumlah harus bilangan bulat.")
+      .min(1, "Jumlah transfer minimal 1.")
+      .max(1_000_000, "Jumlah transfer terlalu besar."),
+    reason: z
+      .string()
+      .trim()
+      .min(STOCK_TRANSFER_REASON_MIN, "Alasan minimal 3 karakter.")
+      .max(STOCK_TRANSFER_REASON_MAX, "Alasan maksimal 200 karakter."),
+    reference: referenceSchema.optional(),
+    idempotencyKey: transferIdempotencyKeySchema,
+  })
+  .superRefine((value, context) => {
+    if (value.sourceOutletId === value.destinationOutletId) {
+      context.addIssue({
+        code: "custom",
+        path: ["destinationOutletId"],
+        message: "Outlet tujuan harus berbeda dari outlet sumber.",
+      });
+    }
+    if (value.sourceProductId === value.destinationProductId) {
+      context.addIssue({
+        code: "custom",
+        path: ["destinationProductId"],
+        message: "Produk tujuan harus berbeda dari produk sumber.",
+      });
+    }
+  });
+export type StockTransferCreateRequest = z.infer<typeof stockTransferCreateSchema>;
+
+export const stockTransferLegSchema = z.object({
+  outletId: z.uuid(),
+  outletName: z.string(),
+  productId: z.uuid(),
+  sku: z.string(),
+  productName: z.string(),
+  unit: z.string(),
+  quantityBefore: z.number().int(),
+  quantityAfter: z.number().int(),
+  ledgerEntryId: z.uuid(),
+});
+export type StockTransferLeg = z.infer<typeof stockTransferLegSchema>;
+
+export const stockTransferSchema = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  quantity: z.number().int().positive(),
+  reason: z.string(),
+  reference: z.string().nullable(),
+  actorId: z.string(),
+  actorName: z.string(),
+  createdAt: z.string(),
+  source: stockTransferLegSchema,
+  destination: stockTransferLegSchema,
+  /** True when the idempotent replay returned an existing transfer. */
+  replayed: z.boolean(),
+});
+export type StockTransfer = z.infer<typeof stockTransferSchema>;
+
+export const stockTransferQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce
+    .number()
+    .int()
+    .refine(
+      (value) => (INVENTORY_PAGE_SIZES as readonly number[]).includes(value),
+      "Ukuran halaman tidak didukung.",
+    )
+    .default(25),
+});
+export type StockTransferQuery = z.infer<typeof stockTransferQuerySchema>;
+
+export const stockTransferListResponseSchema = z.object({
+  items: z.array(stockTransferSchema),
+  page: z.number().int().positive(),
+  pageSize: z.number().int().positive(),
+  total: z.number().int().nonnegative(),
+  totalPages: z.number().int().nonnegative(),
+});
+export type StockTransferListResponse = z.infer<
+  typeof stockTransferListResponseSchema
+>;
+
+/** Outlets and existing products the transfer form may choose from. */
+export const transferOutletOptionSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  isActive: z.boolean(),
+});
+export type TransferOutletOption = z.infer<typeof transferOutletOptionSchema>;
+
+export const transferProductOptionSchema = z.object({
+  id: z.uuid(),
+  outletId: z.uuid(),
+  sku: z.string(),
+  name: z.string(),
+  unit: z.string(),
+  stockOnHand: z.number().int(),
+  isActive: z.boolean(),
+});
+export type TransferProductOption = z.infer<typeof transferProductOptionSchema>;
+
+export const stockTransferOptionsSchema = z.object({
+  outlets: z.array(transferOutletOptionSchema),
+  products: z.array(transferProductOptionSchema),
+});
+export type StockTransferOptions = z.infer<typeof stockTransferOptionsSchema>;
