@@ -11,6 +11,10 @@ import Link from "next/link";
 import { forbidden } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
+import {
+  OutletUnavailableState,
+  resolveActiveOutlet,
+} from "@/components/back-office/active-outlet";
 import { PageHeader } from "@/components/back-office/page-header";
 import { EmptyState, ErrorState } from "@/components/back-office/state-block";
 import { TableSkeleton } from "@/components/back-office/table-skeleton";
@@ -65,19 +69,6 @@ function resolveDate(value: string | undefined, fallback: string): string {
   return value && isBusinessDate(value) ? value : fallback;
 }
 
-function resolveOutletId(context: AuthContext, requested: string | undefined): string {
-  if (requested && context.outlets.some((outlet) => outlet.id === requested)) {
-    return requested;
-  }
-  if (
-    context.activeOutletId &&
-    context.outlets.some((outlet) => outlet.id === context.activeOutletId)
-  ) {
-    return context.activeOutletId;
-  }
-  return context.outlets[0]?.id ?? "";
-}
-
 export default async function ReportsPage({ searchParams }: ReportsPageProps) {
   const params = await searchParams;
   const authContext = await requirePageAuthContext();
@@ -85,26 +76,46 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
 
   if (!can(session.user.role, "view_reports")) forbidden();
 
+  const activeOutlet = resolveActiveOutlet(session.outlets, session.session.activeOutletId);
+  if (!activeOutlet) {
+    return (
+      <main className="bo-page">
+        <PageHeader title="Laporan" />
+        <OutletUnavailableState>
+          <p>
+            Laporan selalu dibatasi ke satu outlet aktif. Pilih outlet dari kontrol outlet di menu
+            samping; tidak ada angka yang ditampilkan sampai outlet dipilih.
+          </p>
+        </OutletUnavailableState>
+      </main>
+    );
+  }
+
   const parsedKind = reportKindSchema.safeParse(firstValue(params.report));
   const kind: ReportKind = parsedKind.success ? parsedKind.data : "daily-sales";
   const today = todayBusinessDate();
   const from = resolveDate(firstValue(params.from), today);
   const to = resolveDate(firstValue(params.to), from);
-  const outletId = resolveOutletId(authContext, firstValue(params.outletId));
+  // The active outlet is the only report scope; a query parameter can never
+  // widen the page to another outlet or a consolidated total.
+  const outletId = activeOutlet.id;
   const canExport = can(session.user.role, "export_csv");
 
   return (
     <main className="bo-page">
-      <PageHeader title="Laporan" description={REPORT_DESCRIPTIONS[kind]} />
+      <PageHeader
+        title="Laporan"
+        description={`${REPORT_DESCRIPTIONS[kind]} Outlet aktif: ${activeOutlet.name}.`}
+      />
 
       <div className="bo-stack">
-        <ReportNav current={kind} query={{ from, to, outletId }} />
+        <ReportNav current={kind} query={{ from, to }} />
         <ReportFilter
           kind={kind}
           from={from}
           to={to}
           outletId={outletId}
-          outlets={authContext.outlets}
+          outlets={[activeOutlet]}
           canExport={canExport}
         />
 

@@ -2,6 +2,7 @@ import { can } from "@workshop-pos/auth";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { resolveActiveOutlet } from "@/components/back-office/active-outlet";
 import { ROLE_LABELS } from "@/components/auth/labels";
 import {
   getAuthRuntime,
@@ -36,7 +37,7 @@ export default async function HomePage() {
     authContext.user.businessId,
   );
   const roleLabel = ROLE_LABELS[session.user.role];
-  const activeOutlet = session.outlets.find((outlet) => outlet.id === session.session.activeOutletId) ?? null;
+  const activeOutlet = resolveActiveOutlet(session.outlets, session.session.activeOutletId);
   const canManageUsers = can(session.user.role, "manage_users");
   const canManageOutlets = can(session.user.role, "manage_outlets");
   const seesAllOutlets = session.user.role === "OWNER" || session.user.role === "ADMIN";
@@ -76,7 +77,10 @@ export default async function HomePage() {
                 </div>
                 <div className="wp3-facts__row">
                   <dt>Outlet aktif</dt>
-                  <dd>{activeOutlet?.name ?? "Belum dipilih"}</dd>
+                  <dd>
+                    {activeOutlet?.name ??
+                      "Tidak tersedia. Pilih outlet aktif dari kontrol outlet di menu samping."}
+                  </dd>
                 </div>
               </dl>
             </div>

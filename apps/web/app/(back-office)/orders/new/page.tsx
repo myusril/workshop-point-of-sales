@@ -10,6 +10,10 @@ import { forbidden } from "next/navigation";
 
 import { listCatalog } from "@/app/api/v1/catalog/_lib/catalog-service";
 import { listVehicles } from "@/app/api/v1/vehicles/_lib/vehicle-service";
+import {
+  OutletUnavailableState,
+  resolveActiveOutlet,
+} from "@/components/back-office/active-outlet";
 import { PageHeader } from "@/components/back-office/page-header";
 import { ErrorState } from "@/components/back-office/state-block";
 import { SaleScreen } from "@/components/orders/sale-screen";
@@ -34,9 +38,25 @@ export default async function NewOrderPage() {
     forbidden();
   }
 
-  const outletId = authContext.activeOutletId ?? authContext.outletIds[0];
-  if (!outletId) forbidden();
+  const activeOutlet = resolveActiveOutlet(session.outlets, session.session.activeOutletId);
+  if (!activeOutlet) {
+    return (
+      <div className="bo-page bo-stack">
+        <PageHeader
+          title="Transaksi baru"
+          backLink={{ href: "/orders", label: "Kembali ke daftar transaksi" }}
+        />
+        <OutletUnavailableState>
+          <p>
+            Transaksi baru memerlukan outlet aktif. Pilih satu outlet dari kontrol outlet di menu
+            samping; katalog, kendaraan, dan teknisi belum dimuat.
+          </p>
+        </OutletUnavailableState>
+      </div>
+    );
+  }
 
+  const outletId = activeOutlet.id;
   const context = {
     ...authContext,
     activeOutletId: outletId,
@@ -120,10 +140,11 @@ export default async function NewOrderPage() {
     <div className="bo-page bo-stack">
       <PageHeader
         title="Transaksi baru"
-        description="Satu transaksi untuk spare part dan jasa, satu pembayaran, satu struk."
+        description={`Outlet aktif: ${activeOutlet.name}. Satu transaksi untuk spare part dan jasa, satu pembayaran, satu struk.`}
         backLink={{ href: "/orders", label: "Kembali ke daftar transaksi" }}
       />
       <SaleScreen
+        key={outletId}
         role={session.user.role}
         canCreateSale={can(session.user.role, "create_sale")}
         outletId={outletId}

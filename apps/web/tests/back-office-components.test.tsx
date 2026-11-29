@@ -1,6 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import {
+  OutletUnavailableState,
+  resolveActiveOutlet,
+} from "../components/back-office/active-outlet";
 import { DataTable, type DataTableColumn } from "../components/back-office/data-table";
 import { PageHeader } from "../components/back-office/page-header";
 import { Pagination } from "../components/back-office/pagination";
@@ -202,5 +206,31 @@ describe("DataTable", () => {
     expect(html).toContain("Belum ada pergerakan stok.");
     expect(html).toContain("<thead");
     expect(html).not.toContain("<tbody><tr");
+  });
+});
+
+
+describe("active outlet resolution", () => {
+  const outlets = [
+    { id: "outlet-a", name: "Outlet A", isActive: true },
+    { id: "outlet-b", name: "Outlet B", isActive: true },
+  ];
+
+  it("uses only the server-resolved active outlet", () => {
+    expect(resolveActiveOutlet(outlets, "outlet-b")?.name).toBe("Outlet B");
+  });
+
+  it("never falls back to the first assigned outlet", () => {
+    expect(resolveActiveOutlet(outlets, null)).toBeNull();
+    expect(resolveActiveOutlet(outlets, "outlet-missing")).toBeNull();
+  });
+
+  it("renders the explicit unavailable state instead of scoped data", () => {
+    const html = renderToStaticMarkup(<OutletUnavailableState />);
+
+    expect(html).toContain("Outlet aktif tidak tersedia.");
+    expect(html).toContain("Pilih outlet aktif dari kontrol outlet di menu samping");
+    expect(html).toContain("bo-state--warning");
+    expect(html).not.toContain("Outlet A");
   });
 });

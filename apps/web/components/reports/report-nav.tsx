@@ -18,7 +18,7 @@ interface ReportNavProps {
   query: Record<string, string | undefined>;
 }
 
-/** Report switcher: links keep the active date and outlet filters. */
+/** Report switcher: links keep the active date filters. */
 export function ReportNav({ current, query }: ReportNavProps) {
   return (
     <nav className="bo-tabs" aria-label="Jenis laporan">

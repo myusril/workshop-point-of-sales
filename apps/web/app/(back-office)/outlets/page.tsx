@@ -5,7 +5,6 @@ import Link from "next/link";
 import { forbidden } from "next/navigation";
 import { Suspense } from "react";
 
-import { AppBar } from "@/components/auth/AppBar";
 import { PageSkeleton } from "@/components/back-office/PageSkeleton";
 import { getAuthRuntime, getSessionPayload, requirePageAuthContext } from "@/lib/auth/server";
 
@@ -29,27 +28,24 @@ export default async function OutletsPage() {
   if (!can(session.user.role, "manage_outlets")) forbidden();
 
   return (
-    <>
-      <AppBar session={session} current="outlets" />
-      <main className="wp3-page">
-        <header className="wp3-page__header">
-          <div>
-            <h1 className="wp3-page__title">Outlet</h1>
-            <p className="wp3-page__lead">
-              Kelola outlet bengkel. Penugasan staf dan transaksi mengikuti outlet yang aktif.
-            </p>
-          </div>
-        </header>
-
-        <div className="wp3-page__body">
-          {/* Suspense sits after the permission check: a denied role still gets
-              a real 403 instead of a streamed 200. */}
-          <Suspense fallback={<PageSkeleton label="Memuat outlet…" testId="outlets-loading" />}>
-            <OutletsData authContext={authContext} />
-          </Suspense>
+    <main className="wp3-page">
+      <header className="wp3-page__header">
+        <div>
+          <h1 className="wp3-page__title">Outlet</h1>
+          <p className="wp3-page__lead">
+            Kelola outlet bengkel. Penugasan staf dan transaksi mengikuti outlet yang aktif.
+          </p>
         </div>
-      </main>
-    </>
+      </header>
+
+      <div className="wp3-page__body">
+        {/* Suspense sits after the permission check: a denied role still gets
+            a real 403 instead of a streamed 200. */}
+        <Suspense fallback={<PageSkeleton label="Memuat outlet…" testId="outlets-loading" />}>
+          <OutletsData authContext={authContext} />
+        </Suspense>
+      </div>
+    </main>
   );
 }
 

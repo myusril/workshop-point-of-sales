@@ -10,7 +10,6 @@ import Link from "next/link";
 import { forbidden } from "next/navigation";
 import { Suspense } from "react";
 
-import { AppBar } from "@/components/auth/AppBar";
 import { ROLE_LABELS } from "@/components/auth/labels";
 import { PageSkeleton } from "@/components/back-office/PageSkeleton";
 import { getAuthRuntime, getSessionPayload, requirePageAuthContext } from "@/lib/auth/server";
@@ -70,29 +69,26 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
   const query = parsedQuery.success ? parsedQuery.data : DEFAULT_QUERY;
 
   return (
-    <>
-      <AppBar session={session} current="users" />
-      <main className="wp3-page">
-        <header className="wp3-page__header">
-          <div>
-            <h1 className="wp3-page__title">Pengguna</h1>
-            <p className="wp3-page__lead">
-              Kelola akun staf, peran, dan penugasan outlet. Setiap perubahan akses dicatat di log audit.
-            </p>
-          </div>
-        </header>
-
-        <div className="wp3-page__body">
-          {/* Suspense sits after the permission check: a denied role still gets
-              a real 403 instead of a streamed 200. */}
-          <Suspense
-            fallback={<PageSkeleton label="Memuat pengguna…" testId="users-loading" withFilterBar />}
-          >
-            <UsersData authContext={authContext} query={query} />
-          </Suspense>
+    <main className="wp3-page">
+      <header className="wp3-page__header">
+        <div>
+          <h1 className="wp3-page__title">Pengguna</h1>
+          <p className="wp3-page__lead">
+            Kelola akun staf, peran, dan penugasan outlet. Setiap perubahan akses dicatat di log audit.
+          </p>
         </div>
-      </main>
-    </>
+      </header>
+
+      <div className="wp3-page__body">
+        {/* Suspense sits after the permission check: a denied role still gets
+            a real 403 instead of a streamed 200. */}
+        <Suspense
+          fallback={<PageSkeleton label="Memuat pengguna…" testId="users-loading" withFilterBar />}
+        >
+          <UsersData authContext={authContext} query={query} />
+        </Suspense>
+      </div>
+    </main>
   );
 }
 

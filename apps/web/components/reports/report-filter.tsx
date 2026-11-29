@@ -55,20 +55,28 @@ export function ReportFilter({
       </div>
 
       <div className="bo-filterbar__field">
-        <label htmlFor="report-outlet">Outlet</label>
-        <select
-          id="report-outlet"
-          name="outletId"
-          className="bo-select"
-          defaultValue={outletId}
-          disabled={outlets.length <= 1}
-        >
-          {outlets.map((outlet) => (
-            <option key={outlet.id} value={outlet.id}>
-              {outlet.name}
-            </option>
-          ))}
-        </select>
+        {outlets.length <= 1 ? (
+          <>
+            <span className="bo-field__label">Outlet</span>
+            <span className="bo-muted">{outlets[0]?.name ?? "Belum ada outlet aktif"}</span>
+          </>
+        ) : (
+          <>
+            <label htmlFor="report-outlet">Outlet</label>
+            <select
+              id="report-outlet"
+              name="outletId"
+              className="bo-select"
+              defaultValue={outletId}
+            >
+              {outlets.map((outlet) => (
+                <option key={outlet.id} value={outlet.id}>
+                  {outlet.name}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
       </div>
 
       <div className="bo-filterbar__actions">

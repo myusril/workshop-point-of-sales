@@ -709,135 +709,6 @@ body {
   overflow-wrap: anywhere;
 }
 
-/* --- App bar and session ------------------------------------------------- */
-
-.wp3-appbar {
-  background: var(--auth-surface);
-  border-bottom: 1px solid var(--auth-border);
-}
-
-.wp3-appbar__inner {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: center;
-  justify-content: space-between;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 10px 24px;
-}
-
-.wp3-appbar__brand {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--auth-text);
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.wp3-appbar__start {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: center;
-  min-width: 0;
-}
-
-.wp3-appbar__nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  align-items: center;
-}
-
-.wp3-appbar__nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 10px;
-  color: var(--auth-text-secondary);
-  font-size: 13px;
-  font-weight: 500;
-  text-decoration: none;
-  border-radius: var(--auth-radius-control);
-}
-
-.wp3-appbar__nav a:hover {
-  background: var(--auth-hover);
-  color: var(--auth-text);
-}
-
-.wp3-appbar__nav a[aria-current="page"] {
-  color: var(--auth-accent-text);
-  background: var(--auth-accent-subtle);
-}
-
-.wp3-session {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-  min-width: 0;
-}
-
-.wp3-session__feedback {
-  flex-basis: 100%;
-  margin: 0;
-}
-
-.wp3-session__identity {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.wp3-session__name {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 18px;
-  overflow-wrap: anywhere;
-}
-
-.wp3-session__meta {
-  color: var(--auth-text-muted);
-  font-size: 12px;
-  line-height: 16px;
-  overflow-wrap: anywhere;
-}
-
-.wp3-session__controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: end;
-}
-
-.wp3-session__controls .wp3-field {
-  gap: 4px;
-}
-
-.wp3-session__controls .wp3-select {
-  min-width: 168px;
-  max-width: 240px;
-}
-
-@media (max-width: 640px) {
-  .wp3-appbar__inner {
-    align-items: flex-start;
-    padding: 12px 16px;
-  }
-
-  .wp3-session {
-    gap: 10px;
-  }
-
-  .wp3-session__controls .wp3-select {
-    max-width: 100%;
-  }
-}
-
 /* --- Page scaffold -------------------------------------------------------- */
 
 .wp3-page {
@@ -1275,16 +1146,6 @@ body {
 
 /* --- Shell frame ---------------------------------------------------------- */
 
-/*
- * WP3 pages keep their own guard and content, but the legacy identity bar is
- * replaced by the persistent shell: the sidebar owns navigation and the top
- * bar owns the outlet switcher and sign-out. Hiding it here is the documented
- * "wrap, do not rewrite" integration; no WP3 selector below is redefined.
- */
-.bo-shell .wp3-appbar {
-  display: none;
-}
-
 .bo-shell {
   --bo-sidebar-width: var(--wpos-size-sidebar);
   display: block;
@@ -1638,6 +1499,33 @@ body {
   border-top: 1px solid var(--wpos-color-border-subtle);
 }
 
+/* One active-outlet control: a select only when switching is possible, a
+   read-only name for a single-outlet role, and an explicit recovery select
+   when the server resolved no usable active outlet. A long outlet name
+   ellipsizes in the rail while the full value stays in the option/title. */
+.bo-outlet {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bo-outlet .bo-select {
+  min-width: 0;
+}
+
+.bo-outlet__value {
+  display: block;
+  min-height: var(--wpos-target-web);
+  padding: 11px var(--wpos-space-12);
+  overflow: hidden;
+  color: var(--wpos-color-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .bo-sidebar__identity {
   display: grid;
   gap: 1px;
@@ -1760,6 +1648,7 @@ body {
 
 .bo-stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--wpos-space-24);
   min-width: 0;
 }
@@ -2616,15 +2505,6 @@ body {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
-}
-
-/*
- * The WP3 app bar is a placeholder identity bar. Inside the shell, the shell's
- * own top bar and sidebar replace it; hiding it here avoids two "Navigasi
- * utama" landmarks and duplicate identity controls without editing WP3 files.
- */
-.bo-shell .wp3-appbar {
-  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
