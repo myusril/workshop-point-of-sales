@@ -2,7 +2,6 @@ import { and, eq } from "drizzle-orm";
 
 import {
   staffRoleSchema,
-  type OutletSummary,
   type StaffRole,
 } from "@workshop-pos/contracts";
 import {
@@ -140,13 +139,20 @@ export function getBearerToken(headers: Headers): string | null {
   return match?.[1]?.trim() || null;
 }
 
-function pickActiveOutletId(
+/**
+ * Guard resolution never chooses an outlet. Only the initial login/session
+ * creation path may bootstrap the first active assigned outlet; an existing
+ * session or device token whose stored outlet is missing, unassigned, or
+ * deactivated resolves to `null` and stays that way until the explicit switch
+ * endpoint pins a valid outlet. Falling back to another assigned outlet here
+ * would silently redirect a scoped read or write to a different branch.
+ */
+function resolveStoredActiveOutletId(
   requested: string | null,
   outletIds: readonly string[],
-  outletsList: readonly OutletSummary[],
 ): string | null {
   if (requested && outletIds.includes(requested)) return requested;
-  return outletsList[0]?.id ?? null;
+  return null;
 }
 
 /**
@@ -172,10 +178,9 @@ export async function resolveAuth(
     });
     if (scope.outlets.length === 0) return { status: "unauthenticated" };
 
-    const activeOutletId = pickActiveOutletId(
+    const activeOutletId = resolveStoredActiveOutletId(
       resolution.outletId,
       scope.outletIds,
-      scope.outlets,
     );
 
     const idleTimeoutMinutes = await resolveIdleTimeoutMinutes(
@@ -193,9 +198,6 @@ export async function resolveAuth(
       return { status: "expired" };
     }
 
-    if (activeOutletId && activeOutletId !== resolution.outletId) {
-      await pinDeviceTokenOutlet(runtime.db, resolution.tokenId, activeOutletId);
-    }
     await touchDeviceToken(
       runtime.db,
       resolution.tokenId,
@@ -252,10 +254,9 @@ export async function resolveAuth(
     return { status: "unauthenticated" };
   }
 
-  const activeOutletId = pickActiveOutletId(
+  const activeOutletId = resolveStoredActiveOutletId(
     parsed.activeOutletId,
     scope.outletIds,
-    scope.outlets,
   );
   const idleTimeoutMinutes = await resolveIdleTimeoutMinutes(
     runtime.db,
@@ -280,17 +281,14 @@ export async function resolveAuth(
   let sessionExpiresAt = parsed.expiresAt;
   const shouldTouch =
     now.getTime() - parsed.updatedAt.getTime() >= POLICY.sessionTouchIntervalMs;
-  const outletChanged =
-    activeOutletId !== null && activeOutletId !== parsed.activeOutletId;
 
-  if (shouldTouch || outletChanged) {
-    sessionExpiresAt = shouldTouch ? nextExpiresAt : parsed.expiresAt;
+  // Sliding expiry only: an invalid or absent stored outlet is never written
+  // back, so the session stays unavailable until an explicit switch.
+  if (shouldTouch) {
+    sessionExpiresAt = nextExpiresAt;
     await runtime.db
       .update(sessionTable)
-      .set({
-        ...(shouldTouch ? { expiresAt: sessionExpiresAt, updatedAt: now } : {}),
-        ...(outletChanged ? { activeOutletId } : {}),
-      })
+      .set({ expiresAt: sessionExpiresAt, updatedAt: now })
       .where(eq(sessionTable.id, parsed.sessionId));
   }
 
@@ -446,9 +444,11 @@ export interface SwitchOutletResult {
 
 /**
  * Changes the active outlet for the caller (FR-004 switcher). Any role may
- * switch between the active outlets assigned to it; a caller with a single
- * outlet has nothing to switch to, and a target outside the assigned scope is
- * denied and audited. Web sessions persist the choice in
+ * switch between the active outlets assigned to it; a caller sitting on its
+ * single valid outlet has nothing to switch to, and a target outside the
+ * assigned scope is denied and audited. When the stored active outlet is null
+ * or no longer assigned, a switch to the sole remaining assigned outlet is the
+ * recovery path and is allowed. Web sessions persist the choice in
  * `session.activeOutletId`; bearer clients pin it on the device token.
  */
 export async function switchActiveOutlet(
@@ -460,7 +460,14 @@ export async function switchActiveOutlet(
   const entityType = context.method === "web" ? "session" : "device_token";
   const entityId = context.sessionId ?? context.tokenId ?? outletId;
 
-  if (context.outletIds.length <= 1) {
+  // A single assigned outlet normally has nowhere to switch. But when the
+  // stored active outlet is null or no longer assigned, this switch is the
+  // only recovery path: permit it when the target is the sole valid outlet.
+  const hasUsableActive =
+    context.activeOutletId !== null &&
+    context.outletIds.includes(context.activeOutletId);
+
+  if (context.outletIds.length <= 1 && hasUsableActive) {
     await auditDenial(runtime.db, context, {
       action: "manage_outlets",
       entityType,

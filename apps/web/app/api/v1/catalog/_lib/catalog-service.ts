@@ -113,15 +113,19 @@ function asDatabase(tx: TransactionHandle): Database {
 /**
  * Reads the caller's active-outlet scope (FR-004/AC2.4). A multi-outlet user's
  * lists follow the selected outlet; assigned outlets remain available only for
- * cross-outlet denial auditing. An account with no assigned outlet cannot act.
+ * cross-outlet denial auditing. A missing, unassigned, or deactivated active
+ * outlet is denied rather than widened to the first assigned outlet: the auth
+ * guard deliberately returns a null active outlet and never re-pins.
  */
 function scopeOf(context: AuthContext): OutletScope {
-  const active =
-    context.activeOutletId && context.outletIds.includes(context.activeOutletId)
-      ? context.activeOutletId
-      : (context.outletIds[0] ?? null);
-  if (!active) {
-    throw AuthError.forbidden("Anda belum ditugaskan ke outlet mana pun.");
+  const active = context.activeOutletId;
+  if (!active || !context.outletIds.includes(active)) {
+    if (context.outletIds.length === 0) {
+      throw AuthError.forbidden("Anda belum ditugaskan ke outlet mana pun.");
+    }
+    throw AuthError.forbidden(
+      "Outlet aktif tidak tersedia. Pilih outlet lain atau hubungi Pemilik.",
+    );
   }
   return { businessId: context.user.businessId, outletIds: [active] };
 }

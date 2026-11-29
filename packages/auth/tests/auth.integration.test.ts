@@ -3,6 +3,8 @@ import { randomUUID, randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import type { Outlet } from "@workshop-pos/contracts";
+
 import {
   type AuthContext,
   type AuthRuntime,
@@ -55,6 +57,7 @@ import {
   prepareAuthTestDatabase,
   type AuthTestDatabase,
 } from "./helpers.ts";
+import { requireActiveOutlet } from "../../../apps/web/lib/outlet-scope.ts";
 
 const BASE_URL = "http://127.0.0.1:3000";
 const SECRET = "wp3-integration-secret-value-at-least-32-chars";
@@ -187,6 +190,22 @@ async function createLoginFixture(
     phone,
     password: secret,
   };
+}
+
+async function createTestOutlets(
+  prefix: string,
+  count: number,
+): Promise<Outlet[]> {
+  const suffix = randomBytes(3).toString("hex");
+  const created: Outlet[] = [];
+  for (let index = 0; index < count; index += 1) {
+    created.push(
+      await createOutlet(db, ownerContext, {
+        name: `Outlet ${prefix} ${String.fromCharCode(65 + index)} ${suffix}`,
+      }),
+    );
+  }
+  return created;
 }
 
 beforeAll(async () => {
@@ -1550,5 +1569,539 @@ describe("per-IP login throttle (DEC-0011)", () => {
         now,
       ),
     ).rejects.toMatchObject({ code: "RATE_LIMITED", retryAfterSeconds: 900 });
+  });
+});
+
+describe("active-outlet session resolution fails closed", () => {
+  it("web: a deactivated stored outlet resolves to null and is not re-pinned", async () => {
+    const [active, other] = await createTestOutlets("WebDeactivated", 2);
+    if (!active || !other) throw new Error("expected two outlets");
+    const fixture = await createLoginFixture("CASHIER", [active.id, other.id]);
+    const outcome = await login(
+      fixture.username,
+      "web",
+      undefined,
+      fixture.password,
+    );
+    const context = await contextFrom(outcome);
+    expect(context.activeOutletId).toBe(active.id);
+    const sessionId = context.sessionId;
+    if (!sessionId) throw new Error("expected a web session id");
+
+    await updateOutlet(db, ownerContext, active.id, { isActive: false });
+
+    const resolution = await resolveAuth(
+      runtime,
+      cookieHeaders(outcome.setCookies),
+    );
+    if (resolution.status !== "authenticated") {
+      throw new Error("expected an authenticated context");
+    }
+    expect(resolution.context.activeOutletId).toBeNull();
+    expect(resolution.context.outletIds).toEqual([other.id]);
+
+    const [sessionRow] = await db
+      .select({ activeOutletId: sessionTable.activeOutletId })
+      .from(sessionTable)
+      .where(eq(sessionTable.id, sessionId));
+    expect(sessionRow?.activeOutletId).toBe(active.id);
+
+    const second = await resolveAuth(
+      runtime,
+      cookieHeaders(outcome.setCookies),
+    );
+    if (second.status !== "authenticated") {
+      throw new Error("expected an authenticated context");
+    }
+    expect(second.context.activeOutletId).toBeNull();
+
+    const [secondRow] = await db
+      .select({ activeOutletId: sessionTable.activeOutletId })
+      .from(sessionTable)
+      .where(eq(sessionTable.id, sessionId));
+    expect(secondRow?.activeOutletId).toBe(active.id);
+
+    // Only one assigned outlet remains, but the stored outlet is unusable, so
+    // the explicit switch is allowed to restore the session.
+    const recovered = await switchActiveOutlet(
+      runtime,
+      second.context,
+      other.id,
+    );
+    expect(recovered.context.activeOutletId).toBe(other.id);
+
+    const reloaded = await resolveAuth(
+      runtime,
+      cookieHeaders(outcome.setCookies),
+    );
+    if (reloaded.status !== "authenticated") {
+      throw new Error("expected an authenticated context");
+    }
+    expect(reloaded.context.activeOutletId).toBe(other.id);
+
+    const [recoveredRow] = await db
+      .select({ activeOutletId: sessionTable.activeOutletId })
+      .from(sessionTable)
+      .where(eq(sessionTable.id, sessionId));
+    expect(recoveredRow?.activeOutletId).toBe(other.id);
+  });
+
+  it("bearer: a deactivated pinned outlet resolves to null and keeps the token pin", async () => {
+    const [first, second] = await createTestOutlets("BearerDeactivated", 2);
+    if (!first || !second) throw new Error("expected two outlets");
+    const fixture = await createLoginFixture("CASHIER", [first.id, second.id]);
+    const outcome = await login(
+      fixture.username,
+      "mobile",
+      undefined,
+      fixture.password,
+    );
+    const token = outcome.payload.token;
+    if (!token) throw new Error("expected a device token");
+    const tokenHash = hashDeviceToken(token);
+
+    const initial = await resolveAuthContext(runtime, bearerHeaders(token));
+    if (!initial) throw new Error("expected a bearer context");
+    const pinned = await switchActiveOutlet(runtime, initial, second.id);
+    expect(pinned.context.activeOutletId).toBe(second.id);
+
+    await updateOutlet(db, ownerContext, second.id, { isActive: false });
+
+    const resolution = await resolveAuth(runtime, bearerHeaders(token));
+    if (resolution.status !== "authenticated") {
+      throw new Error("expected an authenticated context");
+    }
+    expect(resolution.context.activeOutletId).toBeNull();
+    expect(resolution.context.outletIds).toEqual([first.id]);
+
+    const [tokenRow] = await db
+      .select({ outletId: deviceTokens.outletId })
+      .from(deviceTokens)
+      .where(eq(deviceTokens.tokenHash, tokenHash));
+    expect(tokenRow?.outletId).toBe(second.id);
+
+    const secondResolution = await resolveAuth(runtime, bearerHeaders(token));
+    if (secondResolution.status !== "authenticated") {
+      throw new Error("expected an authenticated context");
+    }
+    expect(secondResolution.context.activeOutletId).toBeNull();
+
+    const [secondRow] = await db
+      .select({ outletId: deviceTokens.outletId })
+      .from(deviceTokens)
+      .where(eq(deviceTokens.tokenHash, tokenHash));
+    expect(secondRow?.outletId).toBe(second.id);
+
+    // The sole remaining assigned outlet is the explicit recovery target.
+    const recovered = await switchActiveOutlet(
+      runtime,
+      secondResolution.context,
+      first.id,
+    );
+    expect(recovered.context.activeOutletId).toBe(first.id);
+
+    const reloaded = await resolveAuth(runtime, bearerHeaders(token));
+    if (reloaded.status !== "authenticated") {
+      throw new Error("expected an authenticated context");
+    }
+    expect(reloaded.context.activeOutletId).toBe(first.id);
+
+    const [recoveredRow] = await db
+      .select({ outletId: deviceTokens.outletId })
+      .from(deviceTokens)
+      .where(eq(deviceTokens.tokenHash, tokenHash));
+    expect(recoveredRow?.outletId).toBe(first.id);
+  });
+
+  it("web: an unassigned stored outlet stays null across two requests; only a switch recovers", async () => {
+    const [first, second, unassigned] = await createTestOutlets(
+      "WebUnassigned",
+      3,
+    );
+    if (!first || !second || !unassigned) {
+      throw new Error("expected three outlets");
+    }
+    const fixture = await createLoginFixture("CASHIER", [first.id, second.id]);
+    const outcome = await login(
+      fixture.username,
+      "web",
+      undefined,
+      fixture.password,
+    );
+    const context = await contextFrom(outcome);
+    const sessionId = context.sessionId;
+    if (!sessionId) throw new Error("expected a web session id");
+
+    // The outlet moved out of the actor's assignment while the session kept it.
+    await db
+      .update(sessionTable)
+      .set({ activeOutletId: unassigned.id })
+      .where(eq(sessionTable.id, sessionId));
+
+    const firstResolution = await resolveAuth(
+      runtime,
+      cookieHeaders(outcome.setCookies),
+    );
+    if (firstResolution.status !== "authenticated") {
+      throw new Error("expected an authenticated context");
+    }
+    expect(firstResolution.context.activeOutletId).toBeNull();
+    expect(firstResolution.context.outletIds).toEqual([first.id, second.id]);
+
+    const secondResolution = await resolveAuth(
+      runtime,
+      cookieHeaders(outcome.setCookies),
+    );
+    if (secondResolution.status !== "authenticated") {
+      throw new Error("expected an authenticated context");
+    }
+    expect(secondResolution.context.activeOutletId).toBeNull();
+
+    const [stored] = await db
+      .select({ activeOutletId: sessionTable.activeOutletId })
+      .from(sessionTable)
+      .where(eq(sessionTable.id, sessionId));
+    expect(stored?.activeOutletId).toBe(unassigned.id);
+
+    const switched = await switchActiveOutlet(
+      runtime,
+      secondResolution.context,
+      second.id,
+    );
+    expect(switched.context.activeOutletId).toBe(second.id);
+
+    const reloaded = await resolveAuth(
+      runtime,
+      cookieHeaders(outcome.setCookies),
+    );
+    if (reloaded.status !== "authenticated") {
+      throw new Error("expected an authenticated context");
+    }
+    expect(reloaded.context.activeOutletId).toBe(second.id);
+  });
+
+  it("bearer: an unassigned token outlet stays null across two requests; only a switch recovers", async () => {
+    const [first, second, unassigned] = await createTestOutlets(
+      "BearerUnassigned",
+      3,
+    );
+    if (!first || !second || !unassigned) {
+      throw new Error("expected three outlets");
+    }
+    const fixture = await createLoginFixture("CASHIER", [first.id, second.id]);
+    const outcome = await login(
+      fixture.username,
+      "mobile",
+      undefined,
+      fixture.password,
+    );
+    const token = outcome.payload.token;
+    if (!token) throw new Error("expected a device token");
+    const tokenHash = hashDeviceToken(token);
+
+    await db
+      .update(deviceTokens)
+      .set({ outletId: unassigned.id })
+      .where(eq(deviceTokens.tokenHash, tokenHash));
+
+    const firstResolution = await resolveAuth(runtime, bearerHeaders(token));
+    if (firstResolution.status !== "authenticated") {
+      throw new Error("expected an authenticated context");
+    }
+    expect(firstResolution.context.activeOutletId).toBeNull();
+    expect(firstResolution.context.outletIds).toEqual([first.id, second.id]);
+
+    const secondResolution = await resolveAuth(runtime, bearerHeaders(token));
+    if (secondResolution.status !== "authenticated") {
+      throw new Error("expected an authenticated context");
+    }
+    expect(secondResolution.context.activeOutletId).toBeNull();
+
+    const [stored] = await db
+      .select({ outletId: deviceTokens.outletId })
+      .from(deviceTokens)
+      .where(eq(deviceTokens.tokenHash, tokenHash));
+    expect(stored?.outletId).toBe(unassigned.id);
+
+    const switched = await switchActiveOutlet(
+      runtime,
+      secondResolution.context,
+      second.id,
+    );
+    expect(switched.context.activeOutletId).toBe(second.id);
+
+    const reloaded = await resolveAuth(runtime, bearerHeaders(token));
+    if (reloaded.status !== "authenticated") {
+      throw new Error("expected an authenticated context");
+    }
+    expect(reloaded.context.activeOutletId).toBe(second.id);
+  });
+
+  it("preserves a valid active outlet without touching the session or token pin", async () => {
+    const [first, second] = await createTestOutlets("ValidActive", 2);
+    if (!first || !second) throw new Error("expected two outlets");
+    const fixture = await createLoginFixture("CASHIER", [first.id, second.id]);
+
+    const webOutcome = await login(
+      fixture.username,
+      "web",
+      undefined,
+      fixture.password,
+    );
+    const webContext = await contextFrom(webOutcome);
+    const sessionId = webContext.sessionId;
+    if (!sessionId) throw new Error("expected a web session id");
+    expect(webContext.activeOutletId).toBe(first.id);
+
+    const quiet = new Date(Date.now() - 5_000);
+    await db
+      .update(sessionTable)
+      .set({ updatedAt: quiet })
+      .where(eq(sessionTable.id, sessionId));
+
+    const webResolution = await resolveAuth(
+      runtime,
+      cookieHeaders(webOutcome.setCookies),
+    );
+    if (webResolution.status !== "authenticated") {
+      throw new Error("expected an authenticated context");
+    }
+    expect(webResolution.context.activeOutletId).toBe(first.id);
+
+    const [sessionRow] = await db
+      .select({
+        activeOutletId: sessionTable.activeOutletId,
+        updatedAt: sessionTable.updatedAt,
+      })
+      .from(sessionTable)
+      .where(eq(sessionTable.id, sessionId));
+    expect(sessionRow?.activeOutletId).toBe(first.id);
+    expect(sessionRow?.updatedAt.getTime()).toBe(quiet.getTime());
+
+    const mobileOutcome = await login(
+      fixture.username,
+      "mobile",
+      undefined,
+      fixture.password,
+    );
+    const token = mobileOutcome.payload.token;
+    if (!token) throw new Error("expected a device token");
+    const tokenHash = hashDeviceToken(token);
+
+    const bearerResolution = await resolveAuth(runtime, bearerHeaders(token));
+    if (bearerResolution.status !== "authenticated") {
+      throw new Error("expected an authenticated context");
+    }
+    expect(bearerResolution.context.activeOutletId).toBe(first.id);
+
+    const [tokenRow] = await db
+      .select({ outletId: deviceTokens.outletId })
+      .from(deviceTokens)
+      .where(eq(deviceTokens.tokenHash, tokenHash));
+    expect(tokenRow?.outletId).toBe(first.id);
+  });
+
+  it("pins the first active assigned outlet only at login/session creation", async () => {
+    const [first, second] = await createTestOutlets("Bootstrap", 2);
+    if (!first || !second) throw new Error("expected two outlets");
+    const fixture = await createLoginFixture("CASHIER", [second.id, first.id]);
+
+    const webOutcome = await login(
+      fixture.username,
+      "web",
+      undefined,
+      fixture.password,
+    );
+    const webContext = await contextFrom(webOutcome);
+    expect(webContext.outlets.map((outlet) => outlet.id)).toEqual([
+      first.id,
+      second.id,
+    ]);
+    expect(webContext.activeOutletId).toBe(first.id);
+
+    const sessionId = webContext.sessionId;
+    if (!sessionId) throw new Error("expected a web session id");
+    const [sessionRow] = await db
+      .select({ activeOutletId: sessionTable.activeOutletId })
+      .from(sessionTable)
+      .where(eq(sessionTable.id, sessionId));
+    expect(sessionRow?.activeOutletId).toBe(first.id);
+
+    const mobileOutcome = await login(
+      fixture.username,
+      "mobile",
+      undefined,
+      fixture.password,
+    );
+    expect(mobileOutcome.payload.session.activeOutletId).toBe(first.id);
+
+    const token = mobileOutcome.payload.token;
+    if (!token) throw new Error("expected a device token");
+    const [tokenRow] = await db
+      .select({ outletId: deviceTokens.outletId })
+      .from(deviceTokens)
+      .where(eq(deviceTokens.tokenHash, hashDeviceToken(token)));
+    expect(tokenRow?.outletId).toBe(first.id);
+  });
+
+  it("never bootstraps an existing null-active session or token", async () => {
+    const [first, second] = await createTestOutlets("NullStored", 2);
+    if (!first || !second) throw new Error("expected two outlets");
+    const fixture = await createLoginFixture("CASHIER", [first.id, second.id]);
+
+    const webOutcome = await login(
+      fixture.username,
+      "web",
+      undefined,
+      fixture.password,
+    );
+    const webContext = await contextFrom(webOutcome);
+    const sessionId = webContext.sessionId;
+    if (!sessionId) throw new Error("expected a web session id");
+    await db
+      .update(sessionTable)
+      .set({ activeOutletId: null })
+      .where(eq(sessionTable.id, sessionId));
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const resolution = await resolveAuth(
+        runtime,
+        cookieHeaders(webOutcome.setCookies),
+      );
+      if (resolution.status !== "authenticated") {
+        throw new Error("expected an authenticated context");
+      }
+      expect(resolution.context.activeOutletId).toBeNull();
+    }
+
+    const [sessionRow] = await db
+      .select({ activeOutletId: sessionTable.activeOutletId })
+      .from(sessionTable)
+      .where(eq(sessionTable.id, sessionId));
+    expect(sessionRow?.activeOutletId).toBeNull();
+
+    const mobileOutcome = await login(
+      fixture.username,
+      "mobile",
+      undefined,
+      fixture.password,
+    );
+    const token = mobileOutcome.payload.token;
+    if (!token) throw new Error("expected a device token");
+    const tokenHash = hashDeviceToken(token);
+    await db
+      .update(deviceTokens)
+      .set({ outletId: null })
+      .where(eq(deviceTokens.tokenHash, tokenHash));
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const resolution = await resolveAuth(runtime, bearerHeaders(token));
+      if (resolution.status !== "authenticated") {
+        throw new Error("expected an authenticated context");
+      }
+      expect(resolution.context.activeOutletId).toBeNull();
+    }
+
+    const [tokenRow] = await db
+      .select({ outletId: deviceTokens.outletId })
+      .from(deviceTokens)
+      .where(eq(deviceTokens.tokenHash, tokenHash));
+    expect(tokenRow?.outletId).toBeNull();
+  });
+
+  it("denies a scoped read with no active outlet without changing session state", async () => {
+    const [first, second, unassigned] = await createTestOutlets(
+      "ScopedRead",
+      3,
+    );
+    if (!first || !second || !unassigned) {
+      throw new Error("expected three outlets");
+    }
+    const fixture = await createLoginFixture("CASHIER", [first.id, second.id]);
+    const outcome = await login(
+      fixture.username,
+      "web",
+      undefined,
+      fixture.password,
+    );
+    const context = await contextFrom(outcome);
+    const sessionId = context.sessionId;
+    if (!sessionId) throw new Error("expected a web session id");
+
+    const settled = new Date(Date.now() - 5_000);
+    await db
+      .update(sessionTable)
+      .set({ activeOutletId: unassigned.id, updatedAt: settled })
+      .where(eq(sessionTable.id, sessionId));
+
+    const resolution = await resolveAuth(
+      runtime,
+      cookieHeaders(outcome.setCookies),
+    );
+    if (resolution.status !== "authenticated") {
+      throw new Error("expected an authenticated context");
+    }
+    expect(resolution.context.activeOutletId).toBeNull();
+    expect(resolution.context.outletIds).toEqual([first.id, second.id]);
+
+    const denied = await expectAuthError(
+      requireActiveOutlet(db, resolution.context),
+      "FORBIDDEN",
+    );
+    expect(denied.message).toContain("Outlet aktif");
+
+    const [stored] = await db
+      .select({
+        activeOutletId: sessionTable.activeOutletId,
+        updatedAt: sessionTable.updatedAt,
+      })
+      .from(sessionTable)
+      .where(eq(sessionTable.id, sessionId));
+    expect(stored?.activeOutletId).toBe(unassigned.id);
+    expect(stored?.updatedAt.getTime()).toBe(settled.getTime());
+  });
+
+  it("keeps a session with no assigned outlets unauthenticated", async () => {
+    const [only] = await createTestOutlets("NoScope", 1);
+    if (!only) throw new Error("expected an outlet");
+    const fixture = await createLoginFixture("CASHIER", [only.id]);
+
+    const webOutcome = await login(
+      fixture.username,
+      "web",
+      undefined,
+      fixture.password,
+    );
+    const webContext = await contextFrom(webOutcome);
+    const sessionId = webContext.sessionId;
+    if (!sessionId) throw new Error("expected a web session id");
+
+    const mobileOutcome = await login(
+      fixture.username,
+      "mobile",
+      undefined,
+      fixture.password,
+    );
+    const token = mobileOutcome.payload.token;
+    if (!token) throw new Error("expected a device token");
+
+    await updateOutlet(db, ownerContext, only.id, { isActive: false });
+
+    const webResolution = await resolveAuth(
+      runtime,
+      cookieHeaders(webOutcome.setCookies),
+    );
+    expect(webResolution.status).toBe("unauthenticated");
+    const [remaining] = await db
+      .select({ id: sessionTable.id })
+      .from(sessionTable)
+      .where(eq(sessionTable.id, sessionId));
+    expect(remaining).toBeUndefined();
+
+    const bearerResolution = await resolveAuth(
+      runtime,
+      bearerHeaders(token),
+    );
+    expect(bearerResolution.status).toBe("unauthenticated");
   });
 });
