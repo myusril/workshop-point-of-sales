@@ -9,6 +9,8 @@
 **Product constraints:** `docs/product/PRD.md`, `docs/adr/0001-stack-and-architecture.md`
 **Research input:** `docs/ui/research/kickoff-2026-11-26.md`
 
+> **Proposal — 2026-11-30 (direction and shell approved by the founder; implementation pending).** A cross-platform redesign proposal, **Meja**, is documented in `docs/ui/cross-platform-redesign.md` with research in `docs/ui/research/cross-platform-pos-redesign-2026-11-30.md`. It keeps this system's palette, type, token source, business rules, and receipt treatment, and changes the sale composition (product card grid + phone cart bar/sheet + tablet right cart panel), the shell (five tabs with center Jual + Beranda menus), card usage, payment method control, tablet breakpoints, and web record layout below 768 px. The direction and shell are approved; the canonical sections below are the pre-redesign baseline for the current app and are amended by **Appendix A** for implementation.
+
 UI copy is Bahasa Indonesia. Documentation and code identifiers are English. All UI strings are product strings, not browser or library defaults.
 
 ---
@@ -61,7 +63,7 @@ The result should feel like a well-run workshop's record book: calm, exact, slig
 | P3 | **Status is text plus rail, never color alone** | Color is a second signal. Every lifecycle state has a Bahasa Indonesia label and, where repeated in lists, a stable position. |
 | P4 | **Dense where scanning, generous where deciding** | Tables are compact (44 px rows); payment, void, and conflict decisions get full-width space and large targets. |
 | P5 | **Touch first on mobile, keyboard first on web** | No hover-only information, no drag-only cart actions, no long-press-only commands. |
-| P6 | **One product, two shells** | Shared tokens and components; web uses persistent navigation, mobile uses four task tabs and a bottom action bar. |
+| P6 | **One product, two shells** | Shared tokens and components; web uses persistent navigation, mobile uses **five tabs with a center Jual action** and a bottom action bar. |
 | P7 | **Low glare, high contrast** | Off-white canvas instead of pure white; charcoal canvas instead of pure black; body text at 5.5:1 or better. |
 | P8 | **Nothing sensitive without a reason and a record** | Permission-denied copy names who can act. Destructive actions preview their financial and stock effect and require a reason where the domain requires one. |
 
@@ -654,17 +656,20 @@ At every width, the page must satisfy WCAG 2.2 Reflow: content is available in o
 
 ### 7.1 Navigation model
 
-Four root destinations, always visible on root screens, task-named:
+Five tabs, always visible on root screens, task-named:
 
 | Tab | Icon | Purpose |
 |---|---|---|
-| **Jual** | ShoppingCart | Start and complete a sale |
+| **Beranda** | Home | Today’s summary, actions, and the menus that do not fit in five tabs |
 | **Pesanan** | ClipboardList | Service orders, assigned jobs, queue status |
+| **Jual** | ShoppingCart | Center, raised action: start and complete a sale |
 | **Stok** | Boxes | Stock lookup, low stock, adjustments for permitted roles |
-| **Lainnya** | Menu | Vehicles, customers, reports, sync queue, settings, shift switch |
+| **Lainnya** | Menu | Account, outlet, sync queue, shift, printer, settings |
 
-- Bottom tab bar: 64 dp plus safe area, 4 equal items for Owner/Admin/Cashier, icon 24 + label 12, active state uses accent plus a 3 px top rail and a bold label. Labels are always visible; no icon-only tabs.
-- Tabs are role-aware. A Mechanic sees **Pesanan**, **Stok** (read-only lookup), and **Lainnya**; **Jual** is absent rather than a dead tab. A Cashier sees **Jual**, **Pesanan**, **Stok** (lookup, no adjustment), and **Lainnya**. Owner/Admin see all four with full stock actions. No role sees a tab it cannot use.
+- Bottom bar: 72 dp plus safe area, **five slots** (Beranda, Pesanan, Jual, Stok, Lainnya). Jual is a **56 dp raised center action**; the other four are tabs. Icon 24 + label 12; the active tab uses accent plus a 3 px top rail; the current center Jual uses a 2 px inset ring in `teal-soft` (matching the rail primary). Labels are always visible; no icon-only tabs.
+- **Beranda** is the dashboard: summary strip, action list, and a 2-column menu grid for Pelanggan, Kendaraan, Laporan, Log audit, Pengguna, Outlet, Pengaturan, Printer & sinkron. On phone this is how destinations beyond five tabs are reached.
+- The tablet rail carries **all menus** (Beranda, Pesanan, Jual, Stok, Pelanggan, Kendaraan, Laporan, Pengaturan, Log audit, Pengguna, Outlet, Lainnya); Beranda’s menu grid is hidden because the rail is the navigation.
+- Role-aware: a Mechanic sees Beranda, Pesanan, Stok (read-only), Lainnya and **no Jual**; a Cashier sees all five with Stok lookup-only; Owner/Admin see all five with full stock actions. Beranda menus are role-filtered; no role sees a destination it cannot use.
 - A pushed screen (cart, payment, vehicle detail, conflict sheet) hides the tab bar and uses a 64 dp bottom action bar or a sheet. Back is a labeled header button, not a gesture-only path.
 - Maximum browsing depth is two levels: tab → detail. A detail may open a sheet, not a third page chain. A sequential task flow (cart → payment → receipt) is not browsing depth; each step has one back action and one primary action.
 - The header is 56 dp: back or title, outlet name, sync chip, user avatar. Long outlet names truncate with the full value on the profile sheet; the sync chip collapses to icon plus count when space is tight and always keeps an accessible label.
@@ -683,7 +688,7 @@ Root screen                          Pushed screen
 ├──────────────────────────┤         ├──────────────────────────┤
 │ Total Rp 299.700 [Bayar] │ 64      │ [Batal]      [Bayar]     │ 64
 ├──────────────────────────┤         └──────────────────────────┘
-│ Jual Pesanan Stok Lain   │ 64+safe
+│ Beranda  Pesanan  Jual  Stok  Lainnya │ 72+safe
 └──────────────────────────┘
 ```
 
@@ -1027,7 +1032,7 @@ Screenshots and recordings are stored outside the repository per policy. Unverif
 |---|---|
 | Accent color | Petrol `#0E6E66` / `#66D6C4`, an original teal that is not template-derived. The entire palette is original and contrast-verified. |
 | Typography | Inter for UI plus IBM Plex Mono for the document layer; both OFL. Receipt preview is derived from the 32/48-column physical constraint, not from a template. |
-| Layout | Web shell dimensions and navigation structure are derived from the PRD task analysis: 264 px sidebar, 56 px top bar, 72 px page header, 44 px table rows. Mobile uses four task tabs and a bottom action bar, not a desktop admin shell or a drawer-based phone navigation. |
+| Layout | Web shell dimensions and navigation structure are derived from the PRD task analysis: 264 px sidebar, 56 px top bar, 72 px page header, 44 px table rows. Mobile uses **five tabs with a center Jual action** and a bottom action bar, not a desktop admin shell or a drawer-based phone navigation. |
 | Signature | The job-card status rail, canonical plate treatment, and paper receipt preview are original to this product. |
 | Icons | Lucide (ISC), an open set, with documented stroke and size rules. No template icon font or sprite. |
 | Imagery | None. No stock photography, no demo illustrations, no placeholder portraits. Empty and error states use a single Lucide glyph and text. |
@@ -1077,3 +1082,72 @@ These do not block the baseline, but they must be resolved before the affected s
 - A color or type change is not accepted without a contrast check for both themes and a visual check at 360 dp, 768 dp, and 1280 px.
 - The design system version increments on any breaking token rename. Consumers must not silently alias removed tokens.
 - No design change may introduce a second accent, a second icon family, a font family beyond Inter and IBM Plex Mono, or a private card style.
+
+
+---
+
+## Appendix A — Meja proposal (2026-11-30, direction and shell approved)
+
+This appendix is the approved delta list for implementation. The canonical sections above describe the current app until the implementation lands. Full rationale, flows, and screen specs are in `docs/ui/cross-platform-redesign.md`.
+
+### A.1 Direction
+
+The sale is a **product/service tile grid**, a **right cart panel on tablet**, a **cart bar + bottom sheet on phone**, and a **strong total** with one teal accent, framed by a **deep petrol header/rail/sidebar** and a **job strip with the plate**. The document/plate layer and paper receipt from Lembar are kept. Cards are limited to product tiles, the cart panel, and overlays.
+
+### A.2 Proposed changes to canonical rules
+
+| Section | Proposed change | Why |
+|---|---|---|
+| §1.5 Signature elements | Add the **product tile grid** and the **cart panel / cart sheet** as signature elements. The 3 px status rail becomes mandatory on queue/order rows. Cards are limited to product tiles, the cart panel, and overlays. | Product tiles are the primary tap target; the current every-row card stack flattens hierarchy. |
+| §4.4 Borders | Repeat: `border.strong` is for controls and the ticket outer edge; repeated rows use `border.subtle`; panels use `border.default`. The current mobile `Card` using `border.strong` is non-conforming. | The card stack reads as a form, not a counter. |
+| §4.4 / §4.5 Borders and elevation | Allow `elevation.1` on product/service tiles, `elevation.2` on the cart panel and dropdowns/toasts, `elevation.3` on the cart sheet/modal. Product tiles use a two-layer shadow; rows stay border-only. | The founder rejected the flat v1/v2; depth separates tiles/cart from the canvas without gradients. |
+| §5.3 / §5.4 / §5.10 Transaction identity (v6) | Payment gets a job strip and dark amount hero with received `clamp(28px, 8.5vw, 34px)` (30.6 px at 360, 33.15 px at 390, 34 px at ≥400); receipt gets a dark summary band above the paper; web list gets an operational strip (4-up ≥1200, 2×2 480–1199, 1-column <480) and a dark header only on the orders table. | The payment/receipt/web states were the remaining “default form/table” surfaces; the 12-digit state forced the summary breakpoints. |
+| §2.1 / §2.2 Color and type | **V5 proposal, pending founder approval:** add `bg.frame` (deep petrol `#0B3B37`) for header/rail/sidebar; canvas `#EDEFE9`; frame text/muted; product name 14/18, price 15/20, cart total 22/28, page title 28/36. The pre-v5 light frame stays available as the approved baseline (`?frame=light`). | The near-white canvas, 13 px type, and small teal made the UI read as a default app. |
+| §6.7 Data tables | Below 768 px, tables become **stacked label/value records**; the `<caption>` and `aria-sort` semantics remain. No page-level horizontal overflow. | Reading status/total should not require panning on a phone. |
+| §6.12 Web responsive | Add the **outlet chip** in the top bar below 1024. Propose a 248 px sidebar (from 264) at ≥1024. | Outlet scope must stay visible when the sidebar is off-canvas; tables gain 16 px. |
+| §7.1 Mobile navigation | Use **five tabs** (Beranda, Pesanan, **Jual center**, Stok, Lainnya); Beranda holds the overflow menus; tablet rail carries all menus. Mechanic sees four tabs, no Jual. Pushed screens keep one action bar. | Founder decision 2026-11-30 (5-tab revision); makes “start a sale” unmistakable and keeps overflow reachable. |
+| §7.2 Sale screen | Product/service **card grid**; phone **cart bar + bottom sheet**; tablet **right cart panel** at ≥768. The empty-cart buttons that only switch the add-filter are removed or relabelled. | The founder rejected the flat ruled shelf; the grid is the primary tap target and the cart stays one tap away. |
+| §7.4 Payment sheet | Replace three 56 dp method rows with a 3-up **method control** (56 dp) plus a hint; keep the cash panel, quick amounts, keypad, and all validation. | The keypad must fit at 360 dp without scrolling. |
+| §7.8 Tablet | 600–767 dp: 76 dp rail + product grid + cart bar/sheet. ≥768 dp: 84 dp rail + 2-column product grid + right cart panel (340). ≥1200 dp: 3-column product grid. | Tablet is currently a stretched phone; the founder requested left cards/right cart. |
+| §7.10 Web and mobile parity | Update the tablet rail cell from “72 dp rail on tablet” to “76/84 dp rail”; note the cart bar/cart panel in the parity row. | The canonical table still carries the pre-proposal 72 dp value. |
+| §8 Component inventory | Add `SummaryStrip`, `MenuGrid`, `MenuTile`, `ProductGrid`, `ProductCard`, `CartPanel`, `CartSheet`, `PhoneCartBar`, `SaleAction`, `CartLine`, `StatusRail`, `MethodSelect`, `AppSheet`, `OutletChip`, `StackedRecord`. | New composition needs named, shared primitives. |
+
+### A.3 Proposed token additions (not yet in `tokens.json`)
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `bg.frame` | `#0B3B37` | `#0B1213` | Header, tablet rail, web sidebar |
+| `bg.canvas` | `#EDEFE9` | `#0F1416` | Paper work surface |
+| `bg.ticket` | `#FAFBF9` | `#161E20` | Cart panel / expanded cart header |
+| `ticket.qty` | 12/16, mono | same | Ticket quantity |
+| `ticket.name` | 13/17 | same | Ticket line name |
+| `product.name` | 14/18 | same | Product/service tile name |
+| `product.price` | 15/20 | same | Product/service tile price |
+| `summary.value` | 20/26 | same | Beranda summary number |
+| `ticket.amount` | 13/18, 600 | same | Line amount |
+| `typography.scale.counter.total` | 20/26, 600 | same | Bottom-bar total |
+| `typography.scale.numeric.xxl` | 36/42, 600 | same | Tablet payment amount |
+| `size.counterBar` | 64 | same | Phone total/action bar |
+| `size.productTile` | 118 | same | Product/service card minimum |
+| `size.cartBar` | 68 | same | Phone cart bar |
+| `size.cartPane` | 340 | same | Tablet right cart panel |
+| `size.tabBarFive` | 72 | same | Five-tab bar height |
+| `size.saleAction` | 56 | same | Raised center Jual action |
+| `size.cartSheetMax` | 82% | same | Phone cart bottom sheet maximum height |
+| `size.rail` | 76 / 84 | same | Tablet rail at 600–767 / ≥768 |
+| `size.sidebar` | 248 | same | Proposed web sidebar (from 264) |
+
+No new font family, icon family, or palette. The six named colors remain ink, paper, sheet, steel, petrol, amber.
+
+### A.4 What does not change
+
+- Integer rupiah, tabular figures, right alignment, `—` for unknown, no abbreviation.
+- Offline-first local commit, idempotency, server-authoritative stock, explicit conflicts.
+- Outlet scoping and the blocked outlet switch with pending sales.
+- 58 mm/32-column paper receipt, paper-white preview, stamps, print-failure fallbacks.
+- RBAC, audit, PII masking, Bahasa Indonesia UI copy.
+- The receipt/font licenses and the single token source.
+
+### A.5 Approval gate
+
+The founder approved the direction, shell, phone cart bar/sheet, tablet cards/cart, tablet threshold, web sidebar width, and the ADR-0003 spike-first path on 2026-11-30. No application screen, theme, dependency, or API is changed in this design phase.

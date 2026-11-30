@@ -926,7 +926,7 @@ Device: same Infinix X6882 / Android 14 (`adb devices` state `device`, no emulat
 | H7 cash readout | The same paper printed `Tunai diterima Rp 100.000` and `Kembali Rp 16.750` against `TOTAL Rp 83.250`; stored `payments.amount` remains the applied 83.250 and `changeAmount` 16.750. Core and mobile tests assert the tendered figure is derived for display only |
 | Focused checks | Core `57/57` in 6 files; mobile `141/141` in 21 files; web unit `137/137` in 14 files; `orders.integration` `36/36` in 1 file; repo typecheck and lint green before the frozen gate |
 | Aggregate gate | **PASS** — `env -u NODE_ENV … E2E_BASE_URL=http://127.0.0.1:3101 fnm exec --using=26.13.1 -- bash scripts/check.sh`: exit 0, 278.35 s, final line `All gates passed.` License → typecheck → lint → unit (mobile 141, web 137, auth 208, contracts 79, core 57, db 11, design-tokens 4) → integration (web 207, auth 50, db 78) → Playwright Chromium **88 passed** → production build. Two prior attempts stopped before E2E assertions: port 3100 was held by an unrelated omp-supervised `c1-web-3100` service (not killed); after moving the gate to free port 3101 the build attempt still failed at `/_global-error` because this shell exported `NODE_ENV=development` (the documented §7.18 condition), so the final run unset that variable. No gate/config change; `scripts/ci-local.sh` not run (no CI-path change) |
-| Scope / untouched | No schema/migration/contract/auth/outlet-scoping/reports/transfers/CI/dependency/ADR/PRD/decision-policy/work-package or `.brief/` change. No push/deploy/production access. Synthetic data only; no credential, PIN, MAC, or local path recorded |
+| Scope / untouched | No schema/migration/contract/auth/outlet-scoping/reports/transfers/CI/dependency/ADR/PRD/decision-policy/work-package or brief/session scratch files. No push/deploy/production access. Synthetic data only; no credential, PIN, MAC, or local path recorded |
 | NOT VERIFIED | **TalkBack excluded by explicit founder decision** (no session run, no accessibility sign-off). **80 mm printing/preview excluded** (no hardware and no claim). Physical offline-stamp paper leg, physical wearable filtering (device no longer paired; unit-tested), iOS/tablet, and persisted print latency are not verified |
 
 
@@ -957,3 +957,73 @@ Recorded 2026-11-26 from the product owner. These close the corresponding open q
 4. WP1–WP9 are merged to `main` (WP9 PR #10, `98b17e0`); FR-071 branding wiring is merged as PR #11 (`a7dab6e`); no merge action remains.
 5. The buyer must run the hardware pilot on a real Android device and its 58/80 mm printers, repeat TalkBack/touch-target checks, re-measure production-sized RTO, exercise an off-host restore, and attach a monitoring/alert route. No emulator result is accepted.
 6. The buyer must repeat the checklist on a clean host and complete the account/domain/credential transfer, signed manifest, and tag. Those items are deliberately not marked complete here.
+
+---
+
+## 10. Design phase — cross-platform POS redesign (2026-11-30)
+
+**Phase status:** Design/prototype delivered; direction and shell approved by the founder on 2026-11-30, implementation pending. **No application code, theme code, dependency, schema, API, test, CI, or production change was made.** The current product remains exactly as merged; the proposal is documentation and a static prototype.
+
+### 10.1 Artifacts
+
+| Artifact | Purpose | Status |
+|---|---|---|
+| `docs/ui/research/cross-platform-pos-redesign-2026-11-30.md` | Current-state audit (mobile + web), heuristic findings, Square/Loyverse/Toast/Shopify teardown with public sources, observation/interpretation labels | Delivered; heuristic review only, no user sessions |
+| `docs/ui/cross-platform-redesign.md` | Meja direction, token proposal, flow maps, screen specs, parity matrix, responsive rules, handoff | Delivered; direction/shell approved 2026-11-30 |
+| `docs/adr/0003-mobile-component-framework.md` | React Native Reusables/NativeWind, gluestack-ui, Tamagui, owned primitives, Lucide vs native icons, `@expo/ui`; license/Expo 58/RN 0.88/accessibility/bundle tradeoffs | Proposed; no dependency installed |
+| `docs/ui/prototype/` | Static high-fidelity screens at phone/tablet/web widths, states, light/dark, verification script and captures | Delivered; static mock only |
+| `docs/ui/DESIGN.md` Appendix A | Approved delta to the canonical system for implementation | Delta note added |
+| `docs/ui/state-matrix.md` §7 | States/copy for the approved sale, cart, payment, receipt, orders/conflict, stock, and web records | Delta added; implementation pending |
+
+### 10.2 Evidence
+
+| Check | Result |
+|---|---|
+| Current-state audit | Source-verified against `apps/mobile`, `apps/web`, `DESIGN.md`, `state-matrix.md`, `tokens.json`; prior Infinix/Chromium evidence quoted from this page. No new device/current-product capture. |
+| Competitor teardown | Square, Loyverse, Toast, Shopify public help centers/docs, accessed 2026-11-30; two public screenshots viewed for density only. No asset, logo, screenshot, or copy copied. |
+| Prototype width coverage | 59 configurations: phone 360/390/412, tablet 600/768/1024 (portrait/landscape rules), web 320/390/768/1024/1440. |
+| Prototype overflow/targets/errors | `node docs/ui/prototype/verify.mjs`: **cases=59, flagged=0**; 0 console/page errors; `scrollWidth == innerWidth` on every case; 0 visible measured targets below 48×48 on phone/tablet and 44×44 on web. |
+| Prototype contrast | Light minimum 5.55:1; dark minimum 5.76:1; primary button 6.1:1 light / 10.79:1 dark. See `docs/ui/prototype/shots/contrast.json`. |
+| Dark mode | Jual phone, Pesanan phone, Transaksi web, and Struk phone captured; receipt paper stays white. |
+| Gates | **designer PASS** after fixing 7 defects (shelf clipping, chart encoding, 3:1 control boundaries, search focus/hit area, login-mark contrast, duplicate primary/void/nav drift, loading/error evidence); axe on the login screen reported 0 violations. **ux-researcher PASS** after 4 evidence corrections (48 dp floor, 56 dp product rows, 48 dp sync chip, STATUS §7.18/§7.19). **cto-architect PASS** for ADR-0003; supply-chain, Tamagui timeline, and `@expo/ui` platform notes addressed. **tech-writer PASS**; token-name, tablet-parity, width-evidence, README, and wording nits fixed. No code reviewer/security gate; no `scripts/check.sh` in this phase. |
+| Residual design notes | The 1024-portrait tablet cart layout has a large empty band (accepted; data is short). Tab/radio arrow-key behavior and focus trapping are production implementation, not emulated in the static mock. The 360×800 payment body scrolls 28 px but the last key row is 11 px above the action bar; no key is covered. |
+| Scope | Docs/prototype only. No `apps/**`, `packages/**`, dependency, schema, migration, API, test, CI, hook, Compose, PRD, decision-policy, work-package, or brief/session scratch files. No push/deploy/production access. No real PII or credentials. |
+
+### 10.3 NOT VERIFIED
+
+- **TalkBack / screen reader:** excluded by explicit founder decision; no session run, no accessibility sign-off.
+- **80 mm printing/preview:** excluded; no hardware and no claim. The prototype receipt is a 32-column static mock.
+- **Real-device render of the prototype:** no Android device connected in this session; prototype verification is Chromium only.
+- **Real usability testing:** no users; the research is a heuristic/design review with a stated sample limit.
+- **Implementation:** the Meja screens, tokens, component stack, and web responsive layout are **not implemented**. ADR-0003 records a proposed stack, not an installed dependency.
+
+### 10.4 Next gate
+
+1. **Answered 2026-11-30:** the founder approved Direction B (Meja), **five tabs with a center Jual action + Beranda**, phone cart bar/sheet, tablet cards/cart at ≥768, web sidebar 248, and the ADR-0003 **spike-first** path.
+2. The implementation brief starts with the ADR-0003 **one-day spike** (NativeWind + React Native Reusables + `@rn-primitives/dialog`/`tabs` on Expo 58/RN 0.88, token mapping, dark/font, bundle/typecheck, license-inventory update) before any screen migration. If the spike fails, fall back to Option B.
+3. Then implement in the phases in `docs/ui/cross-platform-redesign.md` §9.2, with real-device smoke and `scripts/check.sh` once on the frozen candidate.
+4. Do not implement production code from this design phase without a new implementation brief.
+
+### 10.5 Revision v2 — founder feedback (2026-11-30)
+
+**Founder feedback:** the first static prototype was **too flat**. The requested layout: on tablet, product/service cards on the left and the cart on the right; on phone, product/service cards first, then a button that opens the cart in a bottom sheet (or equivalent). The founder also asked whether the research covered current POS UI/UX.
+
+**Research answer:** yes. The teardown in `docs/ui/research/cross-platform-pos-redesign-2026-11-30.md` covers Square (item grid, category tiles, search, saved carts), Loyverse (photo tile sales screen, persistent ticket, offline “Unsynced”), Toast (two-pane check + menu, sticky Pay, offline banner), and Shopify POS (smart grid, product search, cart editing, offline checkout), with public sources and two public screenshots viewed for density only. The v1 prototype under-used that evidence by choosing a ruled shelf; v2 restores the product tile/two-pane pattern and keeps the anti-card-soup rule limited to product tiles + one cart panel.
+
+**v2 changes:** product/service **card grid** (2 columns on phone, 2 at tablet, 3 at ≥1200); **phone cart bar** (68 dp) opening a **bottom sheet** (max 82%) with editable lines, totals, “Lanjut bayar”, “Lihat rincian”; **tablet ≥768** left product cards / right **cart panel** (340 dp) with context, 48 dp steppers, totals, Pay; functional elevation (`elevation.1` product tiles, `elevation.2` cart panel, `elevation.3` sheet); removed the ruled shelf and ticket dock. At 600–767 the two panes would squeeze the cards, so that compact tablet keeps rail + product grid + cart bar/sheet.
+
+**v4 evidence:** 59 configurations, 0 console/page errors, 0 page-level horizontal overflow, 0 phone/tablet targets below 48×48 dp and 0 web targets below 44×44 px; 63 unique PNGs (11 contrast captures, 7 overlap); contrast minima 4.84:1 light (disabled cart-bar caption; other text ≥5.55:1) and 5.76:1 dark; primary 6.1/10.79. `jual-sheet` at 360/390 and tablet 600/768/1024 orientations are captured. See `docs/ui/prototype/VERIFICATION.md`.
+
+**v4 navigation decision (2026-11-30):** founder requested **five tabs with Jual in the center** and a **Beranda** page for the menus that do not fit, plus the tablet rail carrying all menus. The prototype now has Beranda, Pesanan, Jual (center, 56 dp), Stok, Lainnya; the 5-tab bar is 72 dp; the tablet rail lists all 12 destinations; Beranda shows summary + action list + 2-column menu grid (hidden at ≥600 because the rail carries the menus). Screenshots regenerated at 59 configurations/63 PNGs. The v3 3-tab shell is superseded by this 5-tab decision; the sale/cart layout from v2 is unchanged. **v4 gates:** design reviewer PASS (5-tab/Beranda, 600 summary, center-active ring); ux-researcher PASS (research addendum, 59/63 evidence); tech-writer final consistency check pending.
+
+**Founder approval (2026-11-30):** v6 dark structural frame, 1-column summary below 480, and the mobile + web implementation brief at `docs/ui/prototype/IMPLEMENTATION-BRIEF.md`. No production code, dependency install, schema, API, test, CI, or production change in this phase.
+
+**v6 long-content fix (2026-11-30):** the v6 gate initially failed the state-matrix 12-digit case; payment value is nowrap/clamped and all summary strips are 2×2 below 1200 and 1-column below 480. Measured 12-digit payment at 360/390 clears the action bar (17/70 px), web ops at 320/768/1024 and Beranda/report summaries do not clip. DesignV6Gate PASS after the 12-digit fix and normative doc alignment.
+
+**v6 transaction identity (2026-11-30):** payment now has the job strip (plate/customer/vehicle) and a dark amount hero (received clamp(28px, 8.5vw, 34px): 30.6 at 360, 33.15 at 390; 20 px change); receipt has a dark summary band (total, change, method, time, plate) above the paper; web Transaksi has an operational strip (today, unpaid, review, average) and a dark header only on the orders table. Evidence regenerated: 59 configurations, 63 PNGs, 11 contrast captures, 0 flagged; contrast min 4.84:1 light (disabled caption), 5.76:1 dark. **v6 visual review:** PASS after the 12-digit fix and doc alignment; the 1-column summary below 480 is the recorded 12-digit-safe density tradeoff.
+
+**v5 visual layer (2026-11-30, proposal pending founder approval):** the founder still saw the UI as flat/default. Root causes: near-white canvas and sheets, 1 px gray borders, ~6% shadows, 13–14 px type, and teal only on small buttons. v5 adds a deep petrol structural frame (`#0B3B37`) on the phone header, tablet rail, and web sidebar; a darker paper canvas (`#EDEFE9`); a job strip with a mono plate block; a dark phone cart bar and dark cart total; two-layer product-tile shadows; product name 14/18, price 15/20, cart total 22/28, page title 28/36; and a dark Beranda hero cell. Evidence regenerated: 59 configurations, 63 PNGs, 11 contrast captures, 0 flagged; contrast minima 4.84:1 light (disabled cart-bar caption; other text ≥5.55:1) / 5.76:1 dark. The shell and sale/cart layout are unchanged. The **light frame** remains available in the prototype toolbar (`Frame → Terang`, `?frame=light`) as the approved pre-v5 baseline; the dark frame needs founder approval. **v5 visual review:** focused designer PASS after fixing the disabled-cart caption (4.84:1), dark-frame focus ring (`#8FE3D6`, 8.33:1), dark tile highlight token, and 12 px job-strip labels.
+
+**v2 gates:** **designer PASS** after fixing 7 delivery defects (offline tile wrap, disabled cart bar/no crisp Rp 0 on error, dead 0-item Kosongkan, false web-form warning, real `elevation.3` sheet + Appendix A row, named type roles, 10/10 per-line cart ARIA). **ux-researcher PASS** after 6 evidence fixes (elevation token names, v2 falsifiers, two-pane source attribution, pinned-total/Pay wording, 59/63/8 counts, R9 wording). **tech-writer PASS** after the last stale `till` wording and the reachability-check rename were fixed. `cto-architect` ADR-0003 is unchanged by the layout, so its prior PASS stands.
+
+**v2 NOT VERIFIED:** unchanged — TalkBack, 80 mm, real-device prototype render, real usability, production. No app code/dependency/schema/API/test/CI change.

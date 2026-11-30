@@ -439,3 +439,134 @@ A surface with a Y must have a real rendered state, not a placeholder. Long-cont
 - For every state, QA records: viewport/device class, screenshot path outside the repository, whether keyboard/TalkBack reached every action, whether the live region announced the change, and whether `scrollWidth <= innerWidth`.
 - Device classes not captured are reported as `NOT VERIFIED`. A passing automated contrast check does not substitute for a keyboard or screen-reader pass.
 - State copy must be reviewed against the buyer's final vocabulary (nota/struk, jasa/servis) and legal receipt text before sign-off.
+
+---
+
+## 7. Meja proposal — new and changed states (direction/shell approved 2026-11-30)
+
+**Status:** Direction and shell approved by the founder on 2026-11-30; implementation pending. These rows extend §2–§3 for the redesigned sale, cart, payment, tablet, and web record layouts. Every row still requires a real rendered state in implementation, not a placeholder.
+
+### 7.0 Beranda — dashboard + overflow menus
+
+| State | Trigger | Required design | Copy |
+|---|---|---|---|
+| Loading | Summary/cache read in flight | Skeleton summary strip and action rows; no fake numbers | `Memuat ringkasan…` |
+| No sales today | Zero orders in the business day | Explicit `Rp 0` / `0` in the summary, not an error; menu and actions still available | `Belum ada penjualan hari ini.` |
+| Summary error | Data read fails | `—` for unknown figures and a retry; never zeros | `Ringkasan gagal dimuat.` / `Coba lagi` |
+| Actions | Conflict, pending sync, low stock | Action list with status rail + label; each row opens the relevant screen | `Tinjau` / `Sinkron` / `Stok` |
+| No actions | Nothing pending | Calm empty row, not a dead end | `Tidak ada tindakan.` |
+| Offline | Device offline | Summary labelled cached; sync/queue row still opens; no server claim | `Ringkasan tersimpan di perangkat.` |
+| Role-filtered menus | Mechanic/Cashier/Admin | Hide destinations the role cannot use; never a disabled placeholder | — |
+| Menu overflow | Phone | 2-column menu grid for Pelanggan, Kendaraan, Laporan, Log audit, Pengguna, Outlet, Pengaturan, Printer & sinkron | `Menu` |
+
+### 7.1 Jual — product grid + cart bar/sheet + tablet cart panel
+
+| State | Trigger | Required design | Copy |
+|---|---|---|---|
+| Loading | First catalog read or cache refresh in flight | Skeleton **product cards** (4), no layout jump; cart bar keeps its last value or shows `—` on pricing error | `Memuat katalog…` |
+| Empty catalog | Cache empty and no query | Empty state with a next action; no invented rows | `Katalog belum tersedia di perangkat.` / `Muat ulang` |
+| No results | Query or category filter returns zero | Keep the query visible; one reset action; distinguish from empty catalog | `Tidak ditemukan` / `Coba kata kunci lain atau hapus filter.` |
+| Error | SQLite read fails | Error state with retry; never `Rp 0` | `Katalog tidak dapat dibaca dari perangkat.` / `Coba lagi` |
+| Offline | `online=false` | Persistent banner under the header; cart bar/sheet and Pay stay usable; stock labelled provisional with cache time | `Anda offline. Penjualan tersimpan di perangkat.` |
+| Provisional stock | Cache not fresh | `Stok sementara` label on every tile and in the section head | `Stok sementara · 10.38` |
+| Low stock | Stock ≤ minimum | Tile top label `Menipis` plus number; amber is secondary | `Stok 3 · menipis` |
+| Disabled tile | Stock 0 or inactive | Tile disabled, add affordance muted, accessible reason | `Stok sementara 0` |
+| Long name | Name > 2 lines | 2-line clamp on the tile; price stays visible; full name in the cart/ticket | — |
+| Outlet unavailable | Active outlet missing/deactivated | Replace content with a notice and a path to Lainnya; queue preserved | `Outlet aktif tidak tersedia` |
+| Discount cap | Cashier types above cap | Warning notice, value cleared/blocked, approval path named | `Diskon di atas 10% memerlukan persetujuan Admin atau Pemilik.` |
+| Add announcement | Tile tapped | Polite live region: name + new total; tile press highlight | `Kampas rem depan ditambahkan. Total Rp 390.720.` |
+| Cart sheet open | Cart bar tapped on phone | Scrim + bottom sheet (max 82%) with lines, steppers, totals, Lanjut bayar, Lihat rincian; close returns to Jual | `Keranjang · 3 item` |
+| Cart bar empty | 0 item | Cart bar shows `Jual · Keranjang kosong` / `Rp 0` and is disabled with a reason; no dead button | `Jual · Keranjang kosong.` |
+| Tablet cart panel | ≥768 dp | Right panel always visible with context, editable lines, totals, Pay; no cart bar | `Keranjang` |
+
+### 7.2 Keranjang (cart panel / sheet / full ticket) and payment
+
+| State | Surface | Required design | Copy |
+|---|---|---|---|
+| Empty | Cart sheet / full ticket | No dead screen: return to Jual; cart bar remains 0 | `Keranjang masih kosong.` |
+| Pricing error | Keranjang / bayar | Total and line totals show `—`; Pay disabled with a reason | `Harga belum dapat dihitung.` |
+| Remove / undo | Cart panel / sheet / full ticket | Remove is immediate; 5 s undo row; no modal per line | `Dihapus.` / `Urungkan` |
+| Clear | Cart panel / full ticket | Confirm count; destructive | `Kosongkan keranjang?` |
+| No bill | Bayar | Empty state with “Kembali ke Jual” | `Tidak ada tagihan.` |
+| Exact cash | Bayar | Change `Rp 0`; Pay enabled | `Uang pas` |
+| Overpay | Bayar | Change in `numeric.xl`; Pay label includes total | `Kembalian Rp 9.280` |
+| Non-cash over balance | Bayar | Inline error; tender not added | `Pembayaran non-tunai tidak boleh melebihi sisa tagihan.` |
+| Split partial | Bayar | Remaining balance stays visible; method control stays open | `Sisa tagihan Rp 100.000` |
+| Jasa without vehicle | Bayar | Blocking notice + “Pilih kendaraan”; Pay disabled | `Baris jasa memerlukan kendaraan.` |
+| Saving | Bayar | Button `Menyimpan…`, preserved width, disabled; double-tap guarded | `Menyimpan…` |
+| Offline | Bayar | Banner; local commit note; receipt can print now | `Pembayaran disimpan di perangkat.` |
+| Failure before commit | Bayar | Inline error; nothing recorded | `Pembayaran gagal disimpan. Coba lagi.` |
+| Failure after commit | Bayar / struk | Do not ask to pay again; show saved/local state | `Tersimpan di perangkat. Menunggu sinkron.` |
+
+### 7.3 Struk
+
+| State | Required design | Copy |
+|---|---|---|
+| Loading | Skeleton paper frame; no fake amounts | `Memuat struk…` |
+| Not found | Error with path back to Jual | `Data struk tidak ditemukan di perangkat ini.` |
+| Print success | Confirmation, print count, paper preview | `Struk tercetak.` |
+| Print failure | Sheet with retry + PDF + share; fallbacks stay enabled offline | `Printer tidak terhubung.` |
+| Offline local copy | Paper stamp; local reference | `SALINAN LOKAL — BELUM TERSINKRON` |
+| Reprint | Stamp `SALINAN`; reprint count increments | `SALINAN` |
+| Voided | Stamp `DIBATALKAN`; original timestamp; no new number | `DIBATALKAN` |
+| Server status unverified | Refuse output with explicit reason; no paper | `Status transaksi belum dapat diverifikasi…` |
+
+### 7.4 Pesanan and konflik
+
+| State | Required design | Copy |
+|---|---|---|
+| Empty queue | Explain why; server list may still load | `Tidak ada transaksi lokal.` |
+| Syncing | Progress text, no looping animation | `Mengirim 2 dari 3…` |
+| Failed | Retry time and last error; retry action | `Gagal sinkron. Coba lagi 10.53.` |
+| Conflict | Red rail + `Perlu tinjauan`; opens decision | `Perlu tinjauan` |
+| Outlet unavailable | Preserve queue; path to outlet switch | `Pilih outlet aktif untuk melanjutkan.` |
+| Conflict resolved | Success/neutral notice; receipt path | `Transaksi tersinkron.` / `Transaksi dibatalkan.` |
+| Override denied | Cashier sees disabled override + visible reason | `Hanya Admin atau Pemilik yang dapat menyetujui override.` |
+| Reason too short | Inline error; decision blocked | `Alasan minimal 10 karakter.` |
+| Decision offline | Inline error; no queued decision | `Keputusan konflik memerlukan koneksi ke server.` |
+
+### 7.5 Stok and Lainnya
+
+| State | Required design | Copy |
+|---|---|---|
+| Loading | Skeleton rows; cache time placeholder | `Memuat stok…` |
+| Empty | Explain cache/refresh | `Belum ada spare part tersimpan.` |
+| Low filter empty | Distinguish from no stock at all | `Tidak ada item menipis.` |
+| Provisional | Amber notice; stock time | `Angka berasal dari cache perangkat.` |
+| Outlet unavailable | Do not show previous outlet numbers; path to switch | `Stok outlet sebelumnya tidak ditampilkan.` |
+| Adjustment denied | Control absent for Cashier; Owner/Admin get a web-only explanation | `Penyesuaian stok dilakukan di back-office web.` |
+| Outlet switch blocked | Explain pending queue/offline; keep current outlet | `Sinkronkan atau selesaikan antrean outlet ini sebelum berganti outlet.` |
+| Sign-out with queue | Destructive confirmation with sync-first path | `3 transaksi belum tersinkron. Keluar dan hapus data lokal?` |
+
+### 7.6 Web — shell, list, detail, form, report
+
+| State | Required design | Copy |
+|---|---|---|
+| Table at <768 | Stacked label/value records; first cell block; no page overflow | — |
+| Outlet chip | Visible in top bar <1024; opens switch; pending state named | `Ciputat` / `Mengganti outlet…` |
+| Loading | Skeleton table or panel; no layout jump | `Memuat transaksi…` |
+| Empty | Helpful empty state; create action if permitted | `Belum ada transaksi pada periode ini.` |
+| Error | Error block with retry; never zeros | `Transaksi gagal dimuat.` |
+| No results | Keep filters; reset action | `Tidak ada hasil untuk filter ini.` |
+| Permission denied | Action absent, not disabled; page explains who can act | `Hanya Pemilik yang dapat membuka log audit.` |
+| Form validation | Field errors + summary; vehicle required for labor; discount cap | `Kendaraan wajib untuk baris jasa.` |
+| Saving | Button pending; duplicate submit blocked | `Menyimpan…` |
+| Report empty | Explicit zeros, no invented rows; export still valid | `Tidak ada penjualan pada periode ini.` |
+| Report <768 | 1-column summary <480; 2×2 at 480–767; chart + daily table; export remains | — |
+
+### 7.7 Copy bank additions
+
+- `Stok sementara · {time}` / `Stok server · {time}`
+- `Keranjang · {n} item`
+- `Lihat rincian`
+- `Sisa tagihan`
+- `Uang diterima` / `Kembalian`
+- `Metode pembayaran` (Tunai / Transfer / QRIS)
+- `Perlu tinjauan` / `Menunggu sinkron` / `Gagal sinkron`
+- `Hanya Admin atau Pemilik yang dapat menyetujui override.`
+- `Penyesuaian stok dilakukan di back-office web agar masuk ledger append-only.`
+- `Outlet aktif tidak tersedia. Antrean tetap tersimpan.`
+
+### 7.8 Coverage additions
+
+The prototype covers the new states at phone/tablet/web widths in `docs/ui/prototype/`; see `docs/ui/prototype/VERIFICATION.md`. Production coverage still requires real rendered states, keyboard/TalkBack where in scope, and `scrollWidth <= innerWidth` on every route. TalkBack and 80 mm remain **NOT VERIFIED** by founder decision.

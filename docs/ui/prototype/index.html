@@ -1,0 +1,1131 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prototype — Meja POS (Workshop POS)</title>
+  <meta name="description" content="Static, non-production high-fidelity prototype for the Workshop POS cross-platform redesign." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.4 10.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L21 7H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+      <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+      <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+      <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+      <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+      <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4M8.6 13.4l6.8 4"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
+      <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M2 2l20 20M8.5 8.5a10 10 0 0 1 7 0M5 5.5a15 15 0 0 1 14 0M10.5 12.5a5 5 0 0 1 3 0M12 17h.01"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l9 17H3L12 3z"/><path d="M12 9v5M12 17h.01"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+      <symbol id="i-store" viewBox="0 0 24 24"><path d="M3 9l2-6h14l2 6M4 9v11h16V9M9 20v-6h6v6"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21h-4v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-2.8-2.8.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3v-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1 2.8-2.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6V3h4v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 2.8 2.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1H21v4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/></symbol>
+      <symbol id="i-qr" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM19 19h2v2h-2zM19 14h2M14 21v-2"/></symbol>
+      <symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></symbol>
+      <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9"/></symbol>
+      <symbol id="i-car" viewBox="0 0 24 24"><path d="M4 16l1.5-5.5A2 2 0 0 1 7.4 9h9.2a2 2 0 0 1 1.9 1.5L20 16M3 16h18v3H3z"/><circle cx="7" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></symbol>
+      <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 21a7 7 0 0 1 14 0M16 5.5a3.5 3.5 0 0 1 0 6.8M17 14.5a6 6 0 0 1 5 6.5"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+      <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18M6 12h12M10 19h4"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="toolbar" id="toolbar">
+    <div class="toolbar__brand">
+      <strong>Meja POS — prototype</strong>
+      <span>Workshop POS · 2026-11-30 · synthetic data</span>
+    </div>
+    <label>Layar
+      <select id="screen-select" aria-label="Pilih layar"></select>
+    </label>
+    <label>Lebar
+      <select id="width-select" aria-label="Pilih lebar"></select>
+    </label>
+    <label id="orientation-label">Orientasi
+      <select id="orientation-select" aria-label="Pilih orientasi">
+        <option value="portrait">Portrait</option>
+        <option value="landscape">Landscape</option>
+      </select>
+    </label>
+    <label>Frame
+      <select id="frame-select" aria-label="Pilih frame visual">
+        <option value="dark">Petrol</option>
+        <option value="light">Terang</option>
+      </select>
+    </label>
+    <button id="theme-toggle" type="button" aria-pressed="false">Mode gelap</button>
+    <button id="capture-link" type="button">Mode tangkap</button>
+  </header>
+
+  <main class="stage">
+    <aside class="stage__meta">
+      <h2 id="meta-title">Jual — katalog</h2>
+      <p id="meta-desc">Katalog + tiket bawah. Ketuk baris untuk menambah; tiket tetap terlihat.</p>
+      <p><strong>Ukuran:</strong> <span id="meta-size">390 × 844</span></p>
+      <p><strong>Uji:</strong></p>
+      <ul>
+        <li>360 / 390 / 412 dp</li>
+        <li>600 / 768 / 1024 tablet, P + L</li>
+        <li>320 / 390 / 768 / 1024 / 1440 web</li>
+      </ul>
+      <p>Prototype statis. Tidak ada kode produksi, dependensi, atau data nyata.</p>
+    </aside>
+
+    <div class="device" id="device" data-kind="mobile" data-width="390">
+      <!-- ============================================================ -->
+      <!-- BERANDA                                                      -->
+      <!-- ============================================================ -->
+      <section class="screen" data-screen="beranda" data-kind="phone" data-title="Beranda" data-desc="Ringkasan hari ini + tindakan yang perlu diambil; menu yang tidak muat di 5 tab ada di sini. Di tablet, menu pindah ke rail.">
+        <div class="app">
+          <div class="rail-nav" aria-label="Navigasi utama" data-nav="rail"></div>
+          <div class="app-main">
+            <header class="app-header">
+              <div class="app-header__title"><strong>Beranda</strong><span>30 Nov 2026 · Kasir: Rina</span></div>
+              <button class="sync" type="button"><svg><use href="#i-check"/></svg><span>Tersinkron</span></button>
+            </header>
+            <div class="app-body">
+              <div class="beranda-body">
+                <div class="section-head"><h2>Ringkasan hari ini</h2><span class="section-head__meta">30 Nov 2026</span></div>
+                <div class="summary-strip">
+                  <div class="summary-stat"><span>Penjualan</span><strong>Rp 4.180.000</strong></div>
+                  <div class="summary-stat"><span>Transaksi</span><strong>18</strong></div>
+                  <div class="summary-stat"><span>Rata-rata</span><strong>Rp 232.222</strong></div>
+                  <div class="summary-stat"><span>Perlu tindakan</span><strong>3</strong></div>
+                </div>
+
+                <div class="section-head"><h2>Perlu tindakan</h2><span class="section-head__meta">1 konflik · 2 menunggu</span></div>
+                <div class="list-sheet">
+                  <a class="list-row" href="#" data-go="konflik">
+                    <span class="rail rail--conflict"></span>
+                    <span class="list-row__icon" style="background:var(--red-bg);color:var(--red)"><svg class="icon-sm"><use href="#i-alert"/></svg></span>
+                    <span class="list-row__main"><strong>Konflik stok · LOKAL-0342</strong><span>Busi kurang 2 · Rp 390.720</span></span>
+                    <span class="badge badge--danger">Tinjau</span>
+                  </a>
+                  <a class="list-row" href="#" data-go="pesanan">
+                    <span class="rail rail--pending"></span>
+                    <span class="list-row__icon" style="background:var(--amber-bg);color:var(--amber)"><svg class="icon-sm"><use href="#i-refresh"/></svg></span>
+                    <span class="list-row__main"><strong>2 transaksi menunggu sinkron</strong><span>Terakhir dicoba 10.53 · online</span></span>
+                    <span class="badge badge--warning">Sinkron</span>
+                  </a>
+                  <a class="list-row" href="#" data-go="stok">
+                    <span class="rail rail--warning"></span>
+                    <span class="list-row__icon"><svg class="icon-sm"><use href="#i-box"/></svg></span>
+                    <span class="list-row__main"><strong>Busi NGK Iridium menipis</strong><span>Stok 3 · minimum 4</span></span>
+                    <span class="badge badge--warning">Stok</span>
+                  </a>
+                </div>
+
+                <div class="beranda-menus">
+                  <div class="section-head"><h2>Menu</h2><span class="section-head__meta">Semua fitur</span></div>
+                  <div class="menu-grid">
+                    <button class="menu-tile" type="button"><span class="menu-tile__icon"><svg class="icon-sm"><use href="#i-users"/></svg></span><strong>Pelanggan</strong><span>Data &amp; riwayat</span></button>
+                    <button class="menu-tile" type="button"><span class="menu-tile__icon"><svg class="icon-sm"><use href="#i-car"/></svg></span><strong>Kendaraan</strong><span>Plat &amp; servis</span></button>
+                    <button class="menu-tile" type="button"><span class="menu-tile__icon"><svg class="icon-sm"><use href="#i-chart"/></svg></span><strong>Laporan</strong><span>Penjualan &amp; stok</span></button>
+                    <button class="menu-tile" type="button"><span class="menu-tile__icon"><svg class="icon-sm"><use href="#i-shield"/></svg></span><strong>Log audit</strong><span>Aktivitas sensitif</span></button>
+                    <button class="menu-tile" type="button"><span class="menu-tile__icon"><svg class="icon-sm"><use href="#i-users"/></svg></span><strong>Pengguna</strong><span>Staf &amp; peran</span></button>
+                    <button class="menu-tile" type="button"><span class="menu-tile__icon"><svg class="icon-sm"><use href="#i-store"/></svg></span><strong>Outlet</strong><span>Cabang &amp; stok</span></button>
+                    <button class="menu-tile" type="button"><span class="menu-tile__icon"><svg class="icon-sm"><use href="#i-settings"/></svg></span><strong>Pengaturan</strong><span>Pajak &amp; struk</span></button>
+                    <button class="menu-tile" type="button"><span class="menu-tile__icon"><svg class="icon-sm"><use href="#i-printer"/></svg></span><strong>Printer &amp; sinkron</strong><span>Perangkat &amp; antrean</span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <nav class="tabbar" aria-label="Navigasi utama" data-nav="tabs"></nav>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- MOBILE / TABLET — JUAL                                       -->
+      <!-- ============================================================ -->
+      <section class="screen is-active" data-screen="jual" data-kind="phone" data-title="Jual — katalog" data-desc="Grid kartu produk/jasa di kiri; cart di kanan pada tablet ≥768. Di ponsel, grid kartu + tombol keranjang yang membuka bottom sheet.">
+        <div class="app">
+          <div class="rail-nav" aria-label="Navigasi utama" data-nav="rail"></div>
+          <div class="app-main">
+            <header class="app-header">
+              <div class="app-header__title"><strong>Bengkel Jaya Motor</strong><span>Jual · Ciputat · Kasir: Rina</span></div>
+              <button class="sync" type="button" aria-label="Status sinkronisasi: tersinkron. Buka antrean."><svg><use href="#i-check"/></svg><span>Tersinkron</span></button>
+            </header>
+
+            <div class="sale">
+              <div class="sale__browse">
+                <div class="sale__top">
+                  <div class="quick-context">
+                    <button class="context-chip" type="button"><svg class="icon-sm t-muted"><use href="#i-user"/></svg><span class="context-chip__text"><span>Pelanggan</span><strong>Budi Santoso</strong></span><svg class="icon-sm t-muted"><use href="#i-chev-r"/></svg></button>
+                    <button class="context-chip" type="button"><svg class="icon-sm t-muted"><use href="#i-car"/></svg><span class="context-chip__text"><span>Kendaraan</span><strong>B 1842 KRT</strong></span><svg class="icon-sm t-muted"><use href="#i-chev-r"/></svg></button>
+                  </div>
+                  <div class="search"><svg class="icon-sm"><use href="#i-search"/></svg><input aria-label="Cari spare part atau jasa" placeholder="Cari spare part atau jasa" /></div>
+                  <div class="category-tabs" role="tablist" aria-label="Jenis item">
+                    <button class="category-tab" role="tab" aria-selected="true">Spare part</button>
+                    <button class="category-tab" role="tab" aria-selected="false">Jasa</button>
+                    <button class="category-tab" role="tab" aria-selected="false">Paket servis</button>
+                  </div>
+                </div>
+
+                <div class="sale__scroll">
+                  <div class="section-head"><h2>Spare part</h2><span class="section-head__meta">Stok server · 10.42</span></div>
+                  <div class="product-grid">
+                    <button class="product-card" type="button">
+                      <span class="product-card__top"><span class="product-card__cat">Spare part</span><span class="product-card__stock">Stok 6</span></span>
+                      <span class="product-card__name">Kampas rem depan Aspira</span>
+                      <span class="product-card__meta">BRK-1042</span>
+                      <span class="product-card__bottom"><span class="product-card__price">Rp 185.000</span><span class="product-card__add" aria-hidden="true"><svg><use href="#i-plus"/></svg></span></span>
+                    </button>
+                    <button class="product-card" type="button">
+                      <span class="product-card__top"><span class="product-card__cat">Spare part</span><span class="product-card__stock">Stok 14</span></span>
+                      <span class="product-card__name">Oli mesin Shell Helix HX7 10W-40 1L</span>
+                      <span class="product-card__meta">OLI-0771</span>
+                      <span class="product-card__bottom"><span class="product-card__price">Rp 92.000</span><span class="product-card__add" aria-hidden="true"><svg><use href="#i-plus"/></svg></span></span>
+                    </button>
+                    <button class="product-card" type="button">
+                      <span class="product-card__top"><span class="product-card__cat">Spare part</span><span class="product-card__stock product-card__stock--low">3 · menipis</span></span>
+                      <span class="product-card__name">Busi NGK Iridium BKR6EIX</span>
+                      <span class="product-card__meta">BUS-2210</span>
+                      <span class="product-card__bottom"><span class="product-card__price">Rp 68.000</span><span class="product-card__add" aria-hidden="true"><svg><use href="#i-plus"/></svg></span></span>
+                    </button>
+                    <button class="product-card" type="button">
+                      <span class="product-card__top"><span class="product-card__cat">Spare part</span><span class="product-card__stock">Stok 9</span></span>
+                      <span class="product-card__name">Filter udara Sakura</span>
+                      <span class="product-card__meta">FLT-3302</span>
+                      <span class="product-card__bottom"><span class="product-card__price">Rp 55.000</span><span class="product-card__add" aria-hidden="true"><svg><use href="#i-plus"/></svg></span></span>
+                    </button>
+                  </div>
+
+                  <div class="section-head"><h2>Jasa</h2><span class="section-head__meta">Tarif outlet</span></div>
+                  <div class="product-grid">
+                    <button class="product-card product-card--service" type="button">
+                      <span class="product-card__top"><span class="product-card__cat">Jasa</span><span class="product-card__stock">45 menit</span></span>
+                      <span class="product-card__name">Jasa pasang kampas rem</span>
+                      <span class="product-card__meta">JSA-011</span>
+                      <span class="product-card__bottom"><span class="product-card__price">Rp 75.000</span><span class="product-card__add" aria-hidden="true"><svg><use href="#i-plus"/></svg></span></span>
+                    </button>
+                    <button class="product-card product-card--service" type="button">
+                      <span class="product-card__top"><span class="product-card__cat">Jasa</span><span class="product-card__stock">60 menit</span></span>
+                      <span class="product-card__name">Servis ringan 10.000 km</span>
+                      <span class="product-card__meta">JSA-004</span>
+                      <span class="product-card__bottom"><span class="product-card__price">Rp 150.000</span><span class="product-card__add" aria-hidden="true"><svg><use href="#i-plus"/></svg></span></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <aside class="sale__cart" aria-label="Keranjang">
+                <div class="cart-panel">
+                  <div class="cart-panel__head"><h2>Keranjang</h2><span>3 item</span><button class="btn--quiet" type="button">Kosongkan</button></div>
+                  <div class="cart-panel__context">
+                    <div><span>Pelanggan</span><strong>Budi Santoso</strong></div>
+                    <div><span>Kendaraan</span><strong class="t-mono">B 1842 KRT</strong></div>
+                    <div><span>Mekanik</span><strong>Joko</strong></div>
+                  </div>
+                  <div class="cart-panel__lines">
+                    <div class="cart-line">
+                      <div class="cart-line__top"><span class="cart-line__name">Kampas rem depan Aspira</span><span class="cart-line__amount">185.000</span></div>
+                      <div class="cart-line__bottom"><div class="stepper"><button type="button" disabled aria-label="Kurangi jumlah Kampas rem depan Aspira">−</button><span>1</span><button type="button" aria-label="Tambah jumlah Kampas rem depan Aspira">+</button></div><span class="cart-line__unit">1 × 185.000</span><button class="cart-line__remove" type="button" aria-label="Hapus Kampas rem depan Aspira">Hapus</button></div>
+                    </div>
+                    <div class="cart-line">
+                      <div class="cart-line__top"><span class="cart-line__name">Oli mesin Shell Helix HX7 1L</span><span class="cart-line__amount">92.000</span></div>
+                      <div class="cart-line__bottom"><div class="stepper"><button type="button" aria-label="Kurangi jumlah Oli mesin Shell Helix HX7 1L">−</button><span>1</span><button type="button" aria-label="Tambah jumlah Oli mesin Shell Helix HX7 1L">+</button></div><span class="cart-line__unit">1 × 92.000</span><button class="cart-line__remove" type="button" aria-label="Hapus Oli mesin Shell Helix HX7 1L">Hapus</button></div>
+                    </div>
+                    <div class="cart-line">
+                      <div class="cart-line__top"><span class="cart-line__name">Jasa pasang kampas rem</span><span class="cart-line__amount">75.000</span></div>
+                      <div class="cart-line__bottom"><div class="stepper"><button type="button" aria-label="Kurangi jumlah Jasa pasang kampas rem">−</button><span>1</span><button type="button" aria-label="Tambah jumlah Jasa pasang kampas rem">+</button></div><span class="cart-line__unit">1 × 75.000</span><button class="cart-line__remove" type="button" aria-label="Hapus Jasa pasang kampas rem">Hapus</button></div>
+                    </div>
+                  </div>
+                  <div class="cart-panel__totals">
+                    <div class="total-row"><span>Subtotal</span><span>Rp 352.000</span></div>
+                    <div class="total-row"><span>PPN 11%</span><span>Rp 38.720</span></div>
+                    <div class="total-row total-row--grand"><span>Total</span><span>Rp 390.720</span></div>
+                  </div>
+                  <div class="cart-panel__pay">
+                    <p class="cart-panel__note">Harga dan stok mengikuti outlet aktif.</p>
+                    <button class="btn btn--lg" type="button" data-go="bayar">Bayar Rp 390.720</button>
+                  </div>
+                </div>
+              </aside>
+
+              <button class="phone-cartbar" type="button" data-go="jual-sheet" aria-label="Buka keranjang, 3 item, total Rp 390.720">
+                <span class="phone-cartbar__icon"><svg class="icon"><use href="#i-cart"/></svg><span class="phone-cartbar__badge">3</span></span>
+                <span class="phone-cartbar__text"><span>Jual · Keranjang · 3 item</span><strong>Rp 390.720</strong></span>
+                <span class="phone-cartbar__cta">Lihat <svg class="icon-sm"><use href="#i-chev-r"/></svg></span>
+              </button>
+            </div>
+
+            <nav class="tabbar" aria-label="Navigasi utama" data-nav="tabs"></nav>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- JUAL — BOTTOM SHEET KERANJANG                                -->
+      <!-- ============================================================ -->
+      <section class="screen" data-screen="jual-sheet" data-kind="phone" data-title="Jual — keranjang (sheet)" data-desc="Tombol keranjang membuka bottom sheet: baris, jumlah, total, dan Lanjut bayar tanpa meninggalkan katalog.">
+        <div class="app">
+          <div class="rail-nav" aria-label="Navigasi utama" data-nav="rail"></div>
+          <div class="app-main">
+            <header class="app-header"><div class="app-header__title"><strong>Bengkel Jaya Motor</strong><span>Jual · Ciputat · Kasir: Rina</span></div><button class="sync" type="button"><svg><use href="#i-check"/></svg><span>Tersinkron</span></button></header>
+            <div class="sale">
+              <div class="sale__browse">
+                <div class="sale__top">
+                  <div class="quick-context"><button class="context-chip" type="button"><svg class="icon-sm t-muted"><use href="#i-user"/></svg><span class="context-chip__text"><span>Pelanggan</span><strong>Budi Santoso</strong></span><svg class="icon-sm t-muted"><use href="#i-chev-r"/></svg></button><button class="context-chip" type="button"><svg class="icon-sm t-muted"><use href="#i-car"/></svg><span class="context-chip__text"><span>Kendaraan</span><strong>B 1842 KRT</strong></span><svg class="icon-sm t-muted"><use href="#i-chev-r"/></svg></button></div>
+                  <div class="search"><svg class="icon-sm"><use href="#i-search"/></svg><input aria-label="Cari spare part atau jasa" placeholder="Cari spare part atau jasa" /></div>
+                  <div class="category-tabs" role="tablist"><button class="category-tab" role="tab" aria-selected="true">Spare part</button><button class="category-tab" role="tab" aria-selected="false">Jasa</button></div>
+                </div>
+                <div class="sale__scroll">
+                  <div class="section-head"><h2>Spare part</h2><span class="section-head__meta">Stok server · 10.42</span></div>
+                  <div class="product-grid">
+                    <button class="product-card" type="button"><span class="product-card__top"><span class="product-card__cat">Spare part</span><span class="product-card__stock">Stok 6</span></span><span class="product-card__name">Kampas rem depan Aspira</span><span class="product-card__meta">BRK-1042</span><span class="product-card__bottom"><span class="product-card__price">Rp 185.000</span><span class="product-card__add" aria-hidden="true"><svg><use href="#i-plus"/></svg></span></span></button>
+                    <button class="product-card" type="button"><span class="product-card__top"><span class="product-card__cat">Spare part</span><span class="product-card__stock">Stok 14</span></span><span class="product-card__name">Oli mesin Shell Helix HX7 10W-40 1L</span><span class="product-card__meta">OLI-0771</span><span class="product-card__bottom"><span class="product-card__price">Rp 92.000</span><span class="product-card__add" aria-hidden="true"><svg><use href="#i-plus"/></svg></span></span></button>
+                    <button class="product-card" type="button"><span class="product-card__top"><span class="product-card__cat">Spare part</span><span class="product-card__stock product-card__stock--low">3 · menipis</span></span><span class="product-card__name">Busi NGK Iridium BKR6EIX</span><span class="product-card__meta">BUS-2210</span><span class="product-card__bottom"><span class="product-card__price">Rp 68.000</span><span class="product-card__add" aria-hidden="true"><svg><use href="#i-plus"/></svg></span></span></button>
+                    <button class="product-card" type="button"><span class="product-card__top"><span class="product-card__cat">Spare part</span><span class="product-card__stock">Stok 9</span></span><span class="product-card__name">Filter udara Sakura</span><span class="product-card__meta">FLT-3302</span><span class="product-card__bottom"><span class="product-card__price">Rp 55.000</span><span class="product-card__add" aria-hidden="true"><svg><use href="#i-plus"/></svg></span></span></button>
+                  </div>
+                </div>
+              </div>
+              <button class="phone-cartbar" type="button" data-go="jual-sheet" aria-label="Buka keranjang, 3 item, total Rp 390.720"><span class="phone-cartbar__icon"><svg class="icon"><use href="#i-cart"/></svg><span class="phone-cartbar__badge">3</span></span><span class="phone-cartbar__text"><span>Jual · Keranjang · 3 item</span><strong>Rp 390.720</strong></span><span class="phone-cartbar__cta">Lihat <svg class="icon-sm"><use href="#i-chev-r"/></svg></span></button>
+            </div>
+            <nav class="tabbar" aria-label="Navigasi utama" data-nav="tabs"></nav>
+          </div>
+          <div class="sheet-scrim" data-go="jual"></div>
+          <div class="sheet cart-sheet" role="dialog" aria-modal="true" aria-labelledby="cart-sheet-title">
+            <div class="sheet__grip"></div>
+            <div class="cart-sheet__head"><h2 id="cart-sheet-title">Keranjang</h2><span>3 item</span><button class="icon-btn" type="button" aria-label="Tutup keranjang" data-go="jual"><svg class="icon"><use href="#i-x"/></svg></button></div>
+            <div class="cart-sheet__lines">
+              <div class="cart-line"><div class="cart-line__top"><span class="cart-line__name">Kampas rem depan Aspira</span><span class="cart-line__amount">185.000</span></div><div class="cart-line__bottom"><div class="stepper"><button type="button" disabled aria-label="Kurangi jumlah Kampas rem depan Aspira">−</button><span>1</span><button type="button" aria-label="Tambah jumlah Kampas rem depan Aspira">+</button></div><span class="cart-line__unit">1 × 185.000</span><button class="cart-line__remove" type="button" aria-label="Hapus Kampas rem depan Aspira">Hapus</button></div></div>
+              <div class="cart-line"><div class="cart-line__top"><span class="cart-line__name">Oli mesin Shell Helix HX7 1L</span><span class="cart-line__amount">92.000</span></div><div class="cart-line__bottom"><div class="stepper"><button type="button" aria-label="Kurangi jumlah Oli mesin Shell Helix HX7 1L">−</button><span>1</span><button type="button" aria-label="Tambah jumlah Oli mesin Shell Helix HX7 1L">+</button></div><span class="cart-line__unit">1 × 92.000</span><button class="cart-line__remove" type="button" aria-label="Hapus Oli mesin Shell Helix HX7 1L">Hapus</button></div></div>
+              <div class="cart-line"><div class="cart-line__top"><span class="cart-line__name">Jasa pasang kampas rem</span><span class="cart-line__amount">75.000</span></div><div class="cart-line__bottom"><div class="stepper"><button type="button" aria-label="Kurangi jumlah Jasa pasang kampas rem">−</button><span>1</span><button type="button" aria-label="Tambah jumlah Jasa pasang kampas rem">+</button></div><span class="cart-line__unit">1 × 75.000</span><button class="cart-line__remove" type="button" aria-label="Hapus Jasa pasang kampas rem">Hapus</button></div></div>
+            </div>
+            <div class="cart-sheet__totals"><div class="total-row"><span>Subtotal</span><span>Rp 352.000</span></div><div class="total-row"><span>PPN 11%</span><span>Rp 38.720</span></div><div class="total-row total-row--grand"><span>Total</span><span>Rp 390.720</span></div></div>
+            <div class="cart-sheet__actions"><button class="btn btn--lg btn--block" type="button" data-go="bayar">Lanjut bayar · Rp 390.720</button><button class="btn btn--ghost btn--block" type="button" data-go="keranjang">Lihat rincian</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- JUAL — OFFLINE -->
+      <!-- ============================================================ -->
+      <section class="screen" data-screen="jual-offline" data-kind="phone" data-title="Jual — offline" data-desc="Banner offline persisten, stok sementara, dan antrean 2 transaksi. Grid kartu produk + cart di kanan pada tablet.">
+        <div class="app">
+          <div class="rail-nav" aria-label="Navigasi utama" data-nav="rail"></div>
+          <div class="app-main">
+            <header class="app-header"><div class="app-header__title"><strong>Bengkel Jaya Motor</strong><span>Jual · Ciputat · Kasir: Rina</span></div><button class="sync sync--offline" type="button"><svg><use href="#i-wifi-off"/></svg><span>Offline · 2 menunggu</span></button></header>
+            <div class="offline-banner"><svg class="icon-sm"><use href="#i-wifi-off"/></svg><span>Anda offline. Penjualan tetap tersimpan di perangkat dan dikirim otomatis saat koneksi kembali.</span></div>
+            <div class="sale">
+              <div class="sale__browse">
+                <div class="sale__top">
+                  <div class="quick-context"><button class="context-chip" type="button"><svg class="icon-sm t-muted"><use href="#i-user"/></svg><span class="context-chip__text"><span>Pelanggan</span><strong>Umum</strong></span><svg class="icon-sm t-muted"><use href="#i-chev-r"/></svg></button><button class="context-chip context-chip--empty" type="button"><svg class="icon-sm t-muted"><use href="#i-car"/></svg><span class="context-chip__text"><span>Kendaraan</span><strong>Tanpa kendaraan</strong></span><svg class="icon-sm t-muted"><use href="#i-chev-r"/></svg></button></div>
+                  <div class="search"><svg class="icon-sm"><use href="#i-search"/></svg><input aria-label="Cari spare part atau jasa" placeholder="Cari spare part atau jasa" /></div>
+                  <div class="category-tabs" role="tablist"><button class="category-tab" role="tab" aria-selected="true">Spare part</button><button class="category-tab" role="tab" aria-selected="false">Jasa</button></div>
+                </div>
+                <div class="sale__scroll">
+                  <div class="section-head"><h2>Stok sementara di perangkat</h2><span class="section-head__meta">Cache 10.38</span></div>
+                  <div class="product-grid">
+<button class="product-card" type="button"><span class="product-card__top"><span class="product-card__cat">Spare part</span><span class="product-card__stock">Sementara 5</span></span><span class="product-card__name">Kampas rem depan Aspira</span><span class="product-card__meta">BRK-1042</span><span class="product-card__bottom"><span class="product-card__price">Rp 185.000</span><span class="product-card__add" aria-hidden="true"><svg><use href="#i-plus"/></svg></span></span></button>
+<button class="product-card" type="button"><span class="product-card__top"><span class="product-card__cat">Spare part</span><span class="product-card__stock">Sementara 9</span></span><span class="product-card__name">Filter udara Sakura</span><span class="product-card__meta">FLT-3302</span><span class="product-card__bottom"><span class="product-card__price">Rp 55.000</span><span class="product-card__add" aria-hidden="true"><svg><use href="#i-plus"/></svg></span></span></button>
+<button class="product-card" type="button" disabled><span class="product-card__top"><span class="product-card__cat">Spare part</span><span class="product-card__stock product-card__stock--low">Sementara 0</span></span><span class="product-card__name">Busi NGK Iridium BKR6EIX</span><span class="product-card__meta">BUS-2210</span><span class="product-card__bottom"><span class="product-card__price">Rp 68.000</span><span class="product-card__add" aria-hidden="true"><svg><use href="#i-plus"/></svg></span></span></button>
+                  </div>
+                  <div class="notice notice--warning"><svg class="icon-sm"><use href="#i-alert"/></svg><span><strong>Stok belum final.</strong> Server menentukan stok saat transaksi disinkronkan. Konflik muncul untuk keputusan Anda.</span></div>
+                </div>
+              </div>
+<aside class="sale__cart" aria-label="Keranjang"><div class="cart-panel"><div class="cart-panel__head"><h2>Keranjang</h2><span>1 item</span><button class="btn--quiet" type="button">Kosongkan</button></div><div class="cart-panel__context"><div><span>Pelanggan</span><strong>Umum</strong></div><div><span>Kendaraan</span><strong>Tanpa kendaraan</strong></div></div><div class="cart-panel__lines"><div class="cart-line"><div class="cart-line__top"><span class="cart-line__name">Kampas rem depan Aspira</span><span class="cart-line__amount">185.000</span></div><div class="cart-line__bottom"><div class="stepper"><button type="button" disabled aria-label="Kurangi jumlah Kampas rem depan Aspira">−</button><span>1</span><button type="button" aria-label="Tambah jumlah Kampas rem depan Aspira">+</button></div><span class="cart-line__unit">1 × 185.000</span><button class="cart-line__remove" type="button" aria-label="Hapus Kampas rem depan Aspira">Hapus</button></div></div></div><div class="cart-panel__totals"><div class="total-row"><span>Subtotal</span><span>Rp 185.000</span></div><div class="total-row"><span>PPN 11%</span><span>Rp 20.350</span></div><div class="total-row total-row--grand"><span>Total</span><span>Rp 205.350</span></div></div><div class="cart-panel__pay"><button class="btn btn--lg" type="button">Bayar Rp 205.350</button></div></div></aside>
+<button class="phone-cartbar" type="button"><span class="phone-cartbar__icon"><svg class="icon"><use href="#i-cart"/></svg><span class="phone-cartbar__badge">1</span></span><span class="phone-cartbar__text"><span>Jual · Keranjang · 1 item</span><strong>Rp 205.350</strong></span><span class="phone-cartbar__cta">Lihat <svg class="icon-sm"><use href="#i-chev-r"/></svg></span></button>
+            </div>
+            <nav class="tabbar" aria-label="Navigasi utama" data-nav="tabs"></nav>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- JUAL — KOSONG -->
+      <!-- ============================================================ -->
+      <section class="screen" data-screen="jual-kosong" data-kind="phone" data-title="Jual — kosong" data-desc="Hasil pencarian kosong dan keranjang kosong adalah dua keadaan berbeda, dengan aksi berikutnya.">
+        <div class="app">
+          <div class="rail-nav" aria-label="Navigasi utama" data-nav="rail"></div>
+          <div class="app-main">
+            <header class="app-header"><div class="app-header__title"><strong>Bengkel Jaya Motor</strong><span>Jual · Ciputat · Kasir: Rina</span></div><button class="sync" type="button"><svg><use href="#i-check"/></svg><span>Tersinkron</span></button></header>
+
+            <div class="sale">
+              <div class="sale__browse">
+                <div class="sale__top">
+                  <div class="quick-context"><button class="context-chip" type="button"><svg class="icon-sm t-muted"><use href="#i-user"/></svg><span class="context-chip__text"><span>Pelanggan</span><strong>Umum</strong></span><svg class="icon-sm t-muted"><use href="#i-chev-r"/></svg></button><button class="context-chip context-chip--empty" type="button"><svg class="icon-sm t-muted"><use href="#i-car"/></svg><span class="context-chip__text"><span>Kendaraan</span><strong>Tanpa kendaraan</strong></span><svg class="icon-sm t-muted"><use href="#i-chev-r"/></svg></button></div>
+                  <div class="search"><svg class="icon-sm"><use href="#i-search"/></svg><input aria-label="Cari spare part atau jasa" placeholder="Cari spare part atau jasa" /></div>
+                  <div class="category-tabs" role="tablist"><button class="category-tab" role="tab" aria-selected="true">Spare part</button><button class="category-tab" role="tab" aria-selected="false">Jasa</button></div>
+                </div>
+                <div class="sale__scroll">
+                  <div class="empty-state"><span class="empty-state__icon"><svg class="icon"><use href="#i-search"/></svg></span><strong>Tidak ditemukan</strong><p>Tidak ada spare part yang cocok dengan “knalpot racing”. Coba kata kunci lain atau periksa ejaan.</p><button class="btn btn--secondary" type="button" style="margin-top:6px">Hapus pencarian</button></div>
+                </div>
+              </div>
+<aside class="sale__cart" aria-label="Keranjang"><div class="cart-panel"><div class="cart-panel__head"><h2>Keranjang</h2><span>0 item</span></div><div class="cart-panel__context"><div><span>Pelanggan</span><strong>Umum</strong></div><div><span>Kendaraan</span><strong>Tanpa kendaraan</strong></div></div><div class="cart-panel__lines"><div class="ticket__empty" style="border:0">Belum ada item. Tambah spare part atau jasa untuk memulai.</div></div><div class="cart-panel__totals"><div class="total-row"><span>Subtotal</span><span>Rp 0</span></div><div class="total-row"><span>PPN 11%</span><span>Rp 0</span></div><div class="total-row total-row--grand"><span>Total</span><span>Rp 0</span></div></div><div class="cart-panel__pay"><button class="btn btn--lg" type="button" disabled>Bayar Rp 0</button></div></div></aside>
+<button class="phone-cartbar" type="button" disabled aria-label="Keranjang kosong"><span class="phone-cartbar__icon"><svg class="icon"><use href="#i-cart"/></svg><span class="phone-cartbar__badge">0</span></span><span class="phone-cartbar__text"><span>Jual · Keranjang kosong</span><strong>Rp 0</strong></span></button>
+            </div>
+            <nav class="tabbar" aria-label="Navigasi utama" data-nav="tabs"></nav>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- JUAL — MEMUAT -->
+      <!-- ============================================================ -->
+      <section class="screen" data-screen="jual-memuat" data-kind="phone" data-title="Jual — memuat" data-desc="Loading state: kartu skeleton, cart tetap terlihat, tidak ada angka palsu. Memuat katalog…">
+        <div class="app">
+          <div class="rail-nav" aria-label="Navigasi utama" data-nav="rail"></div>
+          <div class="app-main">
+            <header class="app-header"><div class="app-header__title"><strong>Bengkel Jaya Motor</strong><span>Jual · Ciputat · Kasir: Rina</span></div><button class="sync" type="button"><svg><use href="#i-check"/></svg><span>Tersinkron</span></button></header>
+
+            <div class="sale">
+              <div class="sale__browse">
+                <div class="sale__top">
+                  <div class="quick-context"><button class="context-chip" type="button"><svg class="icon-sm t-muted"><use href="#i-user"/></svg><span class="context-chip__text"><span>Pelanggan</span><strong>Umum</strong></span><svg class="icon-sm t-muted"><use href="#i-chev-r"/></svg></button><button class="context-chip context-chip--empty" type="button"><svg class="icon-sm t-muted"><use href="#i-car"/></svg><span class="context-chip__text"><span>Kendaraan</span><strong>Tanpa kendaraan</strong></span><svg class="icon-sm t-muted"><use href="#i-chev-r"/></svg></button></div>
+                  <div class="search"><svg class="icon-sm"><use href="#i-search"/></svg><input aria-label="Cari spare part atau jasa" placeholder="Cari spare part atau jasa" /></div>
+                  <div class="category-tabs" role="tablist"><button class="category-tab" role="tab" aria-selected="true">Spare part</button><button class="category-tab" role="tab" aria-selected="false">Jasa</button></div>
+                </div>
+                <div class="sale__scroll">
+                  <div class="section-head"><h2>Spare part</h2><span class="section-head__meta">Memuat…</span></div>
+                  <div class="product-grid">
+                    <div class="product-card" aria-hidden="true" style="box-shadow:none"><div class="skeleton" style="height:11px;width:44%"></div><div class="skeleton" style="height:14px;width:88%"></div><div class="skeleton" style="height:14px;width:64%"></div><div class="skeleton" style="height:10px;width:38%"></div><div class="skeleton" style="height:20px;width:52%;margin-top:auto"></div></div>
+                    <div class="product-card" aria-hidden="true" style="box-shadow:none"><div class="skeleton" style="height:11px;width:44%"></div><div class="skeleton" style="height:14px;width:88%"></div><div class="skeleton" style="height:14px;width:64%"></div><div class="skeleton" style="height:10px;width:38%"></div><div class="skeleton" style="height:20px;width:52%;margin-top:auto"></div></div>
+                    <div class="product-card" aria-hidden="true" style="box-shadow:none"><div class="skeleton" style="height:11px;width:44%"></div><div class="skeleton" style="height:14px;width:88%"></div><div class="skeleton" style="height:14px;width:64%"></div><div class="skeleton" style="height:10px;width:38%"></div><div class="skeleton" style="height:20px;width:52%;margin-top:auto"></div></div>
+                    <div class="product-card" aria-hidden="true" style="box-shadow:none"><div class="skeleton" style="height:11px;width:44%"></div><div class="skeleton" style="height:14px;width:88%"></div><div class="skeleton" style="height:14px;width:64%"></div><div class="skeleton" style="height:10px;width:38%"></div><div class="skeleton" style="height:20px;width:52%;margin-top:auto"></div></div>
+                  </div>
+                  <p class="t-caption t-muted" role="status">Memuat katalog…</p>
+                </div>
+              </div>
+<aside class="sale__cart" aria-label="Keranjang"><div class="cart-panel"><div class="cart-panel__head"><h2>Keranjang</h2><span>0 item</span></div><div class="cart-panel__context"><div><span>Pelanggan</span><strong>Umum</strong></div><div><span>Kendaraan</span><strong>Tanpa kendaraan</strong></div></div><div class="cart-panel__lines"><div class="ticket__empty" style="border:0">Belum ada item.</div></div><div class="cart-panel__totals"><div class="total-row"><span>Subtotal</span><span>Rp 0</span></div><div class="total-row"><span>PPN 11%</span><span>Rp 0</span></div><div class="total-row total-row--grand"><span>Total</span><span>Rp 0</span></div></div><div class="cart-panel__pay"><button class="btn btn--lg" type="button" disabled>Bayar Rp 0</button></div></div></aside>
+<button class="phone-cartbar" type="button" disabled aria-label="Keranjang belum siap"><span class="phone-cartbar__icon"><svg class="icon"><use href="#i-cart"/></svg><span class="phone-cartbar__badge">0</span></span><span class="phone-cartbar__text"><span>Jual · Keranjang belum siap</span><strong>—</strong></span></button>
+            </div>
+            <nav class="tabbar" aria-label="Navigasi utama" data-nav="tabs"></nav>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- JUAL — GALAT -->
+      <!-- ============================================================ -->
+      <section class="screen" data-screen="jual-galat" data-kind="phone" data-title="Jual — galat" data-desc="Error state: katalog tidak dapat dibaca, retry eksplisit, cart tetap terlihat, Bayar nonaktif.">
+        <div class="app">
+          <div class="rail-nav" aria-label="Navigasi utama" data-nav="rail"></div>
+          <div class="app-main">
+            <header class="app-header"><div class="app-header__title"><strong>Bengkel Jaya Motor</strong><span>Jual · Ciputat · Kasir: Rina</span></div><button class="sync sync--offline" type="button"><svg><use href="#i-wifi-off"/></svg><span>Offline</span></button></header>
+
+            <div class="sale">
+              <div class="sale__browse">
+                <div class="sale__top">
+                  <div class="quick-context"><button class="context-chip" type="button"><svg class="icon-sm t-muted"><use href="#i-user"/></svg><span class="context-chip__text"><span>Pelanggan</span><strong>Umum</strong></span><svg class="icon-sm t-muted"><use href="#i-chev-r"/></svg></button><button class="context-chip context-chip--empty" type="button"><svg class="icon-sm t-muted"><use href="#i-car"/></svg><span class="context-chip__text"><span>Kendaraan</span><strong>Tanpa kendaraan</strong></span><svg class="icon-sm t-muted"><use href="#i-chev-r"/></svg></button></div>
+                  <div class="search"><svg class="icon-sm"><use href="#i-search"/></svg><input aria-label="Cari spare part atau jasa" placeholder="Cari spare part atau jasa" /></div>
+                  <div class="category-tabs" role="tablist"><button class="category-tab" role="tab" aria-selected="true">Spare part</button><button class="category-tab" role="tab" aria-selected="false">Jasa</button></div>
+                </div>
+                <div class="sale__scroll">
+                  <div class="empty-state"><span class="empty-state__icon" style="background:var(--red-bg);color:var(--red)"><svg class="icon"><use href="#i-alert"/></svg></span><strong>Katalog tidak dapat dibaca</strong><p>Data katalog di perangkat tidak dapat dibuka. Periksa penyimpanan lalu coba lagi.</p><button class="btn btn--secondary" type="button" style="margin-top:6px"><svg class="icon-sm"><use href="#i-refresh"/></svg>Coba lagi</button></div>
+                </div>
+              </div>
+<aside class="sale__cart" aria-label="Keranjang"><div class="cart-panel"><div class="cart-panel__head"><h2>Keranjang</h2><span>0 item</span></div><div class="cart-panel__context"><div><span>Pelanggan</span><strong>Umum</strong></div><div><span>Kendaraan</span><strong>Tanpa kendaraan</strong></div></div><div class="cart-panel__lines"><div class="ticket__empty" style="border:0">Belum ada item.</div></div><div class="cart-panel__totals"><div class="total-row"><span>Subtotal</span><span>Rp 0</span></div><div class="total-row"><span>PPN 11%</span><span>Rp 0</span></div><div class="total-row total-row--grand"><span>Total</span><span>Rp 0</span></div></div><div class="cart-panel__pay"><button class="btn btn--lg" type="button" disabled>Bayar Rp 0</button></div></div></aside>
+<button class="phone-cartbar" type="button" disabled aria-label="Keranjang belum siap"><span class="phone-cartbar__icon"><svg class="icon"><use href="#i-cart"/></svg><span class="phone-cartbar__badge">0</span></span><span class="phone-cartbar__text"><span>Jual · Keranjang belum siap</span><strong>—</strong></span></button>
+            </div>
+            <nav class="tabbar" aria-label="Navigasi utama" data-nav="tabs"></nav>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- KERANJANG                                                    -->
+      <!-- ============================================================ -->
+      <section class="screen" data-screen="keranjang" data-kind="phone" data-title="Keranjang" data-desc="Tiket penuh: baris, jumlah, harga satuan, subtotal, PPN, dan total. Satu aksi utama di bawah.">
+        <div class="app app--focused">
+          <div class="app-main">
+            <header class="app-header app-header--plain">
+              <button class="back" type="button" data-go="jual"><svg class="icon-sm"><use href="#i-chev-l"/></svg>Jual</button>
+              <div class="app-header__title"><strong>Keranjang</strong><span>Budi Santoso · B 1842 KRT</span></div>
+              <button class="icon-btn" type="button" aria-label="Kosongkan keranjang"><svg class="icon"><use href="#i-x"/></svg></button>
+            </header>
+            <div class="app-body">
+              <div class="ticket-page">
+                <div class="ticket-sheet">
+                  <div class="ticket-sheet__head"><h2>Tiket penjualan</h2><span>3 baris · 3 item</span></div>
+                  <div class="ticket-item">
+                    <div class="ticket-item__top"><span class="ticket-item__name">Kampas rem depan Aspira</span><span class="ticket-item__amount">Rp 185.000</span></div>
+                    <div class="ticket-item__bottom"><div class="stepper"><button type="button" disabled aria-label="Kurangi jumlah Kampas rem depan Aspira">−</button><span>1</span><button type="button" aria-label="Tambah jumlah Kampas rem depan Aspira">+</button></div><span class="ticket-item__unit">1 × Rp 185.000</span><button class="ticket-item__remove" type="button" aria-label="Hapus Kampas rem depan Aspira">Hapus</button></div>
+                  </div>
+                  <div class="ticket-item">
+                    <div class="ticket-item__top"><span class="ticket-item__name">Oli mesin Shell Helix HX7 10W-40 1L</span><span class="ticket-item__amount">Rp 92.000</span></div>
+                    <div class="ticket-item__bottom"><div class="stepper"><button type="button" aria-label="Kurangi jumlah Oli mesin Shell Helix HX7 10W-40 1L">−</button><span>1</span><button type="button" aria-label="Tambah jumlah Oli mesin Shell Helix HX7 10W-40 1L">+</button></div><span class="ticket-item__unit">1 × Rp 92.000</span><button class="ticket-item__remove" type="button" aria-label="Hapus Oli mesin Shell Helix HX7 10W-40 1L">Hapus</button></div>
+                  </div>
+                  <div class="ticket-item">
+                    <div class="ticket-item__top"><span class="ticket-item__name">Jasa pasang kampas rem</span><span class="ticket-item__amount">Rp 75.000</span></div>
+                    <div class="ticket-item__bottom"><div class="stepper"><button type="button" aria-label="Kurangi jumlah Jasa pasang kampas rem">−</button><span>1</span><button type="button" aria-label="Tambah jumlah Jasa pasang kampas rem">+</button></div><span class="ticket-item__unit">1 × Rp 75.000</span><button class="ticket-item__remove" type="button" aria-label="Hapus Jasa pasang kampas rem">Hapus</button></div>
+                  </div>
+                  <div class="totals">
+                    <div class="total-row"><span>Subtotal spare part</span><span>Rp 277.000</span></div>
+                    <div class="total-row"><span>Subtotal jasa</span><span>Rp 75.000</span></div>
+                    <div class="total-row"><span>Diskon</span><span>Rp 0</span></div>
+                    <div class="total-row"><span>PPN 11%</span><span>Rp 38.720</span></div>
+                    <div class="total-row total-row--grand"><span>Total</span><span>Rp 390.720</span></div>
+                  </div>
+                </div>
+                <div class="notice"><svg class="icon-sm"><use href="#i-shield"/></svg><span>Harga dan stok mengikuti outlet aktif. Diskon di atas 10% memerlukan persetujuan Admin atau Pemilik.</span></div>
+                <div class="field"><label class="field__label" for="disc">Diskon pesanan (%)</label><div style="display:flex;gap:8px"><input class="input" id="disc" inputmode="numeric" value="0" style="max-width:96px" /><button class="btn btn--secondary" type="button">Terapkan</button></div></div>
+              </div>
+            </div>
+            <div class="counterbar"><div class="counterbar__sum"><span>Total termasuk PPN</span><strong class="t-num-lg">Rp 390.720</strong></div><button class="btn btn--lg" type="button" data-go="bayar">Lanjut bayar</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- PEMBAYARAN                                                   -->
+      <!-- ============================================================ -->
+      <section class="screen" data-screen="bayar" data-kind="phone" data-title="Pembayaran tunai" data-desc="Satu angka besar (uang diterima), kembalian terlihat, empat metode, keypad 56 dp. Sisa tagihan selalu terlihat.">
+        <div class="app app--focused">
+          <div class="app-main">
+            <header class="app-header app-header--plain">
+              <button class="back" type="button" data-go="keranjang"><svg class="icon-sm"><use href="#i-chev-l"/></svg>Keranjang</button>
+              <div class="app-header__title"><strong>Pembayaran</strong><span>3 item · Budi Santoso</span></div>
+            </header>
+            <div class="offline-banner"><svg class="icon-sm"><use href="#i-wifi-off"/></svg><span>Offline: pembayaran disimpan di perangkat. Struk lokal bisa dicetak.</span></div>
+            <div class="pay-job">
+              <span class="pay-job__plate">B 1842 KRT</span>
+              <div><strong>Budi Santoso</strong><span>Toyota Avanza 2017 · 3 item</span></div>
+              <span class="pay-job__meta">Rina</span>
+            </div>
+            <div class="pay-hero">
+              <div class="pay-hero__due"><span>Sisa tagihan</span><strong>Rp 390.720</strong></div>
+              <div class="pay-hero__label">Uang diterima</div>
+              <div class="pay-hero__value">Rp 400.000</div>
+              <div class="pay-hero__change"><span>Kembalian</span><strong>Rp 9.280</strong></div>
+            </div>
+            <div class="pay-body">
+              <div class="method-segment" role="radiogroup" aria-label="Metode pembayaran">
+                <button class="method-tab" role="radio" aria-checked="true" type="button"><svg><use href="#i-cash"/></svg><span>Tunai</span></button>
+                <button class="method-tab" role="radio" aria-checked="false" type="button"><svg><use href="#i-card"/></svg><span>Transfer</span></button>
+                <button class="method-tab" role="radio" aria-checked="false" type="button"><svg><use href="#i-qr"/></svg><span>QRIS</span></button>
+              </div>
+              <p class="method-hint">Tunai · uang diterima di konter. Transfer dan QRIS meminta referensi.</p>
+              <div class="quick-row"><button class="quick" type="button">Uang pas</button><button class="quick" type="button">Rp 400.000</button><button class="quick" type="button">Rp 500.000</button></div>
+              <div class="keypad" aria-label="Keypad angka">
+                <button class="key" type="button">1</button><button class="key" type="button">2</button><button class="key" type="button">3</button>
+                <button class="key" type="button">4</button><button class="key" type="button">5</button><button class="key" type="button">6</button>
+                <button class="key" type="button">7</button><button class="key" type="button">8</button><button class="key" type="button">9</button>
+                <button class="key key--action" type="button">000</button><button class="key" type="button">0</button><button class="key key--action" type="button">Hapus</button>
+              </div>
+            </div>
+            <div class="actionbar"><button class="btn btn--secondary" type="button" data-go="keranjang" style="flex:1">Batal</button><button class="btn btn--lg actionbar__main" type="button" data-go="struk">Bayar Rp 390.720</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- STRUK                                                        -->
+      <!-- ============================================================ -->
+      <section class="screen" data-screen="struk" data-kind="phone" data-title="Struk berhasil" data-desc="Kertas putih 32 kolom, cap SALINAN LOKAL saat offline, aksi cetak/bagikan/PDF di bawah.">
+        <div class="app app--focused">
+          <div class="app-main">
+            <header class="app-header app-header--plain">
+              <button class="back" type="button" data-go="jual"><svg class="icon-sm"><use href="#i-chev-l"/></svg>Jual</button>
+              <div class="app-header__title"><strong>Struk</strong><span>INV-2026-11-0342</span></div>
+              <button class="icon-btn" type="button" aria-label="Bagikan struk"><svg class="icon"><use href="#i-share"/></svg></button>
+            </header>
+            <div class="app-body">
+              <div class="receipt-page">
+                <div class="receipt-hero">
+                  <div class="receipt-hero__top"><span class="receipt-hero__icon"><svg class="icon-sm"><use href="#i-check"/></svg></span><strong>Pembayaran tersimpan</strong><span class="receipt-hero__plate">B 1842 KRT</span></div>
+                  <div class="receipt-hero__total">Rp 390.720</div>
+                  <div class="receipt-hero__meta"><span>Kembalian Rp 9.280</span><span>Tunai</span><span>30 Nov 2026, 10.47 WIB</span></div>
+                </div>
+                <div class="paper-wrap">
+                  <div class="paper" aria-label="Pratinjau struk 32 kolom">
+                    <div class="paper__center paper__brand">BENGKEL JAYA MOTOR</div>
+                    <div class="paper__center">Jl. Melati No. 12, Ciputat</div>
+                    <div class="paper__center">Telp 021-0000-0000</div>
+                    <hr class="paper__rule" />
+                    <div class="paper__row"><span>No.</span><span>INV-2026-11-0342</span></div>
+                    <div class="paper__row"><span>Waktu</span><span>30/11/26 10:47</span></div>
+                    <div class="paper__row"><span>Kasir</span><span>Rina</span></div>
+                    <div class="paper__row"><span>Pelanggan</span><span>Budi</span></div>
+                    <div class="paper__row"><span>Kendaraan</span><span>B 1842 KRT</span></div>
+                    <hr class="paper__rule" />
+                    <div class="paper__item">Kampas rem depan Aspira<div class="paper__row"><span>1 x 185.000</span><span>185.000</span></div></div>
+                    <div class="paper__item">Oli Shell Helix HX7 1L<div class="paper__row"><span>1 x 92.000</span><span>92.000</span></div></div>
+                    <div class="paper__item">Jasa pasang kampas rem<div class="paper__row"><span>1 x 75.000</span><span>75.000</span></div></div>
+                    <hr class="paper__rule" />
+                    <div class="paper__row"><span>Subtotal</span><span>352.000</span></div>
+                    <div class="paper__row"><span>PPN 11%</span><span>38.720</span></div>
+                    <div class="paper__row"><strong>Total</strong><strong>390.720</strong></div>
+                    <div class="paper__row"><span>Tunai</span><span>400.000</span></div>
+                    <div class="paper__row"><span>Kembalian</span><span>9.280</span></div>
+                    <hr class="paper__rule" />
+                    <div class="paper__center">Terima kasih. Servis berikutnya 10.000 km.</div>
+                    <div class="paper__stamp">SALINAN LOKAL — BELUM TERSINKRON</div>
+                  </div>
+                </div>
+                <div class="receipt-actions">
+                  <button class="btn btn--lg btn--block" type="button"><svg class="icon"><use href="#i-printer"/></svg>Cetak struk</button>
+                  <div class="receipt-actions__row">
+                    <button class="btn btn--secondary" type="button"><svg class="icon-sm"><use href="#i-share"/></svg>Bagikan</button>
+                    <button class="btn btn--secondary" type="button"><svg class="icon-sm"><use href="#i-download"/></svg>Simpan PDF</button>
+                  </div>
+                </div>
+                <p class="t-caption t-muted">Struk ini tersimpan di perangkat. Nomor invoice final dan status server muncul setelah sinkronisasi.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- STRUK — CETAK GAGAL                                          -->
+      <!-- ============================================================ -->
+      <section class="screen" data-screen="struk-gagal" data-kind="phone" data-title="Struk — printer gagal" data-desc="Kegagalan printer adalah state, bukan toast: alasan, coba lagi, dan fallback yang tetap bisa dipakai offline.">
+        <div class="app app--focused">
+          <div class="app-main">
+            <header class="app-header app-header--plain">
+              <button class="back" type="button" data-go="jual"><svg class="icon-sm"><use href="#i-chev-l"/></svg>Jual</button>
+              <div class="app-header__title"><strong>Struk</strong><span>INV-2026-11-0342</span></div>
+            </header>
+            <div class="app-body">
+              <div class="receipt-page">
+                <div class="receipt-success"><span class="receipt-success__icon" style="background:var(--amber-bg);color:var(--amber)"><svg class="icon"><use href="#i-printer"/></svg></span><div><h1>Struk siap, printer belum terhubung</h1><p>Pembayaran sudah tersimpan. Anda tetap bisa membagikan atau menyimpan PDF.</p></div></div>
+                <div class="paper-wrap" style="max-height:300px;overflow-y:auto"><div class="paper" aria-hidden="true"><div class="paper__center paper__brand">BENGKEL JAYA MOTOR</div><hr class="paper__rule" /><div class="paper__row"><span>No.</span><span>INV-2026-11-0342</span></div><div class="paper__row"><span>Total</span><span>390.720</span></div><div class="paper__row"><span>Tunai</span><span>400.000</span></div><div class="paper__row"><span>Kembalian</span><span>9.280</span></div><hr class="paper__rule" /><div class="paper__stamp">SALINAN LOKAL — BELUM TERSINKRON</div></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="sheet-scrim"></div>
+          <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="printer-title">
+            <div class="sheet__grip"></div>
+            <h2 id="printer-title">Printer tidak terhubung</h2>
+            <p>Perangkat Bluetooth “RPP02N” tidak merespons dalam 10 detik. Pastikan printer menyala dan sudah dipasangkan di Pengaturan Android.</p>
+            <div class="sheet__actions">
+              <button class="btn btn--lg btn--block" type="button">Coba lagi</button>
+              <button class="btn btn--secondary btn--block" type="button">Simpan PDF</button>
+              <button class="btn btn--secondary btn--block" type="button">Bagikan struk</button>
+              <button class="btn btn--ghost btn--block" type="button" data-go="struk">Tutup</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- PESANAN                                                      -->
+      <!-- ============================================================ -->
+      <section class="screen" data-screen="pesanan" data-kind="phone" data-title="Pesanan" data-desc="Antrean perangkat lebih dulu, lalu pesanan server. Rail status 3 px + label; konflik tidak pernah hilang karena retry.">
+        <div class="app">
+          <div class="rail-nav" aria-label="Navigasi utama" data-nav="rail"></div>
+          <div class="app-main">
+            <header class="app-header"><div class="app-header__title"><strong>Pesanan</strong><span>Kasir: Rina · 30 Nov 2026</span></div><button class="sync sync--conflict" type="button"><svg><use href="#i-alert"/></svg><span>1 perlu tinjauan</span></button></header>
+            <div class="app-body app-body--pad">
+              <div class="segmented" role="tablist" aria-label="Sumber pesanan"><button role="tab" aria-selected="true">Antrean (2)</button><button role="tab" aria-selected="false">Server (28)</button></div>
+              <div class="section-head"><h2>Antrean perangkat</h2><span class="section-head__meta">2 menunggu · 1 konflik</span></div>
+              <div class="order-list">
+                <a class="order-row" href="#konflik">
+                  <span class="rail rail--conflict"></span>
+                  <span class="order-row__main">
+                    <span class="order-row__top"><span class="order-row__no">LOKAL-0342</span><span class="order-row__amount">Rp 390.720</span></span>
+                    <span class="order-row__meta"><span>Budi Santoso</span><span class="plate">B 1842 KRT</span><span>10.47</span></span>
+                    <span class="order-row__status"><span class="badge badge--danger">Perlu tinjauan</span><span class="t-caption t-muted">Stok busi kurang 2</span></span>
+                  </span>
+                  <svg class="icon-sm t-muted"><use href="#i-chev-r"/></svg>
+                </a>
+                <a class="order-row" href="#">
+                  <span class="rail rail--pending"></span>
+                  <span class="order-row__main">
+                    <span class="order-row__top"><span class="order-row__no">LOKAL-0343</span><span class="order-row__amount">Rp 205.350</span></span>
+                    <span class="order-row__meta"><span>Umum</span><span>Tanpa kendaraan</span><span>10.51</span></span>
+                    <span class="order-row__status"><span class="badge badge--warning">Menunggu sinkron</span><span class="t-caption t-muted">Coba lagi 10.53</span></span>
+                  </span>
+                  <svg class="icon-sm t-muted"><use href="#i-chev-r"/></svg>
+                </a>
+              </div>
+
+              <div class="section-head"><h2>Pesanan server</h2><span class="section-head__meta">30 Nov 2026</span></div>
+              <div class="order-list">
+                <a class="order-row" href="#">
+                  <span class="rail rail--paid"></span>
+                  <span class="order-row__main">
+                    <span class="order-row__top"><span class="order-row__no">INV-2026-11-0341</span><span class="order-row__amount">Rp 1.245.000</span></span>
+                    <span class="order-row__meta"><span>Siti Rahma</span><span class="plate">B 9021 TQ</span><span>09.18</span></span>
+                    <span class="order-row__status"><span class="badge badge--success">Lunas</span><span class="t-caption t-muted">Tunai + QRIS</span></span>
+                  </span>
+                  <svg class="icon-sm t-muted"><use href="#i-chev-r"/></svg>
+                </a>
+                <a class="order-row" href="#">
+                  <span class="rail rail--paid"></span>
+                  <span class="order-row__main">
+                    <span class="order-row__top"><span class="order-row__no">INV-2026-11-0340</span><span class="order-row__amount">Rp 640.000</span></span>
+                    <span class="order-row__meta"><span>Agus Salim</span><span class="plate">B 1122 XYZ</span><span>08.44</span></span>
+                    <span class="order-row__status"><span class="badge badge--success">Lunas</span><span class="t-caption t-muted">Transfer bank</span></span>
+                  </span>
+                  <svg class="icon-sm t-muted"><use href="#i-chev-r"/></svg>
+                </a>
+                <a class="order-row" href="#">
+                  <span class="rail rail--pending"></span>
+                  <span class="order-row__main">
+                    <span class="order-row__top"><span class="order-row__no">INV-2026-11-0339</span><span class="order-row__amount">Rp 2.870.000</span></span>
+                    <span class="order-row__meta"><span>Dewi Lestari</span><span class="plate">B 7788 KRT</span><span>08.02</span></span>
+                    <span class="order-row__status"><span class="badge badge--warning">Belum lunas</span><span class="t-caption t-muted">Sisa Rp 1.870.000</span></span>
+                  </span>
+                  <svg class="icon-sm t-muted"><use href="#i-chev-r"/></svg>
+                </a>
+              </div>
+            </div>
+            <nav class="tabbar" aria-label="Navigasi utama" data-nav="tabs"></nav>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- KONFLIK                                                      -->
+      <!-- ============================================================ -->
+      <section class="screen" data-screen="konflik" data-kind="phone" data-title="Keputusan konflik" data-desc="Konflik adalah keputusan eksplisit: stok lokal vs server, uang sudah diterima, alasan wajib, override hanya Admin/Pemilik.">
+        <div class="app app--focused">
+          <div class="app-main">
+            <header class="app-header app-header--plain">
+              <button class="back" type="button" data-go="pesanan"><svg class="icon-sm"><use href="#i-chev-l"/></svg>Pesanan</button>
+              <div class="app-header__title"><strong>Keputusan konflik</strong><span>Stok tidak cukup · LOKAL-0342</span></div>
+            </header>
+            <div class="app-body">
+              <div class="ticket-page">
+                <div class="conflict-head"><strong>Stok busi tidak mencukupi</strong><span>Transaksi sudah dibayar Rp 390.720 di perangkat. Stok server hanya menyisakan 1 unit, sedangkan tiket meminta 3.</span></div>
+                <div class="compare">
+                  <div class="compare__row"><span>Item</span><span>Lokal</span><span>Server</span></div>
+                  <div class="compare__row"><span>Busi NGK Iridium BKR6EIX</span><strong>3</strong><strong>1</strong></div>
+                  <div class="compare__row"><span>Selisih</span><span class="compare__delta">Kurang 2</span><span></span></div>
+                  <div class="compare__row"><span>Uang sudah diterima</span><strong>Rp 390.720</strong><span></span></div>
+                  <div class="compare__row"><span>Refund bila dibatalkan</span><strong>Rp 390.720</strong><span></span></div>
+                </div>
+                <div class="notice notice--warning"><svg class="icon-sm"><use href="#i-alert"/></svg><span><strong>Uang sudah di tangan kasir.</strong> Membatalkan transaksi mencatat refund tunai. Override mengurangi stok server melewati batas dan ditandai OVERRIDE di ledger.</span></div>
+                <div class="reason-box">
+                  <label class="field__label" for="reason">Alasan keputusan (wajib, minimal 10 karakter)</label>
+                  <textarea id="reason" placeholder="Contoh: pelanggan setuju menunggu busi datang, sisa 2 unit dipesan."></textarea>
+                  <span class="field__hint">Alasan tercatat di audit dan terlihat oleh Pemilik.</span>
+                </div>
+                <div class="conflict-actions">
+                  <button class="btn btn--lg btn--block" type="button" disabled aria-describedby="override-note">Setujui dengan override</button>
+                  <p id="override-note" class="t-caption t-muted">Hanya Admin atau Pemilik yang dapat menyetujui override. Minta persetujuan untuk melanjutkan.</p>
+                  <button class="btn btn--danger btn--block" type="button">Batalkan transaksi &amp; refund</button>
+                  <button class="btn btn--ghost btn--block" type="button" data-go="pesanan">Tinjau nanti</button>
+                </div>
+                <p class="t-caption t-muted">Keputusan dan alasan tercatat di audit. Meninjau nanti tidak menghilangkan konflik dari antrean.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- STOK                                                         -->
+      <!-- ============================================================ -->
+      <section class="screen" data-screen="stok" data-kind="phone" data-title="Stok" data-desc="Stok sementara diberi label dan waktu cache. Angka stok rata kanan, tabular; menipis memakai label, bukan warna saja.">
+        <div class="app">
+          <div class="rail-nav" aria-label="Navigasi utama" data-nav="rail"></div>
+          <div class="app-main">
+            <header class="app-header"><div class="app-header__title"><strong>Stok</strong><span>Stok sementara · cache 10.38</span></div><button class="sync" type="button"><svg><use href="#i-refresh"/></svg><span>Muat ulang</span></button></header>
+            <div class="app-body app-body--pad">
+              <div class="notice notice--warning"><svg class="icon-sm"><use href="#i-alert"/></svg><span>Angka berasal dari cache perangkat. Stok final ditentukan server saat transaksi disinkronkan.</span></div>
+              <div class="search"><svg class="icon-sm"><use href="#i-search"/></svg><input aria-label="Cari spare part" placeholder="Cari nama atau kode spare part" /></div>
+              <div class="segmented" role="tablist" aria-label="Filter stok"><button role="tab" aria-selected="true">Semua (24)</button><button role="tab" aria-selected="false">Menipis (3)</button></div>
+              <div class="list-section-title">Spare part</div>
+              <div class="list-sheet">
+                <button class="list-row" type="button"><span class="list-row__main"><strong>Kampas rem depan Aspira</strong><span>BRK-1042 · min. 2</span></span><span class="list-row__value">6</span><svg class="icon-sm list-row__chev"><use href="#i-chev-r"/></svg></button>
+                <button class="list-row" type="button"><span class="list-row__main"><strong>Oli mesin Shell Helix HX7 10W-40 1L</strong><span>OLI-0771 · min. 4</span></span><span class="list-row__value">14</span><svg class="icon-sm list-row__chev"><use href="#i-chev-r"/></svg></button>
+                <button class="list-row" type="button"><span class="list-row__main"><strong>Busi NGK Iridium BKR6EIX</strong><span>BUS-2210 · min. 4</span></span><span class="list-row__value list-row__value--low">3</span><svg class="icon-sm list-row__chev"><use href="#i-chev-r"/></svg></button>
+                <button class="list-row" type="button"><span class="list-row__main"><strong>Filter udara Sakura</strong><span>FLT-3302 · min. 3</span></span><span class="list-row__value">9</span><svg class="icon-sm list-row__chev"><use href="#i-chev-r"/></svg></button>
+              </div>
+              <p class="t-caption t-muted">Penyesuaian stok dilakukan di back-office web agar masuk ledger append-only. Aplikasi mobile hanya membaca.</p>
+            </div>
+            <nav class="tabbar" aria-label="Navigasi utama" data-nav="tabs"></nav>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- LAINNYA                                                      -->
+      <!-- ============================================================ -->
+      <section class="screen" data-screen="lainnya" data-kind="phone" data-title="Lainnya" data-desc="Outlet, sinkronisasi, shift, dan pengaturan dalam satu daftar. Status outlet dan antrean terlihat sebelum aksi.">
+        <div class="app">
+          <div class="rail-nav" aria-label="Navigasi utama" data-nav="rail"></div>
+          <div class="app-main">
+            <header class="app-header"><div class="app-header__title"><strong>Lainnya</strong><span>Rina Kartika · Kasir</span></div><button class="sync" type="button"><svg><use href="#i-check"/></svg><span>Tersinkron</span></button></header>
+            <div class="app-body">
+              <div class="settings-head"><span class="avatar">RK</span><div class="settings-head__text"><strong>Rina Kartika</strong><span>Kasir · Bengkel Jaya Motor</span></div></div>
+              <div class="app-body--pad" style="padding-top:14px">
+                <div class="list-section-title">Outlet aktif</div>
+                <div class="list-sheet">
+                  <button class="list-row" type="button"><span class="list-row__icon"><svg class="icon-sm"><use href="#i-store"/></svg></span><span class="list-row__main"><strong>Bengkel Jaya Motor — Ciputat</strong><span>Outlet aktif · 1 dari 2 outlet</span></span><span class="list-row__value">Ganti</span><svg class="icon-sm list-row__chev"><use href="#i-chev-r"/></svg></button>
+                </div>
+                <div class="list-section-title">Sinkronisasi</div>
+                <div class="list-sheet">
+                  <button class="list-row" type="button"><span class="list-row__icon"><svg class="icon-sm"><use href="#i-refresh"/></svg></span><span class="list-row__main"><strong>Tersinkron</strong><span>Terakhir 10.45 · 0 menunggu</span></span><svg class="icon-sm list-row__chev"><use href="#i-chev-r"/></svg></button>
+                  <button class="list-row" type="button"><span class="list-row__icon"><svg class="icon-sm"><use href="#i-alert"/></svg></span><span class="list-row__main"><strong>Konflik &amp; antrean</strong><span>1 perlu tinjauan · 0 gagal</span></span><span class="badge badge--danger">Tinjau</span><svg class="icon-sm list-row__chev"><use href="#i-chev-r"/></svg></button>
+                </div>
+                <div class="list-section-title">Perangkat &amp; shift</div>
+                <div class="list-sheet">
+                  <button class="list-row" type="button"><span class="list-row__icon"><svg class="icon-sm"><use href="#i-users"/></svg></span><span class="list-row__main"><strong>Ganti pengguna</strong><span>PIN 6 digit · perangkat bersama</span></span><svg class="icon-sm list-row__chev"><use href="#i-chev-r"/></svg></button>
+                  <button class="list-row" type="button"><span class="list-row__icon"><svg class="icon-sm"><use href="#i-lock"/></svg></span><span class="list-row__main"><strong>Kunci perangkat</strong><span>Kunci otomatis setelah 5 menit</span></span><svg class="icon-sm list-row__chev"><use href="#i-chev-r"/></svg></button>
+                  <button class="list-row" type="button"><span class="list-row__icon"><svg class="icon-sm"><use href="#i-printer"/></svg></span><span class="list-row__main"><strong>Printer</strong><span>RPP02N · 58 mm · terhubung</span></span><span class="badge badge--success">Siap</span><svg class="icon-sm list-row__chev"><use href="#i-chev-r"/></svg></button>
+                </div>
+                <div class="list-section-title">Aplikasi</div>
+                <div class="list-sheet">
+                  <button class="list-row" type="button"><span class="list-row__icon"><svg class="icon-sm"><use href="#i-settings"/></svg></span><span class="list-row__main"><strong>Pengaturan perangkat</strong><span>Tema, ukuran teks, bahasa</span></span><svg class="icon-sm list-row__chev"><use href="#i-chev-r"/></svg></button>
+                  <button class="list-row" type="button"><span class="list-row__icon"><svg class="icon-sm"><use href="#i-shield"/></svg></span><span class="list-row__main"><strong>Kebijakan privasi</strong><span>Data pelanggan dan kendaraan</span></span><svg class="icon-sm list-row__chev"><use href="#i-chev-r"/></svg></button>
+                  <button class="list-row" type="button"><span class="list-row__icon" style="background:var(--red-bg);color:var(--red)"><svg class="icon-sm"><use href="#i-logout"/></svg></span><span class="list-row__main"><strong style="color:var(--red)">Keluar</strong><span>Menghapus sesi dan data lokal</span></span><svg class="icon-sm list-row__chev"><use href="#i-chev-r"/></svg></button>
+                </div>
+                <p class="t-caption t-muted">Keluar saat ada transaksi belum tersinkron akan meminta sinkronisasi lebih dulu. Aplikasi versi 1.4.2 (prototype).</p>
+              </div>
+            </div>
+            <nav class="tabbar" aria-label="Navigasi utama" data-nav="tabs"></nav>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- MASUK                                                        -->
+      <!-- ============================================================ -->
+      <section class="screen" data-screen="masuk" data-kind="phone" data-title="Masuk" data-desc="Login online pertama. Tidak ada hero marketing; hanya identitas produk, tujuan, dan form.">
+        <div class="app app--focused">
+          <div class="auth">
+            <div class="auth__mark"><span class="auth__mark-mark">MJ</span><div><strong>Bengkel Jaya Motor</strong><span>Workshop POS</span></div></div>
+            <h1>Masuk ke konter</h1>
+            <p>Gunakan akun staf untuk memulai shift. Setelah masuk, penjualan tetap bisa dilakukan saat offline.</p>
+            <div class="auth__form">
+              <div class="field"><label class="field__label" for="id">Email, nama pengguna, atau nomor HP</label><input class="input" id="id" value="rina@example.com" /></div>
+              <div class="field"><label class="field__label" for="pw">Kata sandi</label><input class="input" id="pw" type="password" value="········" /><span class="field__hint">Lupa kata sandi? Hubungi Pemilik outlet.</span></div>
+              <button class="btn btn--lg btn--block" type="button" data-go="jual">Masuk</button>
+            </div>
+            <p class="auth__foot">Aplikasi memerlukan koneksi untuk masuk pertama kali. Perangkat bersama memakai PIN 6 digit setelah login.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- KUNCI                                                        -->
+      <!-- ============================================================ -->
+      <section class="screen" data-screen="kunci" data-kind="phone" data-title="Kunci perangkat" data-desc="Layar kunci shift: pengguna saat ini, PIN 6 digit, antrean yang belum tersinkron, dan jalan ganti pengguna.">
+        <div class="app app--focused">
+          <div class="lock">
+            <div class="lock__avatar">RK</div>
+            <h1>Rina Kartika</h1>
+            <p>Kasir · Bengkel Jaya Motor</p>
+            <div class="pin-dots" role="img" aria-label="4 dari 6 digit terisi"><span class="pin-dot pin-dot--on"></span><span class="pin-dot pin-dot--on"></span><span class="pin-dot pin-dot--on"></span><span class="pin-dot pin-dot--on"></span><span class="pin-dot"></span><span class="pin-dot"></span></div>
+            <span class="t-caption t-muted">Masukkan PIN 6 digit</span>
+            <div class="keypad" aria-label="Keypad PIN">
+              <button class="key" type="button">1</button><button class="key" type="button">2</button><button class="key" type="button">3</button>
+              <button class="key" type="button">4</button><button class="key" type="button">5</button><button class="key" type="button">6</button>
+              <button class="key" type="button">7</button><button class="key" type="button">8</button><button class="key" type="button">9</button>
+              <button class="key key--action" type="button">Ganti</button><button class="key" type="button">0</button><button class="key key--action" type="button">Hapus</button>
+            </div>
+            <button class="btn btn--ghost lock__switch" type="button">Ganti pengguna</button>
+            <div class="lock__queue">2 transaksi belum tersinkron · tetap tersimpan saat terkunci</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- WEB — LOGIN                                                  -->
+      <!-- ============================================================ -->
+      <section class="screen" data-screen="web-login" data-kind="web" data-title="Web — masuk" data-desc="Login back-office pada lebar 320–1440. Satu kartu 380 px; tidak ada ilustrasi atau gradient hero.">
+        <div class="webapp">
+          <div class="web-login">
+            <div class="web-login__card">
+              <div class="web-login__mark"><span class="webbar__mark">MJ</span><div class="webbar__name">Bengkel Jaya Motor<span>Workshop POS · back-office</span></div></div>
+              <h1>Masuk ke back-office</h1>
+              <p>Kelola transaksi, stok, pelanggan, dan laporan outlet dari satu tempat.</p>
+              <div class="web-login__form">
+                <div class="field"><label class="field__label" for="wid">Email atau nama pengguna</label><input class="input" id="wid" value="rina@example.com" /></div>
+                <div class="field"><label class="field__label" for="wpw">Kata sandi</label><input class="input" id="wpw" type="password" value="········" /></div>
+                <button class="btn btn--lg btn--block" type="button" data-go="web-pesanan">Masuk</button>
+              </div>
+              <p class="web-login__foot">Sesi web memakai cookie httpOnly. Perangkat bersama tetap memakai kunci otomatis dan keluar manual.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- WEB — PESANAN (LIST)                                         -->
+      <!-- ============================================================ -->
+      <section class="screen" data-screen="web-pesanan" data-kind="web" data-title="Web — transaksi" data-desc="Sidebar 248 px ≥1024, off-canvas di bawahnya; tabel 44 px dengan rail status. Di bawah 768 px baris menjadi pasangan label/nilai, bukan tabel terpotong.">
+        <div class="webapp">
+          <aside class="webbar" aria-label="Navigasi utama">
+            <div class="webbar__brand"><span class="webbar__mark">MJ</span><div class="webbar__name">Bengkel Jaya Motor<span>Ciputat · Owner</span></div></div>
+            <nav class="webbar__nav">
+              <a href="#" ><svg><use href="#i-chart"/></svg>Beranda</a>
+              <a href="#" aria-current="page"><svg><use href="#i-list"/></svg>Transaksi</a>
+              <a href="#"><svg><use href="#i-box"/></svg>Produk &amp; Jasa</a>
+              <a href="#"><svg><use href="#i-users"/></svg>Pelanggan</a>
+              <a href="#"><svg><use href="#i-car"/></svg>Kendaraan</a>
+              <a href="#"><svg><use href="#i-box"/></svg>Stok</a>
+              <a href="#"><svg><use href="#i-chart"/></svg>Laporan</a>
+              <a href="#"><svg><use href="#i-shield"/></svg>Log audit</a>
+              <a href="#"><svg><use href="#i-settings"/></svg>Pengaturan</a>
+            </nav>
+            <div class="webbar__foot"><div class="outlet-box"><span>Outlet aktif</span><strong>Bengkel Jaya Motor — Ciputat</strong></div></div>
+          </aside>
+          <div class="webmain">
+            <div class="webtop">
+              <button class="icon-btn webtop__menu" type="button" aria-label="Buka navigasi"><svg class="icon"><use href="#i-menu"/></svg></button>
+              <div class="webtop__title">Transaksi <span>/ 30 Nov 2026</span></div>
+              <button class="webtop__outlet" type="button" aria-label="Ganti outlet: Ciputat"><svg class="icon-sm"><use href="#i-store"/></svg>Ciputat</button><div class="webtop__user"><span class="webtop__avatar">RK</span><span>Rina Kartika</span></div>
+            </div>
+            <div class="webcontent">
+              <div class="webcontent--narrow">
+                <div class="web-page-head">
+                  <div><h1>Transaksi</h1><p>Penjualan dan nota servis di outlet yang dapat Anda akses.</p></div>
+                  <div class="web-actions"><button class="btn btn--secondary" type="button"><svg class="icon-sm"><use href="#i-download"/></svg>Ekspor CSV</button><button class="btn" type="button" data-go="web-form">Transaksi baru</button></div>
+                </div>
+                <div class="ops-strip">
+                  <div class="ops-stat"><span>Penjualan hari ini</span><strong>Rp 12.480.000</strong></div>
+                  <div class="ops-stat"><span>Belum lunas</span><strong>2</strong></div>
+                  <div class="ops-stat"><span>Perlu tinjauan</span><strong>1</strong></div>
+                  <div class="ops-stat"><span>Rata-rata</span><strong>Rp 445.714</strong></div>
+                </div>
+                <div class="web-filters">
+                  <div class="search"><svg class="icon-sm"><use href="#i-search"/></svg><input aria-label="Cari transaksi" placeholder="Cari nomor, pelanggan, atau plat" /></div>
+                  <select class="input" aria-label="Status"><option>Semua status</option><option>Lunas</option><option>Belum lunas</option><option>Dibatalkan</option></select>
+                  <input class="input" type="date" value="2026-11-30" aria-label="Tanggal" />
+                  <button class="btn btn--secondary" type="button"><svg class="icon-sm"><use href="#i-filter"/></svg>Filter</button>
+                </div>
+                <div class="panel">
+                  <div class="panel__head"><h2>30 November 2026</h2><span>28 transaksi</span></div>
+                  <table class="web-table web-table--orders">
+                    <caption>Daftar transaksi outlet</caption>
+                    <thead><tr><th>Nomor</th><th>Waktu</th><th>Pelanggan</th><th>Kendaraan</th><th>Status</th><th class="num">Total</th></tr></thead>
+                    <tbody>
+                      <tr><td data-label="Nomor"><a class="row-link cell-main" href="#" data-go="web-detail">INV-2026-11-0342</a></td><td data-label="Waktu">10.47</td><td data-label="Pelanggan">Budi Santoso</td><td data-label="Kendaraan"><span class="plate">B 1842 KRT</span></td><td data-label="Status"><span class="status-cell"><span class="rail rail--paid"></span>Lunas</span></td><td data-label="Total" class="num">Rp 390.720</td></tr>
+                      <tr><td data-label="Nomor"><a class="row-link cell-main" href="#">INV-2026-11-0341</a></td><td data-label="Waktu">09.18</td><td data-label="Pelanggan">Siti Rahma</td><td data-label="Kendaraan"><span class="plate">B 9021 TQ</span></td><td data-label="Status"><span class="status-cell"><span class="rail rail--paid"></span>Lunas</span></td><td data-label="Total" class="num">Rp 1.245.000</td></tr>
+                      <tr><td data-label="Nomor"><a class="row-link cell-main" href="#">INV-2026-11-0340</a></td><td data-label="Waktu">08.44</td><td data-label="Pelanggan">Agus Salim</td><td data-label="Kendaraan"><span class="plate">B 1122 XYZ</span></td><td data-label="Status"><span class="status-cell"><span class="rail rail--paid"></span>Lunas</span></td><td data-label="Total" class="num">Rp 640.000</td></tr>
+                      <tr><td data-label="Nomor"><a class="row-link cell-main" href="#">INV-2026-11-0339</a></td><td data-label="Waktu">08.02</td><td data-label="Pelanggan">Dewi Lestari</td><td data-label="Kendaraan"><span class="plate">B 7788 KRT</span></td><td data-label="Status"><span class="status-cell"><span class="rail rail--pending"></span>Belum lunas</span></td><td data-label="Total" class="num">Rp 2.870.000</td></tr>
+                      <tr><td data-label="Nomor"><a class="row-link cell-main" href="#">INV-2026-11-0338</a></td><td data-label="Waktu">07.55</td><td data-label="Pelanggan">Umum</td><td data-label="Kendaraan"><span class="plate">B 3344 AB</span></td><td data-label="Status"><span class="status-cell"><span class="rail rail--paid"></span>Lunas</span></td><td data-label="Total" class="num">Rp 185.000</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="t-caption t-muted" style="margin-top:10px">Menampilkan 5 dari 28 transaksi. Angka mengikuti Asia/Jakarta.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- WEB — DETAIL                                                 -->
+      <!-- ============================================================ -->
+      <section class="screen" data-screen="web-detail" data-kind="web" data-title="Web — detail transaksi" data-desc="Dua kolom ≥1024 (nota + ringkasan), satu kolom di bawahnya. Aksi void dan cetak tetap terlihat; angka rata kanan.">
+        <div class="webapp">
+          <aside class="webbar" aria-label="Navigasi utama">
+            <div class="webbar__brand"><span class="webbar__mark">MJ</span><div class="webbar__name">Bengkel Jaya Motor<span>Ciputat · Owner</span></div></div>
+            <nav class="webbar__nav"><a href="#"><svg><use href="#i-chart"/></svg>Beranda</a><a href="#" aria-current="page"><svg><use href="#i-list"/></svg>Transaksi</a><a href="#"><svg><use href="#i-box"/></svg>Produk &amp; Jasa</a><a href="#"><svg><use href="#i-users"/></svg>Pelanggan</a><a href="#"><svg><use href="#i-car"/></svg>Kendaraan</a><a href="#"><svg><use href="#i-box"/></svg>Stok</a><a href="#"><svg><use href="#i-chart"/></svg>Laporan</a><a href="#"><svg><use href="#i-shield"/></svg>Log audit</a><a href="#"><svg><use href="#i-settings"/></svg>Pengaturan</a></nav>
+            <div class="webbar__foot"><div class="outlet-box"><span>Outlet aktif</span><strong>Bengkel Jaya Motor — Ciputat</strong></div></div>
+          </aside>
+          <div class="webmain">
+            <div class="webtop"><button class="icon-btn webtop__menu" type="button" aria-label="Buka navigasi"><svg class="icon"><use href="#i-menu"/></svg></button><div class="webtop__title">Transaksi <span>/ INV-2026-11-0342</span></div><button class="webtop__outlet" type="button" aria-label="Ganti outlet: Ciputat"><svg class="icon-sm"><use href="#i-store"/></svg>Ciputat</button><div class="webtop__user"><span class="webtop__avatar">RK</span><span>Rina Kartika</span></div></div>
+            <div class="webcontent">
+              <div class="webcontent--narrow">
+                <div class="web-page-head">
+                  <div><h1>INV-2026-11-0342</h1><p>30 November 2026, 10.47 WIB · Kasir Rina Kartika</p></div>
+                  <div class="web-actions"><button class="btn btn--secondary" type="button"><svg class="icon-sm"><use href="#i-printer"/></svg>Cetak</button><button class="btn btn--danger" type="button">Batalkan transaksi</button></div>
+                </div>
+                <div class="split-view">
+                  <div class="panel">
+                    <div class="panel__head"><h2>Item transaksi</h2><span>3 baris · 3 item</span></div>
+                    <table class="web-table">
+                      <caption>Item pada transaksi</caption>
+                      <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Harga</th><th class="num">Jumlah</th></tr></thead>
+                      <tbody>
+                        <tr><td data-label="Item"><span class="cell-main">Kampas rem depan Aspira</span><div class="muted">BRK-1042 · spare part</div></td><td data-label="Qty" class="num">1</td><td data-label="Harga" class="num">Rp 185.000</td><td data-label="Jumlah" class="num">Rp 185.000</td></tr>
+                        <tr><td data-label="Item"><span class="cell-main">Oli mesin Shell Helix HX7 10W-40 1L</span><div class="muted">OLI-0771 · spare part</div></td><td data-label="Qty" class="num">1</td><td data-label="Harga" class="num">Rp 92.000</td><td data-label="Jumlah" class="num">Rp 92.000</td></tr>
+                        <tr><td data-label="Item"><span class="cell-main">Jasa pasang kampas rem</span><div class="muted">JSA-011 · jasa · 45 menit</div></td><td data-label="Qty" class="num">1</td><td data-label="Harga" class="num">Rp 75.000</td><td data-label="Jumlah" class="num">Rp 75.000</td></tr>
+                      </tbody>
+                    </table>
+                    <div style="padding:14px 16px;border-top:1px solid var(--line)"><div class="summary-lines"><div><span>Subtotal spare part</span><span>Rp 277.000</span></div><div><span>Subtotal jasa</span><span>Rp 75.000</span></div><div><span>Diskon</span><span>Rp 0</span></div><div><span>PPN 11%</span><span>Rp 38.720</span></div></div><div class="detail-total"><span>Total</span><strong>Rp 390.720</strong></div></div>
+                  </div>
+                  <aside class="detail-aside">
+                    <div class="detail-card"><h2>Status</h2><div><span class="status-cell"><span class="rail rail--paid"></span><span class="badge badge--success">Lunas</span></span></div><p class="t-caption t-muted" style="margin:0">Semua pembayaran tersinkron. Tidak ada antrean.</p></div>
+                    <div class="detail-card"><h2>Pelanggan &amp; kendaraan</h2><dl class="kv"><dt>Pelanggan</dt><dd>Budi Santoso</dd><dt>Telepon</dt><dd>0812-••••-3421</dd><dt>Kendaraan</dt><dd><span class="plate">B 1842 KRT</span></dd><dt>Model</dt><dd>Toyota Avanza 2017</dd></dl></div>
+                    <div class="detail-card"><h2>Pembayaran</h2><dl class="kv"><dt>Tunai</dt><dd class="num">Rp 400.000</dd><dt>Kembalian</dt><dd class="num">Rp 9.280</dd><dt>Metode</dt><dd>Tunai</dd></dl></div>
+                    <div class="detail-card"><h2>Tindakan</h2><div style="display:grid;gap:8px"><button class="btn btn--secondary btn--block" type="button">Lihat riwayat kendaraan</button><button class="btn btn--danger btn--block" type="button">Batalkan transaksi</button></div><p class="t-caption t-muted" style="margin:0">Pembatalan meminta alasan dan mengembalikan stok lewat ledger.</p></div>
+                  </aside>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- WEB — FORM                                                   -->
+      <!-- ============================================================ -->
+      <section class="screen" data-screen="web-form" data-kind="web" data-title="Web — transaksi baru" data-desc="Form satu kolom di bawah 768 px, dua kolom + ringkasan sticky di atasnya. Tidak ada tabel yang dipaksa menyempit.">
+        <div class="webapp">
+          <aside class="webbar" aria-label="Navigasi utama">
+            <div class="webbar__brand"><span class="webbar__mark">MJ</span><div class="webbar__name">Bengkel Jaya Motor<span>Ciputat · Owner</span></div></div>
+            <nav class="webbar__nav"><a href="#"><svg><use href="#i-chart"/></svg>Beranda</a><a href="#" aria-current="page"><svg><use href="#i-list"/></svg>Transaksi</a><a href="#"><svg><use href="#i-box"/></svg>Produk &amp; Jasa</a><a href="#"><svg><use href="#i-users"/></svg>Pelanggan</a><a href="#"><svg><use href="#i-car"/></svg>Kendaraan</a><a href="#"><svg><use href="#i-box"/></svg>Stok</a><a href="#"><svg><use href="#i-chart"/></svg>Laporan</a><a href="#"><svg><use href="#i-shield"/></svg>Log audit</a><a href="#"><svg><use href="#i-settings"/></svg>Pengaturan</a></nav>
+            <div class="webbar__foot"><div class="outlet-box"><span>Outlet aktif</span><strong>Bengkel Jaya Motor — Ciputat</strong></div></div>
+          </aside>
+          <div class="webmain">
+            <div class="webtop"><button class="icon-btn webtop__menu" type="button" aria-label="Buka navigasi"><svg class="icon"><use href="#i-menu"/></svg></button><div class="webtop__title">Transaksi <span>/ Baru</span></div><button class="webtop__outlet" type="button" aria-label="Ganti outlet: Ciputat"><svg class="icon-sm"><use href="#i-store"/></svg>Ciputat</button><div class="webtop__user"><span class="webtop__avatar">RK</span><span>Rina Kartika</span></div></div>
+            <div class="webcontent">
+              <div class="webcontent--narrow">
+                <div class="web-page-head"><div><h1>Transaksi baru</h1><p>Campur spare part dan jasa dalam satu nota. Pelanggan dan kendaraan dapat dicari dari plat.</p></div><div class="web-actions"><button class="btn btn--secondary" type="button" data-go="web-pesanan">Batal</button></div></div>
+                <div class="web-form">
+                  <div class="form-panel">
+                    <h2 class="form-section-title">Pelanggan &amp; kendaraan</h2>
+                    <div class="form-grid">
+                      <div class="field field--full"><label class="field__label" for="cust">Pelanggan</label><input class="input" id="cust" value="Budi Santoso" /><span class="field__hint">Kosongkan untuk pelanggan umum. Nomor telepon disamarkan di daftar.</span></div>
+                      <div class="field"><label class="field__label" for="plate">Plat nomor</label><input class="input t-mono" id="plate" value="B 1842 KRT" /></div>
+                      <div class="field"><label class="field__label" for="model">Merek / model</label><input class="input" id="model" value="Toyota Avanza 2017" /></div>
+                    </div>
+                    <h2 class="form-section-title">Item</h2>
+                    <div class="field"><label class="field__label" for="item">Tambah spare part atau jasa</label><div style="display:flex;gap:8px"><input class="input" id="item" placeholder="Cari nama atau kode" /><button class="btn btn--secondary" type="button">Tambah</button></div></div>
+                    <div class="panel">
+                      <table class="web-table">
+                        <caption>Item transaksi baru</caption>
+                        <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Harga</th><th class="num">Jumlah</th></tr></thead>
+                        <tbody>
+                          <tr><td data-label="Item"><span class="cell-main">Kampas rem depan Aspira</span><div class="muted">BRK-1042</div></td><td data-label="Qty" class="num">1</td><td data-label="Harga" class="num">Rp 185.000</td><td data-label="Jumlah" class="num">Rp 185.000</td></tr>
+                          <tr><td data-label="Item"><span class="cell-main">Oli mesin Shell Helix HX7 10W-40 1L</span><div class="muted">OLI-0771</div></td><td data-label="Qty" class="num">1</td><td data-label="Harga" class="num">Rp 92.000</td><td data-label="Jumlah" class="num">Rp 92.000</td></tr>
+                          <tr><td data-label="Item"><span class="cell-main">Jasa pasang kampas rem</span><div class="muted">JSA-011</div></td><td data-label="Qty" class="num">1</td><td data-label="Harga" class="num">Rp 75.000</td><td data-label="Jumlah" class="num">Rp 75.000</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <div class="form-grid">
+                      <div class="field"><label class="field__label" for="disc2">Diskon pesanan (%)</label><input class="input" id="disc2" inputmode="numeric" value="0" /></div>
+                      <div class="field"><label class="field__label" for="mech">Mekanik</label><select class="input" id="mech"><option>Belum ditentukan</option><option>Joko</option></select></div>
+                      <div class="field field--full"><label class="field__label" for="note">Catatan servis</label><textarea class="input" id="note" style="min-height:72px;padding-top:8px" placeholder="Keluhan pelanggan, temuan, atau janji pengambilan"></textarea></div>
+                    </div>
+                    <div class="form-actions"><button class="btn btn--secondary" type="button" data-go="web-pesanan">Simpan draf</button></div>
+                  </div>
+                  <aside class="summary-panel">
+                    <h2>Ringkasan</h2>
+                    <div class="summary-lines"><div><span>Subtotal spare part</span><span>Rp 277.000</span></div><div><span>Subtotal jasa</span><span>Rp 75.000</span></div><div><span>Diskon</span><span>Rp 0</span></div><div><span>PPN 11%</span><span>Rp 38.720</span></div></div>
+                    <div class="detail-total"><span>Total</span><strong>Rp 390.720</strong></div>
+                    <div class="notice notice--warning"><svg class="icon-sm"><use href="#i-alert"/></svg><span>Stok diverifikasi server saat pembayaran. Kendaraan sudah terisi.</span></div>
+                    <button class="btn btn--lg btn--block" type="button" data-go="web-detail">Bayar Rp 390.720</button>
+                  </aside>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- WEB — LAPORAN                                                -->
+      <!-- ============================================================ -->
+      <section class="screen" data-screen="web-laporan" data-kind="web" data-title="Web — laporan" data-desc="Laporan dihitung ulang, bukan dashboard dekoratif: ringkasan, grafik harian dengan label langsung, dan tabel item.">
+        <div class="webapp">
+          <aside class="webbar" aria-label="Navigasi utama">
+            <div class="webbar__brand"><span class="webbar__mark">MJ</span><div class="webbar__name">Bengkel Jaya Motor<span>Ciputat · Owner</span></div></div>
+            <nav class="webbar__nav"><a href="#"><svg><use href="#i-chart"/></svg>Beranda</a><a href="#"><svg><use href="#i-list"/></svg>Transaksi</a><a href="#"><svg><use href="#i-box"/></svg>Produk &amp; Jasa</a><a href="#"><svg><use href="#i-users"/></svg>Pelanggan</a><a href="#"><svg><use href="#i-car"/></svg>Kendaraan</a><a href="#"><svg><use href="#i-box"/></svg>Stok</a><a href="#" aria-current="page"><svg><use href="#i-chart"/></svg>Laporan</a><a href="#"><svg><use href="#i-shield"/></svg>Log audit</a><a href="#"><svg><use href="#i-settings"/></svg>Pengaturan</a></nav>
+            <div class="webbar__foot"><div class="outlet-box"><span>Outlet aktif</span><strong>Bengkel Jaya Motor — Ciputat</strong></div></div>
+          </aside>
+          <div class="webmain">
+            <div class="webtop"><button class="icon-btn webtop__menu" type="button" aria-label="Buka navigasi"><svg class="icon"><use href="#i-menu"/></svg></button><div class="webtop__title">Laporan <span>/ Penjualan</span></div><button class="webtop__outlet" type="button" aria-label="Ganti outlet: Ciputat"><svg class="icon-sm"><use href="#i-store"/></svg>Ciputat</button><div class="webtop__user"><span class="webtop__avatar">RK</span><span>Rina Kartika</span></div></div>
+            <div class="webcontent">
+              <div class="webcontent--narrow">
+                <div class="web-page-head"><div><h1>Laporan penjualan</h1><p>24–30 November 2026 · Asia/Jakarta · uang integer rupiah.</p></div><div class="web-actions"><button class="btn btn--secondary" type="button"><svg class="icon-sm"><use href="#i-calendar"/></svg>Ubah periode</button><button class="btn" type="button"><svg class="icon-sm"><use href="#i-download"/></svg>Ekspor CSV</button></div></div>
+                <div class="report-summary">
+                  <div class="report-stat"><span>Total penjualan</span><strong>Rp 25.400.000</strong></div>
+                  <div class="report-stat"><span>Transaksi</span><strong>42</strong></div>
+                  <div class="report-stat"><span>Rata-rata</span><strong>Rp 604.762</strong></div>
+                  <div class="report-stat"><span>Diskon</span><strong>Rp 320.000</strong></div>
+                </div>
+                <div class="panel" style="margin-top:16px">
+                  <div class="panel__head"><h2>Penjualan harian</h2><span>Termasuk PPN</span></div>
+                  <div class="chart" role="img" aria-label="Penjualan harian 24 sampai 30 November: 2,45 juta; 3,12 juta; 2,78 juta; 4,01 juta; 3,64 juta; 5,22 juta; 4,18 juta rupiah">
+                    <div class="chart__col" data-value="2450000"><span class="chart__value">2,45 jt</span><div class="chart__track"><span class="chart__bar" style="height:47%"></span></div><span class="chart__label">24</span></div>
+                    <div class="chart__col" data-value="3120000"><span class="chart__value">3,12 jt</span><div class="chart__track"><span class="chart__bar" style="height:60%"></span></div><span class="chart__label">25</span></div>
+                    <div class="chart__col" data-value="2780000"><span class="chart__value">2,78 jt</span><div class="chart__track"><span class="chart__bar" style="height:53%"></span></div><span class="chart__label">26</span></div>
+                    <div class="chart__col" data-value="4010000"><span class="chart__value">4,01 jt</span><div class="chart__track"><span class="chart__bar" style="height:77%"></span></div><span class="chart__label">27</span></div>
+                    <div class="chart__col" data-value="3640000"><span class="chart__value">3,64 jt</span><div class="chart__track"><span class="chart__bar" style="height:70%"></span></div><span class="chart__label">28</span></div>
+                    <div class="chart__col" data-value="5220000"><span class="chart__value">5,22 jt</span><div class="chart__track"><span class="chart__bar" style="height:100%"></span></div><span class="chart__label">29</span></div>
+                    <div class="chart__col" data-value="4180000"><span class="chart__value">4,18 jt</span><div class="chart__track"><span class="chart__bar" style="height:80%"></span></div><span class="chart__label">30</span></div>
+                  </div>
+                  <table class="web-table daily-table">
+                    <caption>Rincian penjualan harian</caption>
+                    <thead><tr><th>Tanggal</th><th class="num">Penjualan</th></tr></thead>
+                    <tbody>
+                      <tr><td data-label="Tanggal">24 Nov</td><td data-label="Penjualan" class="num">Rp 2.450.000</td></tr>
+                      <tr><td data-label="Tanggal">25 Nov</td><td data-label="Penjualan" class="num">Rp 3.120.000</td></tr>
+                      <tr><td data-label="Tanggal">26 Nov</td><td data-label="Penjualan" class="num">Rp 2.780.000</td></tr>
+                      <tr><td data-label="Tanggal">27 Nov</td><td data-label="Penjualan" class="num">Rp 4.010.000</td></tr>
+                      <tr><td data-label="Tanggal">28 Nov</td><td data-label="Penjualan" class="num">Rp 3.640.000</td></tr>
+                      <tr><td data-label="Tanggal">29 Nov</td><td data-label="Penjualan" class="num">Rp 5.220.000</td></tr>
+                      <tr><td data-label="Tanggal">30 Nov</td><td data-label="Penjualan" class="num">Rp 4.180.000</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="panel" style="margin-top:16px">
+                  <div class="panel__head"><h2>Item terlaris</h2><span>Berdasarkan jumlah baris</span></div>
+                  <table class="web-table">
+                    <caption>Item terlaris</caption>
+                    <thead><tr><th>Item</th><th class="num">Terjual</th><th class="num">Pendapatan</th></tr></thead>
+                    <tbody>
+                      <tr><td data-label="Item"><span class="cell-main">Oli mesin Shell Helix HX7 10W-40 1L</span><div class="muted">OLI-0771 · spare part</div></td><td data-label="Terjual" class="num">38</td><td data-label="Pendapatan" class="num">Rp 3.496.000</td></tr>
+                      <tr><td data-label="Item"><span class="cell-main">Kampas rem depan Aspira</span><div class="muted">BRK-1042 · spare part</div></td><td data-label="Terjual" class="num">21</td><td data-label="Pendapatan" class="num">Rp 3.885.000</td></tr>
+                      <tr><td data-label="Item"><span class="cell-main">Jasa pasang kampas rem</span><div class="muted">JSA-011 · jasa</div></td><td data-label="Terjual" class="num">19</td><td data-label="Pendapatan" class="num">Rp 1.425.000</td></tr>
+                      <tr><td data-label="Item"><span class="cell-main">Servis ringan 10.000 km</span><div class="muted">JSA-004 · jasa</div></td><td data-label="Terjual" class="num">12</td><td data-label="Pendapatan" class="num">Rp 1.800.000</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="t-caption t-muted" style="margin-top:10px">Angka contoh sintetis untuk prototype. Laporan produksi dihitung ulang dari order, payment, refund, dan stock ledger.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- WEB — STOK                                                   -->
+      <!-- ============================================================ -->
+      <section class="screen" data-screen="web-stok" data-kind="web" data-title="Web — stok" data-desc="Tabel stok dengan angka rata kanan dan label menipis. Di 320 px setiap baris menjadi pasangan label/nilai.">
+        <div class="webapp">
+          <aside class="webbar" aria-label="Navigasi utama">
+            <div class="webbar__brand"><span class="webbar__mark">MJ</span><div class="webbar__name">Bengkel Jaya Motor<span>Ciputat · Owner</span></div></div>
+            <nav class="webbar__nav"><a href="#"><svg><use href="#i-chart"/></svg>Beranda</a><a href="#"><svg><use href="#i-list"/></svg>Transaksi</a><a href="#"><svg><use href="#i-box"/></svg>Produk &amp; Jasa</a><a href="#"><svg><use href="#i-users"/></svg>Pelanggan</a><a href="#"><svg><use href="#i-car"/></svg>Kendaraan</a><a href="#" aria-current="page"><svg><use href="#i-box"/></svg>Stok</a><a href="#"><svg><use href="#i-chart"/></svg>Laporan</a><a href="#"><svg><use href="#i-shield"/></svg>Log audit</a><a href="#"><svg><use href="#i-settings"/></svg>Pengaturan</a></nav>
+            <div class="webbar__foot"><div class="outlet-box"><span>Outlet aktif</span><strong>Bengkel Jaya Motor — Ciputat</strong></div></div>
+          </aside>
+          <div class="webmain">
+            <div class="webtop"><button class="icon-btn webtop__menu" type="button" aria-label="Buka navigasi"><svg class="icon"><use href="#i-menu"/></svg></button><div class="webtop__title">Stok</div><button class="webtop__outlet" type="button" aria-label="Ganti outlet: Ciputat"><svg class="icon-sm"><use href="#i-store"/></svg>Ciputat</button><div class="webtop__user"><span class="webtop__avatar">RK</span><span>Rina Kartika</span></div></div>
+            <div class="webcontent">
+              <div class="webcontent--narrow">
+                <div class="web-page-head"><div><h1>Stok</h1><p>Ledger append-only. Setiap penyesuaian mencatat aktor, alasan, dan waktu.</p></div><div class="web-actions"><button class="btn btn--secondary" type="button">Transfer antar-outlet</button><button class="btn" type="button">Sesuaikan stok</button></div></div>
+                <div class="web-filters"><div class="search"><svg class="icon-sm"><use href="#i-search"/></svg><input aria-label="Cari stok" placeholder="Cari nama atau kode" /></div><select class="input" aria-label="Filter stok"><option>Semua</option><option>Menipis</option><option>Habis</option></select></div>
+                <div class="panel">
+                  <div class="panel__head"><h2>Spare part</h2><span>24 item · 3 menipis</span></div>
+                  <table class="web-table">
+                    <caption>Stok spare part</caption>
+                    <thead><tr><th>Item</th><th>Kode</th><th class="num">Stok</th><th class="num">Minimum</th><th>Status</th></tr></thead>
+                    <tbody>
+                      <tr><td data-label="Item"><span class="cell-main">Kampas rem depan Aspira</span></td><td data-label="Kode"><span class="t-mono">BRK-1042</span></td><td data-label="Stok" class="num">6</td><td data-label="Minimum" class="num">2</td><td data-label="Status"><span class="badge badge--success">Aman</span></td></tr>
+                      <tr><td data-label="Item"><span class="cell-main">Oli mesin Shell Helix HX7 10W-40 1L</span></td><td data-label="Kode"><span class="t-mono">OLI-0771</span></td><td data-label="Stok" class="num">14</td><td data-label="Minimum" class="num">4</td><td data-label="Status"><span class="badge badge--success">Aman</span></td></tr>
+                      <tr><td data-label="Item"><span class="cell-main">Busi NGK Iridium BKR6EIX</span></td><td data-label="Kode"><span class="t-mono">BUS-2210</span></td><td data-label="Stok" class="num" style="color:var(--amber);font-weight:600">3</td><td data-label="Minimum" class="num">4</td><td data-label="Status"><span class="badge badge--warning">Menipis</span></td></tr>
+                      <tr><td data-label="Item"><span class="cell-main">Filter udara Sakura</span></td><td data-label="Kode"><span class="t-mono">FLT-3302</span></td><td data-label="Stok" class="num">9</td><td data-label="Minimum" class="num">3</td><td data-label="Status"><span class="badge badge--success">Aman</span></td></tr>
+                      <tr><td data-label="Item"><span class="cell-main">Filter oli Yamaha</span></td><td data-label="Kode"><span class="t-mono">FLT-3310</span></td><td data-label="Stok" class="num" style="color:var(--red);font-weight:600">0</td><td data-label="Minimum" class="num">2</td><td data-label="Status"><span class="badge badge--danger">Habis</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="./prototype.js"></script>
+</body>
+</html>
