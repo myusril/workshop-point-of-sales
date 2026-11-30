@@ -1,9 +1,10 @@
 /**
  * Receipt and estimate template (FR-037, FR-040, FR-047, BR-008).
  *
- * A pure function of order data: 58 mm paper is 35 monospace columns, 80 mm is
- * 48. The API ships the rendered rows so the browser preview and the print page
- * show byte-identical content; the only variation is the `SALINAN` and
+ * A pure function of order data: 58 mm paper is 32 monospace columns (the
+ * tested EP5859/RPP02N default font), 80 mm is 48. The API ships the rendered
+ * rows so the browser preview, the mobile preview, and the print page show
+ * byte-identical content; the only variation is the `SALINAN` and
  * `DIBATALKAN` stamps, which change no figure.
  */
 
@@ -14,12 +15,14 @@ export const RECEIPT_PAPER_WIDTHS = [58, 80] as const;
 export type ReceiptPaperWidth = (typeof RECEIPT_PAPER_WIDTHS)[number];
 
 export const RECEIPT_COLUMNS: Record<ReceiptPaperWidth, number> = {
-  58: 35,
+  58: 32,
   80: 48,
 };
 
 export const PAYMENT_METHOD_LABELS = {
-  CASH: "Tunai",
+  // The receipt row carries the cash the customer handed over, not the applied
+  // total, so the paper reconciles with the change row by itself (H7).
+  CASH: "Tunai diterima",
   TRANSFER: "Transfer",
   QRIS: "QRIS",
 } as const;
@@ -259,6 +262,10 @@ export function buildReceiptTemplate(input: ReceiptTemplateInput): ReceiptTempla
   if (input.taxRatePercent > 0 || input.taxTotal > 0n) {
     rows.push(leftRightRow(`PPN ${input.taxRatePercent}%`, formatIdr(input.taxTotal), columns));
   }
+  // DESIGN §3.5 asks for a rule above the grand total. Only the 58 mm column
+  // grid is verified in this task; the untested 80 mm grid keeps its previous
+  // rule/emphasis layout until hardware exists to verify it.
+  if (input.paperWidth === 58) rows.push("-".repeat(columns));
   rows.push(leftRightRow("TOTAL", formatIdr(input.total), columns));
 
   if (!isEstimate) {

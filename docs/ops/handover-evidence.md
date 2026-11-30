@@ -223,6 +223,28 @@ TalkBack was enabled on the same device (`com.google.android.marvin.talkback`, l
 
 ---
 
+## WP9C — H1–H7 printer/receipt fixes on 58 mm hardware (2026-11-30)
+
+Fix run in Orca worktree `fix-printer-h1-h7-58mm`; brief `.brief/fix-h1-h7-printer-receipt.md`. Evidence screenshots and paper photographs live on the seller workstation outside the repository; no credential, PIN, device MAC, or local path is reproduced here.
+
+| Item | Observed |
+| --- | --- |
+| Candidate | Branch `fix/printer-h1-h7-58mm`; debug APK rebuilt with `npx expo run:android --device` (`BUILD SUCCESSFUL in 2m 47s`) and installed; app 0.1.0 |
+| Device | Infinix X6882, Android 14/SDK 34; `adb devices` state `device`, USB; no emulator/AVD created or used |
+| Printer | `RPP02N`, model EP5859 V2, firmware 6007, ESC/POS, PC437, 58 mm, bonded in Android Settings; no 80 mm unit |
+| Environment | Local Next.js API on `127.0.0.1:3000` through `adb reverse`; disposable `workshop_pos_pilot` database; synthetic product/service/customer/vehicle only |
+| H1 | 58 mm template and preview now 32 columns. Paper: 32-dash rules, rule above `TOTAL`, bold total, right-aligned amounts, footer wrapped in two centred lines, no wrapped amount. Preview reported `58 mm · 32 kolom`. The exact 32-character offline stamp is unit-tested; its paper leg is `NOT VERIFIED` because the pilot sale synced before printing |
+| H2 | `Jasa Servis Café Élite` printed as `Jasa Servis Cafe Elite`; no `?` byte |
+| H3 | Offline service-only cart without a vehicle: Bahasa field error and disabled Bayar; outbox unchanged (no unsyncable row). Service-with-vehicle and product-only sales still commit |
+| H4 | Picker listed only `RPP02N` (imaging class); wearable absent this run because it is no longer paired. Unit tests exclude 0x07xx wearable and 0x0000 device; empty/help copy lists only printer-class devices |
+| H5 | Printer off: bounded 10 s timeout → designed Bahasa failure sheet with `Coba lagi`, `Simpan PDF`, `Bagikan struk`, `Tutup` enabled; no raw Java text. `Simpan PDF` opened the share sheet immediately after failure. `Batalkan pencetakan` was available during the pending state and its tap restored the action bar with `Pencetakan dibatalkan…`; a later print with the printer on succeeded |
+| H6 | Back-office void (`POST /api/v1/orders/:id/void`, Owner re-auth) returned `status: VOID`; next mobile reprint printed `*** DIBATALKAN ***` + `SALINAN` on paper with figures unchanged. With the API stopped, the synced receipt was refused (`Status transaksi belum dapat diverifikasi…`) and produced no paper |
+| H7 | Paper printed `Tunai diterima Rp 100.000` and `Kembali Rp 16.750` against `TOTAL Rp 83.250`; stored applied amount/change accounting unchanged |
+| Automated checks | Core 57/57 (6 files), mobile 141/141 (21 files), web unit 137/137 (14 files), `orders.integration` 36/36; typecheck and lint green. Aggregate `scripts/check.sh` result is recorded on the frozen candidate |
+| NOT VERIFIED | **80 mm printing/preview — not tested, no hardware, no claim.** **TalkBack — not tested, excluded by explicit founder decision, no accessibility sign-off.** Physical offline-stamp paper, physical wearable filtering (unit-tested), iOS/tablet, persisted print latency |
+
+---
+
 ## Independent review dispositions
 
 | Reviewer | Finding | Disposition |

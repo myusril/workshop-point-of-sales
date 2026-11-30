@@ -73,7 +73,7 @@ Use these consistently; do not invent additional decorative motifs.
 2. **Document header** — order/receipt number, canonical plate, and timestamp in the mono layer, separated by rules rather than chips.
 3. **Ruled table** — 1 px row dividers, a sunken header row, no zebra stripes by default, numeric columns right-aligned with tabular figures.
 4. **Squared surfaces** — 4 px controls, 6 px cards, 8 px popovers; 16 px top corners only on mobile sheets.
-5. **Paper receipt** — a white 35- or 48-column preview inside a neutral frame; no dark-mode inversion of the paper itself.
+5. **Paper receipt** — a white 32- or 48-column preview inside a neutral frame; no dark-mode inversion of the paper itself.
 
 ### 1.6 Anti-goals
 
@@ -275,7 +275,7 @@ White on `accent.active` is 9.98:1; dark ink on `accent.active` is 8.72:1. Any n
 | Role | Family | License | Why |
 |---|---|---|---|
 | UI, body, headings, money | **Inter** (variable, self-hosted) | SIL OFL 1.1 | Already approved in the license inventory; Indonesian Latin coverage; excellent small-size legibility on low-end Android; true tabular figures. |
-| Plates, document/receipt numbers, receipt preview | **IBM Plex Mono** | SIL OFL 1.1 | An industrial, document-like mono with a clear 0/O and 1/l distinction; makes plates and receipt columns scannable; supports a truthful 35-column preview. |
+| Plates, document/receipt numbers, receipt preview | **IBM Plex Mono** | SIL OFL 1.1 | An industrial, document-like mono with a clear 0/O and 1/l distinction; makes plates and receipt columns scannable; supports a truthful 32-column preview. |
 
 Both licenses were verified on 2026-11-26. Fonts are self-hosted as WOFF2 on web and bundled files on mobile; no runtime font CDN. OFL notices ship with the source. IBM Plex Mono is listed in `docs/ops/license-inventory.md`; keep the OFL notice with the bundled files.
 
@@ -301,7 +301,7 @@ Sizes are CSS px on web and dp on mobile. Line heights are stored as px/dp value
 | `numeric.xl` | 28 | 34 | 600 | −0.2 px | Payment amount, total due |
 | `numeric.lg` | 20 | 26 | 600 | 0 | Summary totals |
 | `mono` | 13 | 18 | 400 | 0 | Plate, document number, technical reference |
-| `receipt` | 12 | 16 | 400 | 0 | 35/48-column receipt preview only |
+| `receipt` | 12 | 16 | 400 | 0 | 32/48-column receipt preview only |
 
 Rules:
 
@@ -315,7 +315,7 @@ Rules:
 ### 3.3 Numeric treatment
 
 - All monetary and quantity figures use **tabular numerals** (`"tnum" 1, "lnum" 1`) and are right-aligned in tables, summaries, and receipts.
-- Money uses the sans family in app UI, not mono, at the same size as its context; totals increase weight, not color. Plates and document numbers use mono. Receipt preview money uses the receipt mono because it must match the 35/48-column printer output.
+- Money uses the sans family in app UI, not mono, at the same size as its context; totals increase weight, not color. Plates and document numbers use mono. Receipt preview money uses the receipt mono because it must match the 32/48-column printer output.
 - The largest number on a screen is the amount the user must act on: total due on payment, change after cash, variance at close. Do not make every metric 28 px.
 - Never abbreviate money in a financial context. `Rp 1.234.567` is correct; `Rp 1,2 jt` is not permitted in tables, receipts, reports, or reconciliation.
 - Use the Unicode minus `−` (U+2212), not a hyphen, for negative values and refunds. Use `+` for positive deltas where the sign is meaningful.
@@ -330,8 +330,8 @@ Rules:
 
 ### 3.5 Receipt typography
 
-- Design at **35 columns** first (58 mm paper, Font A), then expand to **48 columns** (80 mm). Never shrink a desktop layout into a receipt.
-- Preview in `receipt` mono at 12/16 on a white paper surface. The preview keeps 35 or 48 character cells and uses a horizontal scroll container on narrow screens rather than reflowing the paper.
+- Design at **32 columns** first (58 mm paper, the tested EP5859/RPP02N default font), then expand to **48 columns** (80 mm). Never shrink a desktop layout into a receipt.
+- Preview in `receipt` mono at 12/16 on a white paper surface. The preview keeps 32 or 48 character cells and uses a horizontal scroll container on narrow screens rather than reflowing the paper.
 - Item name may wrap to a second line. Quantity and unit price sit on one line; the line amount sits on its own line when the name is long. Amounts are never truncated.
 - Tender lines use two lines: method and amount on one, reference on the next. Totals are bold or double-height in the printer profile, with a rule above the grand total.
 - Receipt stamps: `SALINAN` for reprints, `DIBATALKAN` for voided orders, `SALINAN LOKAL — BELUM TERSINKRON` for offline receipts. These are the only permitted all-caps strings.
@@ -750,10 +750,10 @@ Used for payment amounts, cash received, quantity, odometer, and stock quantitie
 
 ### 7.6 Receipt preview, print, and share
 
-- Preview is paper-white even in dark mode, 35 columns by default, 48 for an 80 mm outlet. It scrolls horizontally if the phone is narrower than the paper, rather than reflowing the columns.
-- Primary action "Cetak struk"; secondary "Bagikan struk" and "Simpan PDF". Print discovery and printing show a determinate state; the p95 target is 5 s.
-- Printer failure opens a sheet: "Printer tidak terhubung." with "Coba lagi", plus "Cetak via browser" on web and "Simpan PDF" / "Bagikan PDF" on mobile. The fallback never requires internet.
-- Reprints are stamped "SALINAN" and increment the reprint count. A voided order's reprint is stamped "DIBATALKAN" with the original timestamp and is never reissued with a new number.
+- Preview is paper-white even in dark mode, 32 columns for 58 mm, 48 for an 80 mm outlet. It scrolls horizontally if the phone is narrower than the paper, rather than reflowing the columns.
+- Primary action "Cetak struk"; secondary "Bagikan struk" and "Simpan PDF". Print discovery and printing show a determinate state; the p95 target is 5 s. A stalled write is bounded at 10 s and can be cancelled from the receipt screen without losing the preview.
+- Printer failure opens a sheet: "Printer tidak terhubung." with "Coba lagi", plus "Cetak via browser" on web and "Simpan PDF" / "Bagikan struk" on mobile. The fallback actions stay enabled during and after a pending print, never require internet, and raw transport detail is never shown.
+- Reprints are stamped "SALINAN" and increment the reprint count. A voided order's reprint is stamped "DIBATALKAN" with the original timestamp and is never reissued with a new number. Before a synced receipt is output, the app checks the server order status; if that check cannot run (offline or unauthorised), the copy is refused with an explicit message instead of printing a possibly unvoided paid receipt.
 - The receipt footer, header, tax label, and paper width are outlet settings; the preview always reflects the current outlet settings, not a hardcoded template.
 
 ### 7.7 Auth and shift change
@@ -794,7 +794,7 @@ The two shells are one product. They differ in density and navigation, not in la
 | Create/edit | Right drawer 480 px | Full-screen sheet or pushed screen | Same fields, validation, and unsaved-change confirmation |
 | Money entry | Text input with live grouping and numeric keypad support | In-app numeric keypad with `000`, backspace, and formatted value | Integer rupiah, dot grouping, `—` for unknown |
 | Offline | Banner and disabled server-bound actions; web is not the offline sale surface | Persistent sync chip, offline banner, queue, conflict sheet | Same words: `Offline`, `Menunggu sinkron`, `Perlu tinjauan` |
-| Receipt | Browser print / PDF fallback | Thermal print, PDF, and Android share sheet | Same 35/48-column content model and stamps |
+| Receipt | Browser print / PDF fallback | Thermal print, PDF, and Android share sheet | Same 32/48-column content model and stamps |
 | Feedback | Inline notices, toast, live region | Inline notices, toast/snackbar, live region, haptics | Visual feedback always; haptics supplementary |
 | Theming | CSS custom properties | Theme object from the same token names | Identical semantic color, type, radius, spacing, motion |
 
@@ -840,7 +840,7 @@ Shared components are the only path to consistent UI. A screen composes them; it
 | `QuantityStepper` | inline, compact | default, min, max, disabled | −/+ buttons with labels "Kurangi jumlah"/"Tambah jumlah"; numeric input optional; no swipe. |
 | `SyncChip` | online, offline, syncing, failed, conflict | default, actionable | Text + icon + count; announces changes; opens queue. |
 | `ConflictCard` | stock, price, plate, cash-reporting | unresolved, resolving, resolved | Names the product/order and the local vs server values; decisions are explicit and permission-gated. |
-| `ReceiptPreview` | 58 mm, 80 mm | paid, offline-local, reprint, void | Paper-white; 35/48 columns; amounts never truncate; print/share actions outside the paper. |
+| `ReceiptPreview` | 58 mm, 80 mm | paid, offline-local, reprint, void | Paper-white; 32/48 columns; amounts never truncate; print/share actions outside the paper. |
 | `MoneyText` | body, total, large, delta | default, negative, zero, error | Tabular figures; `−` for negative; `—` when unknown; accessible label spells the value. |
 | `PlateText` | inline, chip | default, search match | Mono uppercase; copy button optional with label; no invented separators. |
 
@@ -924,9 +924,9 @@ All stored timestamps are UTC; all display and business-date logic is Asia/Jakar
 
 ### 9.8 Receipt content rules
 
-- 58 mm = 35 columns; 80 mm = 48 columns. Design at 35 first.
+- 58 mm = 32 columns; 80 mm = 48 columns. Design at 32 first.
 - Header: outlet name, address lines (max 2), and optional tax identifier. No marketing slogans.
-- Body: date/time, receipt number, plate and vehicle (if any), customer name, line items, category subtotals, discount, tax, total, tender lines, change, mechanic (if assigned), and footer text (max 3 lines at 35 columns).
+- Body: date/time, receipt number, plate and vehicle (if any), customer name, line items, category subtotals, discount, tax, total, tender lines, change, mechanic (if assigned), and footer text (max 3 lines at 32 columns).
 - Item name wraps to a second line; quantity × unit price on one line; amount on its own line if the name is long. Never truncate the amount.
 - Tender lines: method + amount, then reference on the next line. Non-cash is labeled "Belum terverifikasi" until reconciled.
 - Stamps: `SALINAN`, `DIBATALKAN`, `SALINAN LOKAL — BELUM TERSINKRON`. These are the only all-caps strings.
@@ -1026,7 +1026,7 @@ Screenshots and recordings are stored outside the repository per policy. Unverif
 | Layer | Original decision |
 |---|---|
 | Accent color | Petrol `#0E6E66` / `#66D6C4`, an original teal that is not template-derived. The entire palette is original and contrast-verified. |
-| Typography | Inter for UI plus IBM Plex Mono for the document layer; both OFL. Receipt preview is derived from the 35/48-column physical constraint, not from a template. |
+| Typography | Inter for UI plus IBM Plex Mono for the document layer; both OFL. Receipt preview is derived from the 32/48-column physical constraint, not from a template. |
 | Layout | Web shell dimensions and navigation structure are derived from the PRD task analysis: 264 px sidebar, 56 px top bar, 72 px page header, 44 px table rows. Mobile uses four task tabs and a bottom action bar, not a desktop admin shell or a drawer-based phone navigation. |
 | Signature | The job-card status rail, canonical plate treatment, and paper receipt preview are original to this product. |
 | Icons | Lucide (ISC), an open set, with documented stroke and size rules. No template icon font or sprite. |
@@ -1059,8 +1059,8 @@ These do not block the baseline, but they must be resolved before the affected s
 |---|---|---|---|---|
 | 1 | Buyer vocabulary: nota vs struk, jasa vs servis, spare part vs suku cadang, mekanik vs teknisi (research Q22) | Buyer / Product | Struk, Nota servis, Jasa, Spare part, Mekanik | Every label and receipt line |
 | 2 | Tax display and whether PPN is inclusive/exclusive (Q7, PRD BR-002) | Buyer / counsel | Exclusive, 11%, configurable to 0 | Cart summary, receipts, reports |
-| 3 | Receipt header/footer content and legal text (Q10) | Buyer | Outlet name, address, plate, items, mechanic, totals, payment lines, thank-you | 35-column layout |
-| 4 | Printer width default and tested models (Q20, D-9) | Buyer / ops | 58 mm, 35 columns | Receipt preview and templates |
+| 3 | Receipt header/footer content and legal text (Q10) | Buyer | Outlet name, address, plate, items, mechanic, totals, payment lines, thank-you | 32-column layout |
+| 4 | Printer width default and tested models (Q20, D-9) | Buyer / ops | 58 mm, 32 columns | Receipt preview and templates |
 | 5 | Product name, wordmark, and app icon (D-7) | Buyer | Text wordmark "Workshop POS" | Branding only; tokens unchanged |
 | 6 | IBM Plex Mono entry in the license inventory | Ops / architecture | OFL-1.1 verified 2026-11-26 | Handover completeness |
 | 7 | Chart palette validation against real report shapes | Design / frontend | Categorical palette in §2.6 | Reports accessibility |

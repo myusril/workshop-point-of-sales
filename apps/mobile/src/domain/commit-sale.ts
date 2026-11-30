@@ -105,6 +105,16 @@ export async function commitLocalSale(
   }
 
   const clientKey = input.clientKey ?? generateClientKey(now);
+  // Mirrors the server's service-line rule (`order.vehicleId`), applied before
+  // the sale is accepted locally: a jasa line without a vehicle would sync as a
+  // permanent 400 and could never leave the outbox (H3).
+  const hasServiceLine = input.cart.lines.some((line) => line.lineType === "SERVICE");
+  if (hasServiceLine && !input.vehicle) {
+    throw new SaleRuleError(
+      "vehicle",
+      "Baris jasa memerlukan kendaraan. Pilih kendaraan lalu coba lagi.",
+    );
+  }
   const payload = syncApplyRequestSchema.parse(
     buildSalePayload({
       clientKey,

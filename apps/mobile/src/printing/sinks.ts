@@ -94,20 +94,21 @@ export function createPdfChannel(): ReceiptChannel {
       const result = await Print.printToFileAsync({
         html: receiptHtml(template, template.columns === 48 ? 80 : 58),
       });
-      if (await Sharing.isAvailableAsync()) {
-        try {
+      try {
+        if (await Sharing.isAvailableAsync()) {
           await Sharing.shareAsync(result.uri, {
             mimeType: "application/pdf",
             dialogTitle: "Simpan atau bagikan struk",
             UTI: "com.adobe.pdf",
           });
-        } finally {
-          // The share sheet has copied what it needs; do not leave PII in cache.
-          try {
-            new File(result.uri).delete();
-          } catch {
-            // Already removed or unavailable; the sign-out sweep also covers it.
-          }
+        }
+      } finally {
+        // The share sheet has copied what it needs; do not leave PII in cache,
+        // even when no share target exists.
+        try {
+          new File(result.uri).delete();
+        } catch {
+          // Already removed or unavailable; the sign-out sweep also covers it.
         }
       }
     },

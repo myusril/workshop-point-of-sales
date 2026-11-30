@@ -29,7 +29,7 @@ import {
   saveOutletSettings,
   saveVehicleHistory,
 } from "@/src/db/repository";
-import { cartPricing, planPayments } from "@/src/domain/sale";
+import { emptyCart, cartPricing, planPayments } from "@/src/domain/sale";
 import { commitLocalSale } from "@/src/domain/commit-sale";
 import { createNodeSqlDatabase } from "./helpers/node-sqlite";
 import {
@@ -40,6 +40,7 @@ import {
   testSettings,
   TEST_OUTLET_ID,
   TEST_PRODUCT_ID,
+  TEST_SERVICE_ID,
 } from "./helpers/fixtures";
 
 async function committedSale(db: Awaited<ReturnType<typeof createNodeSqlDatabase>>, key = "sale-test-000001") {
@@ -52,6 +53,12 @@ async function committedSale(db: Awaited<ReturnType<typeof createNodeSqlDatabase
     session: testSession(),
     outletName: "Outlet A",
     payments: plan.payments,
+    vehicle: {
+      id: "44444444-4444-4444-8444-444444444444",
+      plate: "B1234XYZ",
+      brand: "Honda",
+      model: "Beat",
+    },
     clientKey: key,
     now: new Date("2026-11-27T02:00:00.000Z"),
   });
@@ -81,6 +88,93 @@ describe("local sale commit and outbox (AC14.1, AC14.5)", () => {
       amount: "299700",
       changeAmount: "300",
     });
+    await db.close();
+  });
+
+  it("refuses an offline jasa sale without a vehicle and queues nothing (H3)", async () => {
+    const db = createNodeSqlDatabase();
+    await migrate(db);
+    const cart = {
+      ...emptyCart(),
+      lines: [
+        line({
+          lineKey: "service-only",
+          lineType: "SERVICE",
+          catalogItemId: TEST_SERVICE_ID,
+          description: "Jasa servis rem",
+          unitPrice: 100_000n,
+        }),
+      ],
+    };
+    const pricing = cartPricing(cart, 11);
+    const plan = planPayments(pricing.total, [{ method: "CASH", tendered: pricing.total }]);
+
+    await expect(
+      commitLocalSale(db, {
+        cart,
+        settings: testSettings(),
+        session: testSession(),
+        outletName: "Outlet A",
+        payments: plan.payments,
+        clientKey: "sale-h3-000001",
+      }),
+    ).rejects.toMatchObject({ field: "vehicle" });
+    expect(await listQueue(db)).toHaveLength(0);
+    expect(await getReceiptSnapshot(db, "sale-h3-000001")).toBeNull();
+    await db.close();
+  });
+
+  it("accepts the same jasa sale once a vehicle is attached (H3)", async () => {
+    const db = createNodeSqlDatabase();
+    await migrate(db);
+    const cart = {
+      ...emptyCart(),
+      lines: [
+        line({
+          lineKey: "service-only",
+          lineType: "SERVICE",
+          catalogItemId: TEST_SERVICE_ID,
+          description: "Jasa servis rem",
+          unitPrice: 100_000n,
+        }),
+      ],
+    };
+    const pricing = cartPricing(cart, 11);
+    const plan = planPayments(pricing.total, [{ method: "CASH", tendered: pricing.total }]);
+    const result = await commitLocalSale(db, {
+      cart,
+      settings: testSettings(),
+      session: testSession(),
+      outletName: "Outlet A",
+      payments: plan.payments,
+      vehicle: {
+        id: "44444444-4444-4444-8444-444444444444",
+        plate: "B1234XYZ",
+        brand: "Honda",
+        model: "Beat",
+      },
+      clientKey: "sale-h3-000002",
+    });
+    expect(result.payload.order.vehicleId).toBe("44444444-4444-4444-8444-444444444444");
+    expect(await listQueue(db)).toHaveLength(1);
+    await db.close();
+  });
+
+  it("keeps a product-only sale valid without a vehicle (H3)", async () => {
+    const db = createNodeSqlDatabase();
+    await migrate(db);
+    const cart = { ...emptyCart(), lines: [line()] };
+    const pricing = cartPricing(cart, 11);
+    const plan = planPayments(pricing.total, [{ method: "CASH", tendered: pricing.total }]);
+    await commitLocalSale(db, {
+      cart,
+      settings: testSettings(),
+      session: testSession(),
+      outletName: "Outlet A",
+      payments: plan.payments,
+      clientKey: "sale-h3-000003",
+    });
+    expect(await listQueue(db)).toHaveLength(1);
     await db.close();
   });
 

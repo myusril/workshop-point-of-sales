@@ -58,7 +58,10 @@ export function buildLocalReceipt(
     total: BigInt(snapshot.total),
     payments: snapshot.payments.map((payment) => ({
       method: payment.method,
-      amount: BigInt(payment.amount),
+      // Stored `amount` is the applied money (never the cash handed over). A
+      // paper receipt shows the tendered figure so it reconciles with
+      // `Kembali` by itself; accounting rows stay untouched (H7).
+      amount: BigInt(payment.amount) + BigInt(payment.changeAmount ?? "0"),
     })),
     paidTotal: snapshot.payments.reduce((sum, payment) => sum + BigInt(payment.amount), 0n),
     changeTotal: BigInt(snapshot.changeTotal),

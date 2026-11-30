@@ -6,7 +6,11 @@ import {
 } from "@/src/printing/bluetooth-transport";
 import { PrinterUnavailableError } from "@/src/printing/sinks";
 
-const printer: PrinterDevice = { name: "Xprinter XP-58", address: "66:77:88:99:AA:BB" };
+const printer: PrinterDevice = {
+  name: "Xprinter XP-58",
+  address: "66:77:88:99:AA:BB",
+  deviceClass: 0x0604,
+};
 
 function bridge(overrides: Partial<EscposBluetoothBridge> = {}): EscposBluetoothBridge {
   return {
@@ -97,7 +101,54 @@ describe("generic ESC/POS Bluetooth transport", () => {
     );
     transport.selectPrinter(printer);
     await expect(transport.print(Uint8Array.from([0x1b]))).rejects.toThrow(
-      "Gagal mencetak: read failed, socket might closed",
+      "Printer tidak terhubung.",
     );
+  });
+
+  it("lists only imaging-class devices, never a bonded wearable (H4)", async () => {
+    const wearable: PrinterDevice = {
+      name: "Fitness Band",
+      address: "AA:BB:CC:DD:EE:FF",
+      deviceClass: 0x0704,
+    };
+    const unknown: PrinterDevice = {
+      name: "Unknown",
+      address: "11:22:33:44:55:66",
+      deviceClass: 0x0000,
+    };
+    const transport = new BluetoothPrinterTransport(
+      deps({
+        loadModule: () =>
+          bridge({ listBondedPrinters: () => [wearable, printer, unknown] }),
+      }),
+    );
+    await expect(transport.listPrinters()).resolves.toEqual([printer]);
+  });
+
+  it("rejects a stalled write at the bounded timeout (H5)", async () => {
+    const print = jest.fn(() => new Promise<void>(() => undefined));
+    const cancelPrint = jest.fn();
+    const transport = new BluetoothPrinterTransport(
+      deps({
+        printTimeoutMs: 10,
+        loadModule: () => bridge({ print, cancelPrint }),
+      }),
+    );
+    transport.selectPrinter(printer);
+    const started = Date.now();
+    await expect(transport.print(Uint8Array.from([0x1b]))).rejects.toThrow(
+      "Printer tidak terhubung.",
+    );
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(cancelPrint).toHaveBeenCalled();
+  });
+
+  it("cancels a pending native write on request", () => {
+    const cancelPrint = jest.fn();
+    const transport = new BluetoothPrinterTransport(
+      deps({ loadModule: () => bridge({ cancelPrint }) }),
+    );
+    transport.cancel();
+    expect(cancelPrint).toHaveBeenCalledTimes(1);
   });
 });

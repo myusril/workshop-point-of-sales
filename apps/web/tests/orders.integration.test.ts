@@ -942,6 +942,10 @@ describe("void and refund (BR-008, AC9.1–AC9.5)", () => {
     const document = await receipts.getReceiptDocument(db, owner, orderId, "RECEIPT");
     expect(document.isVoided).toBe(true);
     expect(document.rows.join("\n")).toContain("DIBATALKAN");
+
+    // H6: the mobile reprint path reads this server status before printing.
+    const serverDetail = await orders.getOrderDetail(db, owner, orderId);
+    expect(serverDetail.item.status).toBe("VOID");
   });
 });
 
@@ -1034,6 +1038,20 @@ describe("RBAC and outlet scoping (BR-012)", () => {
     );
   });
 
+  it("rejects a service line without a vehicle, matching the mobile guard (H3)", async () => {
+    const error = await expectRejection(
+      () =>
+        orders.createOrder(db, cashierA, {
+          ...serviceOrderInput(cashierA),
+          vehicleId: null,
+        }),
+      "VALIDATION_ERROR",
+    );
+    expect(error.fieldErrors?.vehicleId?.[0]).toContain(
+      "Baris jasa memerlukan kendaraan",
+    );
+  });
+
   it("ignores a client-supplied total", async () => {
     const parsed = createOrderSchema.parse({
       ...serviceOrderInput(cashierA),
@@ -1053,7 +1071,7 @@ describe("receipts and estimates (FR-040, FR-047)", () => {
     const text = original.rows.join("\n");
 
     expect(original.paperWidth).toBe(58);
-    expect(original.columns).toBe(35);
+    expect(original.columns).toBe(32);
     expect(original.isReprint).toBe(false);
     expect(text).toContain("Kampas rem depan");
     expect(text).toContain("Ganti oli mesin");
@@ -1061,11 +1079,11 @@ describe("receipts and estimates (FR-040, FR-047)", () => {
     expect(text).toContain(core.formatIdr(30_000n));
     expect(text).toContain(core.formatIdr(29_700n));
     expect(text).toContain(core.formatIdr(299_700n));
-    expect(text).toContain("Tunai");
+    expect(text).toContain("Tunai diterima");
     expect(text).toContain("Kembali");
     expect(text).toContain("B1234XYZ");
     for (const row of original.rows) {
-      expect(row.length).toBeLessThanOrEqual(35);
+      expect(row.length).toBeLessThanOrEqual(32);
     }
 
     const first = await receipts.printReceiptDocument(
@@ -1105,7 +1123,7 @@ describe("receipts and estimates (FR-040, FR-047)", () => {
     const estimate = await receipts.getReceiptDocument(db, cashierA, orderId, "ESTIMATE");
     expect(estimate.title).toBe("ESTIMASI");
     expect(estimate.rows.join("\n")).toContain("Bukan bukti pembayaran.");
-    expect(estimate.rows.join("\n")).not.toContain("Tunai");
+    expect(estimate.rows.join("\n")).not.toContain("Tunai diterima");
   });
 
   it("honours the 80 mm template configured for the second outlet", async () => {

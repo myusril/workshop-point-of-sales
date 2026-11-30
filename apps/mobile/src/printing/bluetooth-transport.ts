@@ -23,10 +23,27 @@ import type {
 
 export type PrinterDevice = BondedPrinter;
 
+/** Android CoD major class 6 = imaging. Printers report 0x06xx (RPP02N 0x0604). */
+const BLUETOOTH_MAJOR_IMAGING = 0x06;
+
+/**
+ * A bonded device is offered as a print target only when its Class of Device
+ * says imaging. A bonded fitness band reports wearable (0x07xx) and must never
+ * be labelled `Cetak ke …` (H4).
+ */
+export function isPrinterClassDevice(device: PrinterDevice): boolean {
+  const major = (device.deviceClass & 0x1f00) >> 8;
+  return major === BLUETOOTH_MAJOR_IMAGING;
+}
+
+/** A bounded wait, so a dead socket never holds the receipt screen for 15 s. */
+export const PRINT_TIMEOUT_MS = 10_000;
+
 export interface EscposBluetoothBridge {
   isAvailable(): boolean;
   listBondedPrinters(): PrinterDevice[];
   print(address: string, bytes: number[]): Promise<void>;
+  cancelPrint?(): void;
 }
 
 export interface BluetoothTransportDeps {
@@ -34,6 +51,7 @@ export interface BluetoothTransportDeps {
   osVersion: number;
   loadModule(): EscposBluetoothBridge | null;
   requestConnectPermission(osVersion: number): Promise<boolean>;
+  printTimeoutMs?: number;
 }
 
 function loadNativeModule(): EscposBluetoothBridge | null {
@@ -113,13 +131,9 @@ export class BluetoothPrinterTransport implements PrinterTransport {
       );
     }
     try {
-      return bridge.listBondedPrinters();
-    } catch (error) {
-      throw new PrinterUnavailableError(
-        error instanceof Error && error.message
-          ? error.message
-          : "Daftar printer tidak dapat dibaca.",
-      );
+      return bridge.listBondedPrinters().filter(isPrinterClassDevice);
+    } catch {
+      throw new PrinterUnavailableError("Daftar printer tidak dapat dibaca.");
     }
   }
 
@@ -132,18 +146,71 @@ export class BluetoothPrinterTransport implements PrinterTransport {
   }
 
   async print(bytes: Uint8Array): Promise<void> {
-    if (!this.selected) {
+    const selected = this.selected;
+    if (!selected) {
       throw new PrinterUnavailableError("Pilih printer terlebih dahulu.");
     }
     const bridge = this.bridge();
+    const timeoutMs = this.deps.printTimeoutMs ?? PRINT_TIMEOUT_MS;
+    const { promise, resolve, reject } = Promise.withResolvers<void>();
+    let settled = false;
+    const timeout = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      // Close the stalled SPP socket; the UI must not wait ~15 s.
+      try {
+        bridge.cancelPrint?.();
+      } catch {
+        // Best effort: the timeout still releases the screen.
+      }
+      reject(new PrinterUnavailableError());
+    }, timeoutMs);
+
     try {
-      await bridge.print(this.selected.address, Array.from(bytes));
+      bridge.print(selected.address, Array.from(bytes)).then(
+        () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timeout);
+          resolve();
+        },
+        (error: unknown) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timeout);
+          // Raw Java transport text (English, socket internals) never reaches
+          // the cashier; the designed copy is the whole message.
+          reject(
+            error instanceof PrinterUnavailableError
+              ? error
+              : new PrinterUnavailableError(),
+          );
+        },
+      );
+    } catch {
+      // A synchronous bridge throw must also release the timer and the screen.
+      if (!settled) {
+        settled = true;
+        clearTimeout(timeout);
+        reject(new PrinterUnavailableError());
+      }
+    }
+
+    try {
+      await promise;
     } catch (error) {
-      const detail =
-        error instanceof Error && error.message
-          ? error.message
-          : "Printer tidak merespons.";
-      throw new PrinterUnavailableError(`Gagal mencetak: ${detail}`);
+      throw error instanceof PrinterUnavailableError
+        ? error
+        : new PrinterUnavailableError();
+    }
+  }
+
+  /** Best-effort cancellation of a pending write (H5 cancel path). */
+  cancel(): void {
+    try {
+      this.deps.loadModule()?.cancelPrint?.();
+    } catch {
+      // The UI has already released; nothing else to report.
     }
   }
 }
