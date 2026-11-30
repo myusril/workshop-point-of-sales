@@ -11,6 +11,8 @@ import type {
 } from "@workshop-pos/contracts";
 
 import { AuditTable } from "../components/audit/audit-table";
+import { ReportExportButton } from "../components/reports/report-export";
+import { ReportFilter } from "../components/reports/report-filter";
 import {
   DailySalesTable,
   PaymentMixTable,
@@ -266,5 +268,104 @@ describe("audit table", () => {
   it("renders an explicit empty state for a filtered result", () => {
     const html = renderToStaticMarkup(<AuditTable items={[]} />);
     expect(html).toContain("Tidak ada entri audit");
+  });
+});
+
+describe("report outlet identity (P7)", () => {
+  const longName =
+    "Outlet Cabang Jalan Raya Margonda Raya Nomor Seratus Dua Puluh Tujuh Dekat Jembatan Flyover";
+
+  function filter(overrides: { outletName?: string; canExport?: boolean } = {}) {
+    return renderToStaticMarkup(
+      <ReportFilter
+        kind="daily-sales"
+        from="2026-11-27"
+        to="2026-11-27"
+        outletId={OUTLET.id}
+        outletName={overrides.outletName ?? OUTLET.name}
+        canExport={overrides.canExport ?? true}
+      />,
+    );
+  }
+
+  it("shows the one active outlet and never offers another scope", () => {
+    const html = filter();
+    expect(html).toContain("Outlet aktif");
+    expect(html).toContain("Outlet Pusat");
+    expect(html).not.toContain("<select");
+    expect(html).not.toContain("Semua outlet");
+    expect(html).not.toContain('name="outletId"');
+    expect(html).not.toContain("Seluruh outlet");
+  });
+
+  it("names the outlet in the export control", () => {
+    const html = filter();
+    expect(html).toContain(
+      'aria-label="Unduh CSV Penjualan harian untuk Outlet Pusat"',
+    );
+    expect(html).toContain("type=\"button\"");
+    expect(html).toContain('role="status"');
+    expect(html).toContain('aria-live="polite"');
+  });
+
+  it("hides export from a Cashier read-only view", () => {
+    const html = filter({ canExport: false });
+    expect(html).not.toContain("Unduh CSV");
+    expect(html).toContain("Outlet Pusat");
+  });
+
+  it("keeps a long outlet name intact and reachable", () => {
+    const html = filter({ outletName: longName });
+    expect(html).toContain(longName);
+    expect(html).toContain(`title="${longName}"`);
+    expect(html).toContain(`untuk ${longName}`);
+  });
+
+  it("renders one usable date field for single-date reports", () => {
+    const endOfDay = renderToStaticMarkup(
+      <ReportFilter
+        kind="end-of-day"
+        from="2026-11-27"
+        to="2026-11-27"
+        outletId={OUTLET.id}
+        outletName={OUTLET.name}
+        canExport
+      />,
+    );
+    expect(endOfDay).toContain('name="from"');
+    expect(endOfDay).not.toContain('name="to"');
+    expect(endOfDay).not.toContain('disabled=""');
+    expect(endOfDay.match(/type="date"/g)).toHaveLength(1);
+    expect(endOfDay).toContain(">Tanggal<");
+
+    const valuation = renderToStaticMarkup(
+      <ReportFilter
+        kind="stock-valuation"
+        from="2026-11-27"
+        to="2026-11-27"
+        outletId={OUTLET.id}
+        outletName={OUTLET.name}
+        canExport
+      />,
+    );
+    expect(valuation).toContain('name="to"');
+    expect(valuation).not.toContain('name="from"');
+    expect(valuation).not.toContain('disabled=""');
+    expect(valuation.match(/type="date"/g)).toHaveLength(1);
+    expect(valuation).toContain("Tanggal valuasi");
+  });
+
+  it("renders no success or error announcement before the export runs", () => {
+    const html = renderToStaticMarkup(
+      <ReportExportButton
+        href="/api/v1/export/reports/daily-sales"
+        outletName={OUTLET.name}
+        reportLabel="Penjualan harian"
+      />,
+    );
+    expect(html).toContain("Unduh CSV");
+    expect(html).not.toContain("diunduh:");
+    expect(html).not.toContain("tidak dapat dibuat");
+    expect(html).toContain('type="button"');
   });
 });

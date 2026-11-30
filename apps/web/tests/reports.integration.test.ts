@@ -1,10 +1,12 @@
 import { fileURLToPath } from "node:url";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { AuthContext, AuthError } from "@workshop-pos/auth";
+import type { ExportReportKind } from "@workshop-pos/contracts";
+import { todayBusinessDate } from "@workshop-pos/core";
 import type { Database } from "@workshop-pos/db";
 
 import type * as AuthModule from "@workshop-pos/auth";
@@ -13,6 +15,7 @@ import type * as DbModule from "@workshop-pos/db";
 import type * as ExportModule from "../lib/export-csv";
 import type * as ReportModule from "../lib/report-service";
 import type * as SettingsModule from "../lib/settings-service";
+import type * as TransferModule from "../app/api/v1/inventory/transfers/_lib/transfer-service";
 
 /**
  * WP8 report, export, audit, and settings integration coverage.
@@ -54,6 +57,7 @@ const VEHICLE_ID = "c8000000-0000-4000-8000-000000000002";
 const P1 = "c8000000-0000-4000-8000-000000000003";
 const P2 = "c8000000-0000-4000-8000-000000000004";
 const P3 = "c8000000-0000-4000-8000-000000000005";
+const P4 = "c8000000-0000-4000-8000-000000000008";
 const S1 = "c8000000-0000-4000-8000-000000000006";
 const S2 = "c8000000-0000-4000-8000-000000000007";
 
@@ -83,6 +87,7 @@ let reports: typeof ReportModule;
 let audit: typeof AuditModule;
 let settingsService: typeof SettingsModule;
 let exporter: typeof ExportModule;
+let transfers: typeof TransferModule;
 
 let owner: AuthContext;
 let admin: AuthContext;
@@ -154,6 +159,7 @@ beforeAll(async () => {
   audit = await import("../lib/audit-service");
   settingsService = await import("../lib/settings-service");
   exporter = await import("../lib/export-csv");
+  transfers = await import("../app/api/v1/inventory/transfers/_lib/transfer-service");
   const { migrate } = await import("drizzle-orm/node-postgres/migrator");
 
   await resetSchema();
@@ -255,6 +261,15 @@ beforeAll(async () => {
       cost: 10_000n,
       price: 75_000n,
     },
+    {
+      id: P4,
+      businessId: BUSINESS_ID,
+      outletId: OUTLET_B,
+      sku: "FLT-804",
+      name: "Filter oli",
+      cost: 20_000n,
+      price: 40_000n,
+    },
   ]);
   await db.insert(tables.services).values([
     {
@@ -314,6 +329,18 @@ beforeAll(async () => {
       quantityAfter: 1,
       sourceType: "STOCK_IN",
       reason: "Stok awal",
+      createdBy: OWNER_ID,
+      createdAt: new Date("2026-11-26T03:00:00.000Z"),
+    },
+    {
+      businessId: BUSINESS_ID,
+      outletId: OUTLET_B,
+      productId: P4,
+      entryType: "STOCK_IN",
+      quantityBefore: 0,
+      quantityAfter: 6,
+      sourceType: "STOCK_IN",
+      reason: "Stok awal cabang",
       createdBy: OWNER_ID,
       createdAt: new Date("2026-11-26T03:00:00.000Z"),
     },
@@ -914,11 +941,312 @@ describe("CSV export (FR-066, AC19)", () => {
   });
 
   it("records a successful export in the audit log", async () => {
-    const rows = await db
-      .select({ id: tables.auditLog.id })
+    const countExports = async () =>
+      (
+        await db
+          .select({ id: tables.auditLog.id })
+          .from(tables.auditLog)
+          .where(eq(tables.auditLog.action, "report.exported"))
+      ).length;
+    const before = await countExports();
+    await exporter.buildReportCsv(db, owner, "technician-productivity", {
+      from: DATE,
+      to: DATE,
+      outletId: OUTLET_A,
+    });
+    expect(await countExports()).toBe(before + 1);
+  });
+});
+
+describe("P7 outlet-scoped report and export identity", () => {
+  function ownerAt(outletId: string): AuthContext {
+    return makeContext(OWNER_ID, "Rina Uji", "OWNER", [OUTLET_A, OUTLET_B], outletId);
+  }
+
+  it("names exactly one outlet in every report CSV filename and header", async () => {
+    const expectations: Array<[ExportReportKind, string]> = [
+      ["daily-sales", "laporan-penjualan-harian-outlet-pusat-b8000000-2026-11-27.csv"],
+      ["payment-mix", "laporan-komposisi-pembayaran-outlet-pusat-b8000000-2026-11-27.csv"],
+      ["service-product", "laporan-jasa-dan-produk-outlet-pusat-b8000000-2026-11-27.csv"],
+      [
+        "technician-productivity",
+        "laporan-produktivitas-teknisi-outlet-pusat-b8000000-2026-11-27.csv",
+      ],
+      ["stock-valuation", "laporan-valuasi-stok-outlet-pusat-b8000000-2026-11-27.csv"],
+      ["end-of-day", "laporan-akhir-hari-outlet-pusat-b8000000-2026-11-27.csv"],
+    ];
+
+    for (const [kind, filename] of expectations) {
+      const result = await exporter.buildReportCsv(db, owner, kind, {
+        from: DATE,
+        to: DATE,
+        outletId: OUTLET_A,
+      });
+      expect(result.filename, kind).toBe(filename);
+      expect(result.filename, kind).toMatch(/^[a-z0-9.-]+$/);
+      expect(result.filename, kind).not.toContain("/");
+      expect(result.filename, kind).not.toContain("\\");
+      expect(result.content, kind).toContain("Outlet");
+      expect(result.content, kind).toContain("Outlet Pusat");
+      expect(result.content, kind).not.toContain("Outlet Cabang");
+    }
+
+    const ledger = await exporter.buildLedgerCsv(db, owner, {
+      from: DATE,
+      to: DATE,
+      outletId: OUTLET_A,
+    });
+    expect(ledger.filename).toBe("buku-besar-stok-outlet-pusat-b8000000-2026-11-27.csv");
+    expect(ledger.content).toContain("Waktu,Outlet,");
+    expect(ledger.content).toContain("Outlet Pusat");
+    expect(ledger.content).not.toContain("Outlet Cabang");
+  });
+
+  it("sanitises an outlet name into a safe filename identifier", () => {
+    expect(exporter.outletFileSlug(" O'Reilly — Cabang / Utara ", OUTLET_A)).toBe(
+      "o-reilly-cabang-utara-b8000000",
+    );
+    expect(exporter.outletFileSlug("Bengkel \u00c4\u00d6", OUTLET_A)).toBe("bengkel-ao-b8000000");
+    expect(exporter.outletFileSlug("***", OUTLET_A)).toBe("outlet-b8000000");
+    expect(exporter.outletFileSlug("Cabang\u0000Satu", OUTLET_A)).toBe("cabang-satu-b8000000");
+    expect(exporter.outletFileSlug("0812-3456-7899", OUTLET_A)).toBe("0812-3456-7899-b8000000");
+  });
+
+  it("uses a range filename and keeps outlet B rows out of outlet A", async () => {
+    const range = await exporter.buildReportCsv(db, owner, "daily-sales", {
+      from: PRIOR,
+      to: DATE,
+      outletId: OUTLET_A,
+    });
+    expect(range.filename).toBe(
+      "laporan-penjualan-harian-outlet-pusat-b8000000-2026-11-26_2026-11-27.csv",
+    );
+
+    const outletB = await exporter.buildReportCsv(db, ownerAt(OUTLET_B), "daily-sales", {
+      from: DATE,
+      to: DATE,
+      outletId: OUTLET_B,
+    });
+    expect(outletB.filename).toBe(
+      "laporan-penjualan-harian-outlet-cabang-b8000000-2026-11-27.csv",
+    );
+    expect(outletB.content).toContain(
+      "2026-11-27,Outlet Cabang,0,0,0,0,0,1,0,1,500000,0,0,500000",
+    );
+    expect(outletB.content).not.toContain("Outlet Pusat");
+    expect(outletB.content).not.toContain("499700");
+  });
+
+  it("refuses a report export beyond the 366-day screen range", async () => {
+    await expectRejection(
+      () =>
+        exporter.buildReportCsv(db, owner, "daily-sales", {
+          from: "2020-01-01",
+          to: "2026-01-01",
+          outletId: OUTLET_A,
+        }),
+      "VALIDATION_ERROR",
+    );
+  });
+
+  it("refuses and audits an export requested for another outlet", async () => {
+    const countDenials = async () =>
+      (
+        await db
+          .select({ id: tables.auditLog.id })
+          .from(tables.auditLog)
+          .where(eq(tables.auditLog.action, "rbac.cross_outlet_denied"))
+      ).length;
+    const before = await countDenials();
+    const startedAt = new Date();
+
+    await expectRejection(
+      () =>
+        exporter.buildReportCsv(db, owner, "daily-sales", {
+          from: DATE,
+          to: DATE,
+          outletId: OUTLET_B,
+        }),
+      "FORBIDDEN",
+    );
+    await expectRejection(
+      () =>
+        exporter.buildLedgerCsv(db, owner, {
+          from: DATE,
+          to: DATE,
+          outletId: OUTLET_B,
+        }),
+      "FORBIDDEN",
+    );
+
+    expect(await countDenials()).toBe(before + 2);
+    const denials = await db
+      .select({ outletId: tables.auditLog.outletId, after: tables.auditLog.after })
       .from(tables.auditLog)
-      .where(eq(tables.auditLog.action, "report.exported"));
-    expect(rows.length).toBeGreaterThan(0);
+      .where(
+        and(
+          eq(tables.auditLog.action, "rbac.cross_outlet_denied"),
+          gte(tables.auditLog.createdAt, startedAt),
+        ),
+      );
+    expect(denials).toHaveLength(2);
+    expect(denials.every((row) => row.outletId === OUTLET_B)).toBe(true);
+    expect(JSON.stringify(denials)).not.toContain("Outlet Cabang");
+  });
+
+  it("audits the export with the active outlet and row count only", async () => {
+    const countAction = async (action: string) =>
+      (
+        await db
+          .select({ id: tables.auditLog.id })
+          .from(tables.auditLog)
+          .where(eq(tables.auditLog.action, action))
+      ).length;
+
+    const reportBefore = await countAction("report.exported");
+    await exporter.buildReportCsv(db, owner, "payment-mix", {
+      from: DATE,
+      to: DATE,
+      outletId: OUTLET_A,
+    });
+    expect(await countAction("report.exported")).toBe(reportBefore + 1);
+    const [reportAudit] = await db
+      .select({ outletId: tables.auditLog.outletId, after: tables.auditLog.after })
+      .from(tables.auditLog)
+      .where(eq(tables.auditLog.action, "report.exported"))
+      .orderBy(desc(tables.auditLog.createdAt))
+      .limit(1);
+    expect(reportAudit?.outletId).toBe(OUTLET_A);
+    expect(reportAudit?.after).toMatchObject({ from: DATE, to: DATE, rows: 4 });
+    expect(JSON.stringify(reportAudit?.after)).not.toContain("0812");
+
+    const ledgerBefore = await countAction("ledger.exported");
+    const ledger = await exporter.buildLedgerCsv(db, owner, {
+      from: DATE,
+      to: DATE,
+      outletId: OUTLET_A,
+    });
+    expect(await countAction("ledger.exported")).toBe(ledgerBefore + 1);
+    const [ledgerAudit] = await db
+      .select({ outletId: tables.auditLog.outletId, after: tables.auditLog.after })
+      .from(tables.auditLog)
+      .where(eq(tables.auditLog.action, "ledger.exported"))
+      .orderBy(desc(tables.auditLog.createdAt))
+      .limit(1);
+    expect(ledgerAudit?.outletId).toBe(OUTLET_A);
+    expect(ledgerAudit?.after).toMatchObject({
+      from: DATE,
+      to: DATE,
+      rows: ledger.rowCount,
+    });
+    expect(JSON.stringify(ledgerAudit?.after)).not.toContain("0812");
+  });
+
+  it("pulls transfer legs into valuation and movement but never into revenue", async () => {
+    const asOf = todayBusinessDate();
+    const ownerAtB = ownerAt(OUTLET_B);
+    const before = {
+      daily: await reports.getDailySalesReport(db, owner, {
+        from: asOf,
+        to: asOf,
+        outletId: OUTLET_A,
+      }),
+      mix: await reports.getPaymentMixReport(db, owner, {
+        from: asOf,
+        to: asOf,
+        outletId: OUTLET_A,
+      }),
+      eod: await reports.getEndOfDayReport(db, owner, { date: asOf, outletId: OUTLET_A }),
+      valuation: await reports.getStockValuationReport(db, owner, {
+        asOf,
+        outletId: OUTLET_A,
+      }),
+      orders: (await db.select({ id: tables.orders.id }).from(tables.orders)).length,
+      payments: (await db.select({ id: tables.payments.id }).from(tables.payments)).length,
+      refunds: (await db.select({ id: tables.refunds.id }).from(tables.refunds)).length,
+    };
+
+    await transfers.createStockTransfer(db, owner, {
+      sourceOutletId: OUTLET_A,
+      destinationOutletId: OUTLET_B,
+      sourceProductId: P2,
+      destinationProductId: P4,
+      quantity: 2,
+      reason: "Pindah stok untuk laporan P7",
+      idempotencyKey: "p7-report-transfer-key-0001",
+    });
+
+    const valuationA = await reports.getStockValuationReport(db, owner, {
+      asOf,
+      outletId: OUTLET_A,
+    });
+    const valuationB = await reports.getStockValuationReport(db, ownerAtB, {
+      asOf,
+      outletId: OUTLET_B,
+    });
+    expect(
+      valuationA.items.find((item) => item.productId === P2)?.onHand,
+    ).toBe(3);
+    expect(
+      valuationB.items.find((item) => item.productId === P4)?.onHand,
+    ).toBe(8);
+    expect(BigInt(before.valuation.totalValue) - BigInt(valuationA.totalValue)).toBe(
+      100_000n,
+    );
+
+    const daily = await reports.getDailySalesReport(db, owner, {
+      from: asOf,
+      to: asOf,
+      outletId: OUTLET_A,
+    });
+    const mix = await reports.getPaymentMixReport(db, owner, {
+      from: asOf,
+      to: asOf,
+      outletId: OUTLET_A,
+    });
+    const eod = await reports.getEndOfDayReport(db, owner, { date: asOf, outletId: OUTLET_A });
+    expect(daily.totals.figures).toEqual(before.daily.totals.figures);
+    expect(daily.totals.figures).toEqual({
+      orderCount: 0,
+      grossSales: "0",
+      discounts: "0",
+      tax: "0",
+      netSales: "0",
+    });
+    expect(mix.methods).toEqual(before.mix.methods);
+    expect(mix.totalNet).toBe("0");
+    expect(mix.expectedCash).toBe("0");
+    expect(eod.figures).toEqual(before.eod.figures);
+    expect(eod.figures.tax).toBe("0");
+    expect(eod.figures.netSales).toBe("0");
+    expect(eod.voids).toEqual([]);
+    expect((await db.select({ id: tables.orders.id }).from(tables.orders)).length).toBe(
+      before.orders,
+    );
+    expect((await db.select({ id: tables.payments.id }).from(tables.payments)).length).toBe(
+      before.payments,
+    );
+    expect((await db.select({ id: tables.refunds.id }).from(tables.refunds)).length).toBe(
+      before.refunds,
+    );
+
+    const ledgerA = await exporter.buildLedgerCsv(db, owner, {
+      from: asOf,
+      to: asOf,
+      outletId: OUTLET_A,
+    });
+    const ledgerB = await exporter.buildLedgerCsv(db, ownerAtB, {
+      from: asOf,
+      to: asOf,
+      outletId: OUTLET_B,
+    });
+    expect(ledgerA.filename).toBe(
+      `buku-besar-stok-outlet-pusat-b8000000-${asOf}.csv`,
+    );
+    expect(ledgerA.content).toContain("Transfer keluar");
+    expect(ledgerA.content).not.toContain("Transfer masuk");
+    expect(ledgerB.content).toContain("Transfer masuk");
+    expect(ledgerB.content).not.toContain("Transfer keluar");
   });
 });
 

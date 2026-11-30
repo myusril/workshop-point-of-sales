@@ -1,6 +1,9 @@
 import { AuthError, can, type AuthContext } from "@workshop-pos/auth";
 import {
+  reportDateQuerySchema,
   reportKindSchema,
+  reportRangeQuerySchema,
+  stockValuationQuerySchema,
   type ReportKind,
   type ReportRangeQuery,
   type ReportResponse,
@@ -69,6 +72,23 @@ function resolveDate(value: string | undefined, fallback: string): string {
   return value && isBusinessDate(value) ? value : fallback;
 }
 
+function validatePeriod(kind: ReportKind, from: string, to: string) {
+  return kind === "stock-valuation"
+    ? stockValuationQuerySchema.safeParse({ asOf: to })
+    : kind === "end-of-day"
+      ? reportDateQuerySchema.safeParse({ date: from })
+      : reportRangeQuerySchema.safeParse({ from, to });
+}
+
+/** The visible period names the same dates the table and CSV use. */
+function periodLabel(kind: ReportKind, from: string, to: string): string {
+  if (kind === "end-of-day") return `Tanggal ${formatWibDate(`${from}T00:00:00+07:00`)}`;
+  if (kind === "stock-valuation") return `per ${formatWibDate(`${to}T00:00:00+07:00`)}`;
+  return from === to
+    ? `Tanggal ${formatWibDate(`${from}T00:00:00+07:00`)}`
+    : `${formatWibDate(`${from}T00:00:00+07:00`)}–${formatWibDate(`${to}T00:00:00+07:00`)}`;
+}
+
 export default async function ReportsPage({ searchParams }: ReportsPageProps) {
   const params = await searchParams;
   const authContext = await requirePageAuthContext();
@@ -95,18 +115,23 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
   const kind: ReportKind = parsedKind.success ? parsedKind.data : "daily-sales";
   const today = todayBusinessDate();
   const from = resolveDate(firstValue(params.from), today);
-  const to = resolveDate(firstValue(params.to), from);
+  // A single-date report never inherits a stale second date from the URL.
+  const to = kind === "end-of-day" ? from : resolveDate(firstValue(params.to), from);
   // The active outlet is the only report scope; a query parameter can never
   // widen the page to another outlet or a consolidated total.
   const outletId = activeOutlet.id;
-  const canExport = can(session.user.role, "export_csv");
+  const periodValid = validatePeriod(kind, from, to).success;
+  const canExport = can(session.user.role, "export_csv") && periodValid;
 
   return (
     <main className="bo-page">
       <PageHeader
-        title="Laporan"
-        description={`${REPORT_DESCRIPTIONS[kind]} Outlet aktif: ${activeOutlet.name}.`}
+        title={`Laporan ${activeOutlet.name}`}
+        description={`${REPORT_LABELS[kind]} · ${periodLabel(kind, from, to)}. ${REPORT_DESCRIPTIONS[kind]}`}
       />
+      <p className="bo-page-header__description [overflow-wrap:anywhere]">
+        Outlet aktif: {activeOutlet.name}.
+      </p>
 
       <div className="bo-stack">
         <ReportNav current={kind} query={{ from, to }} />
@@ -115,18 +140,25 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
           from={from}
           to={to}
           outletId={outletId}
-          outlets={[activeOutlet]}
+          outletName={activeOutlet.name}
           canExport={canExport}
         />
 
         <Suspense
-          fallback={<TableSkeleton label="Memuat laporan…" testId="reports-loading" />}
+          fallback={
+            <TableSkeleton
+              label="Memuat laporan…"
+              testId="reports-loading"
+              withFilterBar={false}
+            />
+          }
         >
           <ReportData
             kind={kind}
             from={from}
             to={to}
             outletId={outletId}
+            outletName={activeOutlet.name}
             context={authContext}
           />
         </Suspense>
@@ -140,12 +172,13 @@ interface ReportDataProps {
   from: string;
   to: string;
   outletId: string;
+  outletName: string;
   context: AuthContext;
 }
 
 type LoadedReport =
   | { ok: true; report: ReportResponse }
-  | { ok: false; message: string };
+  | { ok: false; message: string; retry: "same" | "reset" };
 
 async function loadReport({
   kind,
@@ -154,6 +187,15 @@ async function loadReport({
   outletId,
   context,
 }: ReportDataProps): Promise<LoadedReport> {
+  const validation = validatePeriod(kind, from, to);
+  if (!validation.success) {
+    return {
+      ok: false,
+      message: validation.error.issues[0]?.message ?? "Periode laporan tidak valid.",
+      retry: "reset",
+    };
+  }
+
   const db = getAuthRuntime().db;
   const range: ReportRangeQuery = { from, to, outletId };
 
@@ -188,40 +230,38 @@ async function loadReport({
         error instanceof AuthError
           ? error.message
           : "Laporan gagal dimuat. Periksa koneksi, lalu coba lagi.",
+      retry: "same",
     };
   }
 }
 
 async function ReportData(props: ReportDataProps) {
   const result = await loadReport(props);
-  const retryHref = buildQueryHref("/reports", {
-    report: props.kind,
-    from: props.from,
-    to: props.to,
-    outletId: props.outletId,
-  });
+  const retryHref = buildQueryHref(
+    "/reports",
+    result.ok || result.retry === "same"
+      ? { report: props.kind, from: props.from, to: props.to }
+      : { report: props.kind },
+  );
 
   if (!result.ok) {
     return (
-      <section className="bo-panel" aria-labelledby="report-error-title">
-        <div className="bo-panel__header">
-          <h2 className="bo-panel__title" id="report-error-title">
-            Laporan
-          </h2>
-        </div>
-        <div className="bo-panel__body">
-          <ErrorState
-            title="Laporan gagal dimuat."
-            actions={
-              <Link className={buttonVariants({ variant: "secondary" })} href={retryHref}>
-                Coba lagi
-              </Link>
-            }
-          >
-            {result.message} Angka tidak ditampilkan agar tidak menyesatkan.
-          </ErrorState>
-        </div>
-      </section>
+      <ReportPanel
+        id="report-error"
+        title={REPORT_LABELS[props.kind]}
+        outletName={props.outletName}
+      >
+        <ErrorState
+          title="Laporan gagal dimuat."
+          actions={
+            <Link className={buttonVariants({ variant: "secondary" })} href={retryHref}>
+              Coba lagi
+            </Link>
+          }
+        >
+          {result.message} Angka tidak ditampilkan agar tidak menyesatkan.
+        </ErrorState>
+      </ReportPanel>
     );
   }
 
@@ -229,23 +269,30 @@ async function ReportData(props: ReportDataProps) {
 }
 
 function ReportPanel({
+  id,
   title,
   outletName,
   children,
   flush = false,
 }: {
+  id: string;
   title: string;
   outletName: string;
   children: ReactNode;
   flush?: boolean;
 }) {
   return (
-    <section className="bo-panel" aria-labelledby="report-panel-title">
+    <section className="bo-panel" aria-labelledby={`${id}-title ${id}-outlet`}>
       <div className="bo-panel__header">
-        <h2 className="bo-panel__title" id="report-panel-title">
+        <h2 className="bo-panel__title" id={`${id}-title`}>
           {title}
         </h2>
-        <span className="bo-panel__meta">{outletName}</span>
+        <span
+          className="bo-panel__meta min-w-0 [overflow-wrap:anywhere]"
+          id={`${id}-outlet`}
+        >
+          {outletName}
+        </span>
       </div>
       <div className={`bo-panel__body${flush ? " bo-panel__body--flush" : ""}`}>{children}</div>
     </section>
@@ -256,31 +303,51 @@ function ReportView({ report }: { report: ReportResponse }) {
   switch (report.report) {
     case "daily-sales":
       return (
-        <ReportPanel title={REPORT_LABELS[report.report]} outletName={report.outlet.name} flush>
+        <ReportPanel
+          id="daily-sales"
+          title={REPORT_LABELS[report.report]}
+          outletName={report.outlet.name}
+          flush
+        >
           <DailySalesTable report={report} />
         </ReportPanel>
       );
     case "payment-mix":
       return (
-        <ReportPanel title={REPORT_LABELS[report.report]} outletName={report.outlet.name} flush>
+        <ReportPanel
+          id="payment-mix"
+          title={REPORT_LABELS[report.report]}
+          outletName={report.outlet.name}
+          flush
+        >
           <PaymentMixTable report={report} />
         </ReportPanel>
       );
     case "service-product":
       return (
-        <ReportPanel title={REPORT_LABELS[report.report]} outletName={report.outlet.name} flush>
+        <ReportPanel
+          id="service-product"
+          title={REPORT_LABELS[report.report]}
+          outletName={report.outlet.name}
+          flush
+        >
           <ServiceProductTable report={report} />
         </ReportPanel>
       );
     case "technician-productivity":
       return (
-        <ReportPanel title={REPORT_LABELS[report.report]} outletName={report.outlet.name}>
+        <ReportPanel
+          id="technician-productivity"
+          title={REPORT_LABELS[report.report]}
+          outletName={report.outlet.name}
+        >
           <TechnicianTable report={report} />
         </ReportPanel>
       );
     case "stock-valuation":
       return (
         <ReportPanel
+          id="stock-valuation"
           title={`Valuasi stok per ${formatWibDate(`${report.asOf}T00:00:00+07:00`)}`}
           outletName={report.outlet.name}
           flush
@@ -297,56 +364,45 @@ function ReportView({ report }: { report: ReportResponse }) {
               Angka di bawah adalah nol yang eksplisit; tidak ada baris yang dikarang.
             </EmptyState>
           ) : null}
-          <section className="bo-panel" aria-labelledby="report-panel-title">
-            <div className="bo-panel__header">
-              <h2 className="bo-panel__title" id="report-panel-title">
-                Akhir hari {formatWibDate(`${report.date}T00:00:00+07:00`)}
-              </h2>
-              <span className="bo-panel__meta">{report.outlet.name}</span>
-            </div>
-            <div className="bo-panel__body">
-              <SalesFiguresSummary report={report} />
-            </div>
-          </section>
-          <section className="bo-panel" aria-labelledby="eod-status-title">
-            <div className="bo-panel__header">
-              <h2 className="bo-panel__title" id="eod-status-title">
-                Jumlah transaksi menurut status
-              </h2>
-            </div>
-            <div className="bo-panel__body bo-panel__body--flush">
-              <StatusCountsTable counts={report.countsByStatus} />
-            </div>
-          </section>
-          <section className="bo-panel" aria-labelledby="eod-payment-title">
-            <div className="bo-panel__header">
-              <h2 className="bo-panel__title" id="eod-payment-title">
-                Komposisi pembayaran
-              </h2>
-            </div>
-            <div className="bo-panel__body bo-panel__body--flush">
-              <PaymentMixTable
-                report={{
-                  report: "payment-mix",
-                  outlet: report.outlet,
-                  from: report.date,
-                  to: report.date,
-                  generatedAt: report.generatedAt,
-                  ...report.paymentMix,
-                }}
-              />
-            </div>
-          </section>
-          <section className="bo-panel" aria-labelledby="eod-void-title">
-            <div className="bo-panel__header">
-              <h2 className="bo-panel__title" id="eod-void-title">
-                Transaksi dibatalkan
-              </h2>
-            </div>
-            <div className="bo-panel__body">
-              <VoidsTable report={report} />
-            </div>
-          </section>
+          <ReportPanel
+            id="eod-summary"
+            title={`Akhir hari ${formatWibDate(`${report.date}T00:00:00+07:00`)}`}
+            outletName={report.outlet.name}
+          >
+            <SalesFiguresSummary report={report} />
+          </ReportPanel>
+          <ReportPanel
+            id="eod-status"
+            title="Jumlah transaksi menurut status"
+            outletName={report.outlet.name}
+            flush
+          >
+            <StatusCountsTable counts={report.countsByStatus} />
+          </ReportPanel>
+          <ReportPanel
+            id="eod-payment"
+            title="Komposisi pembayaran"
+            outletName={report.outlet.name}
+            flush
+          >
+            <PaymentMixTable
+              report={{
+                report: "payment-mix",
+                outlet: report.outlet,
+                from: report.date,
+                to: report.date,
+                generatedAt: report.generatedAt,
+                ...report.paymentMix,
+              }}
+            />
+          </ReportPanel>
+          <ReportPanel
+            id="eod-void"
+            title="Transaksi dibatalkan"
+            outletName={report.outlet.name}
+          >
+            <VoidsTable report={report} />
+          </ReportPanel>
         </div>
       );
     }

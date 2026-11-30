@@ -2,6 +2,8 @@ import { and, asc, eq, gte, lt } from "drizzle-orm";
 
 import { assertPermission, AuthError, type AuthContext } from "@workshop-pos/auth";
 import {
+  EXPORT_REPORT_LABELS,
+  reportRangeQuerySchema,
   type ExportLedgerQuery,
   type ExportReportKind,
   type ReportRangeQuery,
@@ -90,8 +92,38 @@ export function buildCsv(rows: ReadonlyArray<ReadonlyArray<string>>): string {
   return `${BOM}${rows.map((row) => row.join(",")).join("\r\n")}\r\n`;
 }
 
-function reportFilename(kind: ExportReportKind, from: string, to: string): string {
-  return `${kind}-${from}_${to}.csv`;
+/**
+ * A filename-safe outlet identifier derived from the outlet name. It carries no
+ * personal data and no path/control characters: unicode is folded, runs of
+ * non-alphanumerics become one hyphen, and the outlet id prefix always follows
+ * the name so two similar outlet names can never share one report filename.
+ */
+export function outletFileSlug(name: string, outletId: string): string {
+  const slug = name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 31)
+    .replace(/-+$/g, "");
+  return `${slug || "outlet"}-${outletId.slice(0, 8)}`;
+}
+
+interface FilenameOutlet {
+  id: string;
+  name: string;
+}
+
+function reportFilename(
+  kind: ExportReportKind,
+  outlet: FilenameOutlet,
+  period: { from: string; to: string },
+): string {
+  const slug = outletFileSlug(outlet.name, outlet.id);
+  const label = EXPORT_REPORT_LABELS[kind];
+  const dates = period.from === period.to ? period.from : `${period.from}_${period.to}`;
+  return `${label}-${slug}-${dates}.csv`;
 }
 
 async function recordExport(
@@ -131,6 +163,27 @@ export async function buildReportCsv(
 ): Promise<CsvExport> {
   assertPermission(context, "export_csv");
 
+  // Scope first: a cross-outlet attempt is audited even when the period is
+  // also invalid, and the report service repeats the check before any read.
+  const active = await requireActiveOutlet(db, context);
+  await assertRequestedOutletIsActive(
+    db,
+    context,
+    active.outletId,
+    query.outletId,
+    { action: "export_csv", entityType: "report", entityId: kind },
+  );
+
+  // The screen and the file share one period cap: a direct API call cannot
+  // export a range the report page refuses to display.
+  const range = reportRangeQuerySchema.safeParse(query);
+  if (!range.success) {
+    throw AuthError.validation(
+      {},
+      range.error.issues[0]?.message ?? "Rentang laporan tidak valid.",
+    );
+  }
+
   switch (kind) {
     case "daily-sales": {
       const report = await getDailySalesReport(db, context, query);
@@ -156,15 +209,16 @@ export async function buildReportCsv(
           csvValue(day.figures.netSales),
         ]),
       ];
+      const dataRows = rows.length - 1;
       await recordExport(db, context, {
         kind,
         outletId: report.outlet.id,
-        detail: { from: query.from, to: query.to, rows: report.days.length },
+        detail: { from: query.from, to: query.to, rows: dataRows },
       });
       return {
-        filename: reportFilename(kind, query.from, query.to),
+        filename: reportFilename(kind, report.outlet, { from: query.from, to: query.to }),
         content: buildCsv(rows),
-        rowCount: report.days.length,
+        rowCount: dataRows,
       };
     }
     case "payment-mix": {
@@ -192,15 +246,16 @@ export async function buildReportCsv(
           csvValue(report.changeTotal),
         ],
       ];
+      const dataRows = rows.length - 1;
       await recordExport(db, context, {
         kind,
         outletId: report.outlet.id,
-        detail: { from: query.from, to: query.to, rows: report.methods.length },
+        detail: { from: query.from, to: query.to, rows: dataRows },
       });
       return {
-        filename: reportFilename(kind, query.from, query.to),
+        filename: reportFilename(kind, report.outlet, { from: query.from, to: query.to }),
         content: buildCsv(rows),
-        rowCount: report.methods.length,
+        rowCount: dataRows,
       };
     }
     case "service-product": {
@@ -235,15 +290,16 @@ export async function buildReportCsv(
           csvValue(report.totalRevenue),
         ],
       ];
+      const dataRows = rows.length - 1;
       await recordExport(db, context, {
         kind,
         outletId: report.outlet.id,
-        detail: { from: query.from, to: query.to, rows: 2 },
+        detail: { from: query.from, to: query.to, rows: dataRows },
       });
       return {
-        filename: reportFilename(kind, query.from, query.to),
+        filename: reportFilename(kind, report.outlet, { from: query.from, to: query.to }),
         content: buildCsv(rows),
-        rowCount: 2,
+        rowCount: dataRows,
       };
     }
     case "technician-productivity": {
@@ -260,15 +316,16 @@ export async function buildReportCsv(
           csvValue(row.laborValue),
         ]),
       ];
+      const dataRows = rows.length - 1;
       await recordExport(db, context, {
         kind,
         outletId: report.outlet.id,
-        detail: { from: query.from, to: query.to, rows: report.technicians.length },
+        detail: { from: query.from, to: query.to, rows: dataRows },
       });
       return {
-        filename: reportFilename(kind, query.from, query.to),
+        filename: reportFilename(kind, report.outlet, { from: query.from, to: query.to }),
         content: buildCsv(rows),
-        rowCount: report.technicians.length,
+        rowCount: dataRows,
       };
     }
     case "stock-valuation": {
@@ -297,15 +354,16 @@ export async function buildReportCsv(
           csvValue(report.totalValue),
         ],
       ];
+      const dataRows = rows.length - 1;
       await recordExport(db, context, {
         kind,
         outletId: report.outlet.id,
-        detail: { asOf: report.asOf, rows: report.items.length },
+        detail: { asOf: report.asOf, rows: dataRows },
       });
       return {
-        filename: reportFilename(kind, query.from, query.to),
+        filename: reportFilename(kind, report.outlet, { from: report.asOf, to: report.asOf }),
         content: buildCsv(rows),
-        rowCount: report.items.length,
+        rowCount: dataRows,
       };
     }
     case "end-of-day": {
@@ -361,15 +419,16 @@ export async function buildReportCsv(
           csvValue(voided.total),
         ]),
       ];
+      const dataRows = rows.length - 1;
       await recordExport(db, context, {
         kind,
         outletId: report.outlet.id,
-        detail: { date: report.date, rows: report.countsByStatus.PAID },
+        detail: { date: report.date, rows: dataRows },
       });
       return {
-        filename: reportFilename(kind, query.from, query.to),
+        filename: reportFilename(kind, report.outlet, { from: report.date, to: report.date }),
         content: buildCsv(rows),
-        rowCount: report.voids.length,
+        rowCount: dataRows,
       };
     }
   }
@@ -485,8 +544,9 @@ export async function buildLedgerCsv(
     detail: { from, to, rows: rows.length },
   });
 
+  const dates = from === to ? from : `${from}_${to}`;
   return {
-    filename: `buku-besar-stok-${from}_${to}.csv`,
+    filename: `buku-besar-stok-${outletFileSlug(outlet.name, outlet.id)}-${dates}.csv`,
     content: buildCsv(csvRows),
     rowCount: rows.length,
   };
