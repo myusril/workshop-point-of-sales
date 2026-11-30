@@ -159,8 +159,67 @@ Rehearsal clone: `/tmp/wp9-fresh-b`, advanced from the initial `85110c05ea` chec
 | APK permissions | **pass** — `BLUETOOTH`, `BLUETOOTH_ADMIN`, `BLUETOOTH_CONNECT` in the merged manifest | `WP9A-apk-permissions.log` |
 | Transport tests | **pass** — permission denied, adapter off, no selection, byte handoff, native failure wrapping; 86 mobile tests total (14 new) | `apps/mobile/tests/bluetooth-transport.test.ts` |
 | Picker tests | **pass** — accessible names, searching vs empty vs error exclusivity, printing label, close | `apps/mobile/tests/printer-picker.test.tsx` |
-| Real printer/device | **NOT VERIFIED** — `adb devices` returned no device and no 58/80 mm printer was attached. No emulator was created or used | — |
+| Real printer/device | **NOT VERIFIED at WP9** — `adb devices` returned no device and no 58/80 mm printer was attached. No emulator was created or used. Superseded 2026-11-30 by §WP9B: one 58 mm printer printed; 80 mm and TalkBack remain open | — |
 | Brand support claim | **architectural only** — standard Bluetooth SPP + ESC/POS; no model is certified until the buyer's pilot | `docs/ui/a11y-audit.md` §5 |
+
+---
+
+## WP9B — Hardware pilot: 58 mm Bluetooth printer (2026-11-30)
+
+Verification-only run in Orca worktree `test-printer-talkback-pilot`; no application, test, schema, contract, CI, or dependency change. Evidence files live on the seller workstation outside the repository (`/tmp/hw-pilot-20261130`); only this record and `docs/STATUS.md` §7.37 plus `docs/ui/a11y-audit.md` were updated.
+
+| Item | Observed |
+| --- | --- |
+| Candidate | `main` at `a2f33a3` (`P7 outlet reports (#26)`), debug APK rebuilt from that working tree (`:app:assembleDebug`, BUILD SUCCESSFUL in 1 m 57 s, 367 tasks) and installed with `adb install -r`; app `com.example.workshoppos` 0.1.0 (versionCode 1) |
+| Device | Infinix X6882 (Hot 50), Android 14 / SDK 34, build `UP1A.231005.007/260710V1603`; `adb devices -l` state `device`, USB transport; **no emulator/AVD created or used** |
+| Environment | Local Next.js API served on `127.0.0.1:3000` through `adb reverse`; clean disposable database `workshop_pos_pilot` (1 business, 1 outlet, 1 product, 1 service, 1 customer, 1 vehicle, stock 20) plus one synthetic accented service for the transliteration probe. No production/staging host, no real customer data |
+| Printer | `RPP02N`, model **EP5859 V2**, firmware/version **6007**, ESC/POS, code page **PC437 [USA]**, Bluetooth classic SPP, 58 mm roll. Factory PIN taken from the printer's own self-test; the PIN is not recorded here |
+| Pairing | Android Settings → `Pasangkan dengan RPP02N?` → factory PIN → `WAIT_LOCAL_PIN → WAIT_AUTH_COMPLETE`, `bond_state:2` (`HCI_SUCCESS`); bonded list shows `RPP02N`. Earlier attempts with the same PIN timed out (`WAIT_PIN_REQ → IDLE`, `HCI_ERR_PAGE_TIMEOUT`) until the printer was power-cycled and kept in range; no in-app pairing exists |
+| Data | All sales synthetic; receipt texts contain no real customer, card, or phone data. Screenshots stay on the seller workstation and are not shipped; they can show the personal wearable's Bluetooth name/MAC, which this record does not reproduce |
+
+### Printer and receipt matrix
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Pairing from Android Settings | **pass** after power-cycle; bonded `RPP02N` (see above) | `dumpsys bluetooth_manager` |
+| Picker lists the printer | **pass** — visible row `RPP02N` (RNTL name `Cetak ke RPP02N`, address as hint); selecting it prints. Hardware screen-reader announcement was not captured (`NOT VERIFIED`) | screenshots 21b/52 |
+| Picker empty state | **NOT VERIFIED** — only bonded devices are listed and a paired non-printer wearable (fitness band) is listed as `Cetak ke <bonded wearable>`; a true empty list would require unpairing that personal device. The picker does not filter to printers | screenshot 22 |
+| Permission denied | **pass** — after revoking `BLUETOOTH_CONNECT` and answering the prompts with deny, the sheet shows `Izin Bluetooth ditolak. Izinkan akses Bluetooth untuk mencetak struk.` and no empty state | screenshot 37 |
+| Adapter off | **pass** — `cmd bluetooth_manager disable`, refresh shows `Bluetooth mati. Nyalakan Bluetooth lalu coba lagi…` with only `Tutup` | screenshot 38 |
+| Print failure | **state pass / copy fail (H5)** — selecting the bonded band surfaces `Gagal mencetak: read failed, socket might closed or timeout, read ret: -1` after **15.1 s**, with `Simpan PDF`/`Bagikan struk` fallback guidance. The detail is raw English Java transport text, not the designed `Printer tidak terhubung.` copy. The picker closes on selection, so the 15.1 s write shows on the receipt screen as `Mencetak…` with both `Bagikan struk` and `Simpan PDF` disabled and no cancel; the failure then appears as an inline notice rather than the designed failure sheet | screenshot 40 |
+| 58 mm print, product sale | **app-reported success** in **2.41 s**; paper photographed: outlet header, `STRUK`, `SALINAN`, invoice number, Asia/Jakarta date/time (the paper prints `Tgl:` with no `WIB` token), cashier, item, qty × price, subtotal, PPN 11%, total, cash line, thank-you; paper cut present | photo `/tmp/hw-pilot-20261130/receipt-58mm-INV-2026-000001.png`; screenshot 52 |
+| 58 mm print, offline/local sale | **app-reported success** in **2.44 s**; preview carries `SALINAN LOKAL — BELUM TERSINKRON` and local number `LOKAL-…`. The paper leg was not photographed, so the printed 32-character stamp is **NOT VERIFIED** (expected to wrap on a 32-column printer) | screenshot 56 |
+| 58 mm print, synced sale | **app-reported success** in **2.42 s**; final `INV/2026/000002`, vehicle/customer lines, service line, PPN, total. Paper not photographed → physical leg **NOT VERIFIED** | screenshot 57 |
+| 58 mm print, cash change | **app-reported success** in **5.16 s**; preview prints `Tunai Rp 277.500`, `Kembali Rp 22.500`. Paper not photographed → physical leg **NOT VERIFIED** | screenshot 59 |
+| SALINAN stamp | **pass** — printed on the photographed copy. Trigger observed: every output channel (print, share, PDF) increments the counter, so a prior share/PDF makes the first physical receipt a `SALINAN`; DESIGN does not define which channels should increment | photo |
+| DIBATALKAN stamp | **NOT VERIFIED** — the order-detail/receipt path exposes no void action. The conflict screen's VOID resolution marks the outbox row `VOIDED`, and the renderer can then print `*** DIBATALKAN ***`, but no voided paper was produced. A back-office void followed by a mobile reprint is also unexercised (H6) | — |
+| Offline vs synced receipt | **pass** — offline stamp disappears once the sale syncs and the final invoice number replaces the local number | previews/screenshots |
+| Share/PDF fallback offline | **pass** — with airplane mode on (`Active default network: none`), `Simpan PDF` produced `<uuid>.pdf` and `Bagikan struk` produced `struk-INV-2026-000001.txt` through the Android share sheet | screenshots 41–42 |
+| Cut | **pass** — photographed paper ends with a cut, not a tear | photo |
+| 58 mm alignment | **FAIL** — the printer's default font fits **32 columns** (Font A assumed), while the template and preview are built for **35**. The photo shows `Rp 250.` + `000`, `Rp 27.` + `500`, `Rp 277.` + `500`, and a 35-dash rule wrapped to `---`; the 32-character offline stamp is padded to 33 and must wrap. Totals and the payment line are not aligned, and the preview differs from the paper | photo; `packages/core/src/receipt.ts` 58:35 / 80:48; `apps/mobile/src/printing/receipt.ts` centering |
+| Transliteration | **FAIL (accents)** — `toPrinterAscii` NFKD-decomposes `É` into `E` + combining mark, and the mark becomes `?`: probe output `Oli Éster 5W–30` → `Oli E?ster 5W-30`, `Café — × 2` → `Cafe? - x 2`. `×` → `x`, `—`/`–` → `-`, NBSP → space work | `npx tsx` probe |
+| Print latency | Wall-clock measured in-session around the tap and the success notice (Python timer): **2.41 s, 2.42 s, 2.44 s, 5.16 s** (n=4, 58 mm). The ≤ 5 s p95 target is **not claimed met**: one of four runs exceeded 5 s. Failure path surfaced at 15.1 s. The measurement is not persisted as a log; screenshots carry only a minute-resolution clock | in-session timer; no persisted log |
+| 80 mm paper | **NOT VERIFIED / BLOCKED** — no 80 mm printer was available; only one 58 mm unit exists | — |
+| On-device loading/printing indicator | **NOT VERIFIED** — `Mencari printer…`/`Mencetak…` were not captured; the writes completed before a frame was taken | — |
+| Share/PDF after a print failure | **NOT VERIFIED** — the failure state showed fallback guidance; the fallback itself ran in the offline test, not immediately after a failure | screenshot 40 |
+
+### Findings (reported, not fixed in this task)
+
+| ID | Finding | Severity | Evidence |
+| --- | --- | --- | --- |
+| H1 | 58 mm receipt template (and its preview) uses 35 columns; the tested printer prints 32 at its default font (Font A assumed), so money columns, rules, the thank-you footer (`An`/`da.`), and the centered offline stamp wrap and alignment fails. `TOTAL` also has no emphasis or rule above it despite `DESIGN.md:336`. The design rule that fixes 35 is the root, not only the template | high | photo; `packages/core/src/receipt.ts`; `apps/mobile/src/printing/{receipt.ts,escpos.ts}` |
+| H2 | Accented characters print as `?` (`É` → `E?`) because NFKD combining marks are encoded as `?` | medium | `toPrinterAscii` probe |
+| H3 | The mobile app accepts an offline sale with a `SERVICE`/jasa line and no vehicle; the server rejects it with `order.vehicleId: Baris jasa memerlukan kendaraan.` (HTTP 400). The queue shows only `Data yang dikirim tidak valid.` and retrying can never succeed | high | two `Gagal sinkron` queue items observed in the app (not persisted); `apps/web/lib/order-service.ts` service-line guard |
+| H4 | The picker lists every bonded device, including a fitness band, and gives it the accessible name `Cetak ke …` plus the MAC as a hint; selecting it fails only after a 15 s socket timeout | medium | screenshot 22/40 |
+| H5 | The print-failure detail is the raw Java transport string in English (`read failed, socket might closed or timeout, read ret: -1`) instead of the designed `Printer tidak terhubung.`; after selection the receipt screen shows `Mencetak…` for 15.1 s with `Bagikan struk`/`Simpan PDF` disabled and no cancel, then reports the failure inline instead of the designed failure sheet. The picker's `Tutup` is also disabled while busy, but that state is latent because the sheet closes on selection | medium | screenshot 40; `apps/mobile/src/printing/{bluetooth-transport.ts,sinks.ts}`; `apps/mobile/app/jual/struk/[clientKey].tsx`; `docs/ui/DESIGN.md` lines 345/756 |
+| H6 | **INFERENCE (not device-verified):** `voided` is derived only from local outbox state and `ReceiptSnapshot` carries no status, so a sale voided in the back office (outbox `APPLIED`) could reprint from mobile as an unvoided paid receipt. Buyer must confirm the server-void → mobile reprint path before accepting receipt fidelity | high (if confirmed) | `apps/mobile/app/jual/struk/[clientKey].tsx`; `apps/mobile/src/db/repository.ts`; `packages/core/src/receipt.ts` `DIBATALKAN` |
+| H7 | The cash receipt prints the applied `Tunai Rp 277.500` and `Kembali Rp 22.500` but not the Rp 300.000 tendered, so the paper does not reconcile the customer's cash by itself. Storage is correct (`amount` = applied, `changeAmount` = returned); the receipt readout is the open design question | low | screenshot 59; `packages/core/src/receipt.ts` payment/change rows |
+
+No code, schema, migration, contract, test, CI, Compose, or dependency was changed. The two failed queue items remain synthetic dev data in the disposable pilot database. The disposable device credential, PIN, and session-probe files were deleted after the run; the printer self-test photo (which prints the factory PIN) is not stored in the cited evidence set.
+
+### TalkBack
+
+TalkBack was enabled on the same device (`com.google.android.marvin.talkback`, locale `in_ID`). TalkBack reported `TTS is not ready` because `tts_default_synth` was unset; the default engine was set to `com.google.android.tts` and TalkBack rebound. The founder then directed that TalkBack be turned off and the device settings restored. **No application flow was walked with TalkBack**, so labels/roles/selected state/focus order/announcements/48 dp targets on the counter flows are **NOT VERIFIED**. Device state was restored: TalkBack disabled (`accessibility_enabled=0`, service list `null`), `tts_default_synth` back to `null`. Font scale in force during the run was `0.85` (restored afterwards; whether that is the OEM default is **NOT VERIFIED**).
 
 ---
 
@@ -190,7 +249,7 @@ Rehearsal clone: `/tmp/wp9-fresh-b`, advanced from the initial `85110c05ea` chec
 | Licenses/assets/notices (E1–E3, E6) | pass; transfer/deletion blocked |
 | Backup/restore (F1) | pass on the drill dataset; production-sized RTO and off-host restore not verified |
 | Alerts/deploy/accounts (F2–F4, G) | blocked / buyer-owned |
-| Accessibility (web) | pass (axe + keyboard/contrast); mobile device NOT VERIFIED |
+| Accessibility (web) | pass (axe + keyboard/contrast); mobile TalkBack/48 dp NOT VERIFIED; 58 mm printing evidenced with H1/H2/H5/H6 defects |
 | Final manifest/tag (H2–H3) | blocked — founder/buyer action |
 
-M3 is **not** claimed complete: the web sign-off and restore drill are evidenced, and FR-071 branding is wired, but mobile device/TalkBack, direct printing on hardware, production-sized RTO, buyer account transfer, remote CI, and the signed manifest remain open.
+M3 is **not** claimed complete: the web sign-off and restore drill are evidenced, FR-071 branding is wired, and 58 mm direct printing is evidenced with H1/H2/H5/H6 defects (see §WP9B). Mobile TalkBack/48 dp, 80 mm printing, production-sized RTO, buyer account transfer, remote CI, and the signed manifest remain open.
