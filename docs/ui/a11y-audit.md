@@ -99,7 +99,7 @@ Dark-mode tokens were not re-measured in this run; the shipped web app is light-
 - A targeted scan of user-facing source (`apps/web/app`, `apps/web/components`, `apps/web/lib`, `apps/mobile/app`, `apps/mobile/src`, excluding tests) for English labels (`Save`, `Cancel`, `Submit`, `Loading`, `Search`, `Add`, `Edit`, `Delete`, `Error`, `Retry`, `Close`, `Back`, `Next`, `Print`, `Settings`, `Users`, `Reports`, `Audit`, `Logout`, `Sign in`, `Sign out`) returned **0 hits**.
 - The new printer surface is entirely Bahasa: “Pilih printer”, “Cetak struk”, “Mencari printer…”, “Mencetak…”, “Mencetak struk…”, “Belum ada printer”, “Pasangkan printer di Pengaturan Bluetooth Android…”, “Izin Bluetooth ditolak…”, “Bluetooth mati…”, “Gagal mencetak…”, “Muat ulang”, “Tutup”.
 - The back-office document title was changed from the English “Back-office — Workshop POS” to “Manajemen — Workshop POS” during this pass; the scan above was re-run afterwards and still returned **0 hits**.
-- Validation/error copy for the printer path is explicit; no browser/library default string is shown.
+- Validation/error copy for the printer path is explicit, but the hardware run found one exception: the print-failure detail is the raw Java transport string `read failed, socket might closed or timeout, read ret: -1` (English), which violates the DESIGN error-copy rule (lines 345/756) and the designed `Printer tidak terhubung.` copy (H5 in `docs/ops/handover-evidence.md` §WP9B).
 
 ---
 
@@ -112,13 +112,15 @@ Dark-mode tokens were not re-measured in this run; the shipped web app is light-
 | Accessible names on the printer picker | **PASS (RNTL)** — each printer row exposes `Cetak ke <name>` plus the address as a hint; `Muat ulang`/`Tutup` have explicit labels |
 | Modal semantics and focus | **Static PASS** — the sheet is `accessibilityViewIsModal`, the title is focused when it opens, the scrim is not an accessibility target, and focus returns to the “Cetak struk” button on close. Device announcement order is **NOT VERIFIED** |
 | State exclusivity | **PASS (RNTL)** — searching, printing, empty, and permission/adapter error are separate states; “Belum ada printer” is shown only for a successful empty result; the refresh action says “Mencari printer…” while discovering and “Mencetak…” while printing |
-| Long content | **Static PASS** — the sheet body scrolls inside an 85% height cap while the action row stays pinned; a 10-printer/font-scale run is **NOT VERIFIED** (no device) |
+| Long content | **Static PASS** — the sheet body scrolls inside an 85% height cap while the action row stays pinned; a 10-printer/font-scale run is **NOT VERIFIED** (the hardware run did not build a 10-printer list) |
 | Receipt preview | **PASS (code review)** — the preview no longer replaces its content with the label “Pratinjau struk”; TalkBack can read the receipt rows. Device announcement quality is **NOT VERIFIED** |
 | Primary action hierarchy | **PASS** — “Cetak struk” is the primary action and appears above the secondary share/PDF buttons, matching DESIGN §7.6 |
-| Screen-reader/TalkBack labels on the sale and receipt path | **NOT VERIFIED** — a real Infinix X6882/Android 14 device was attached and launch/login/four tabs were verified (PR #12), but TalkBack announcement quality and touch-target audit on the sale/receipt path were not performed |
-| System font scaling / large text | **NOT VERIFIED** — no device |
-| 58/80 mm receipt preview | **PASS (unit/DOM)** — receipt columns 35/48 and paper width are covered by the printing/receipt tests |
-| Direct Bluetooth printing | **NOT VERIFIED on hardware** — the native module compiles into the debug APK and exposes the expected permissions, but no physical printer was available; see `docs/ops/handover-evidence.md` §WP9A |
+| Screen-reader/TalkBack labels on the sale and receipt path | **NOT VERIFIED (founder-directed stop, 2026-11-30)** — TalkBack was enabled on the attached Infinix X6882 and the missing TTS engine default was fixed, but the founder then asked for TalkBack to be turned off before any counter flow was walked. No label/role/announcement/48 dp result is claimed. The app-level labels quoted above remain static/RNTL evidence only |
+| Printer picker names vs hardware announcements | **PARTIAL (static/visual only)** — RNTL names are `Cetak ke RPP02N` and `Tutup`/`Muat ulang`; the screenshot shows the row text `RPP02N`, and the same list included a bonded non-printer wearable as `Cetak ke <bonded wearable>` (H4). No screen reader was active during the hardware run, so the actual announcements are **NOT VERIFIED** |
+| System font scaling / large text | **NOT VERIFIED** — the run used the device's `0.85` scale (whether OEM default is not verified); 1.0 and 200% scaling were not captured |
+| 48 dp measured on device | **NOT VERIFIED** — the hardware run did not measure targets under TalkBack; the values above remain static/RNTL |
+| 58/80 mm receipt preview | **PASS (unit/DOM) but contradicted on 58 mm** — tests cover the designed 35/48 columns; the real 58 mm printer prints 32, so the preview does not match the paper (H1) |
+| Direct Bluetooth printing | **PASS with defects (58 mm), 80 mm NOT VERIFIED** — one `RPP02N`/EP5859 V2 58 mm printer bonded and printed four receipts (2.41–5.16 s); the paper shows wrapped totals (35-column template on a 32-column printer) and accented characters as `?`. See `docs/ops/handover-evidence.md` §WP9B and `docs/STATUS.md` §7.37 |
 
 No emulator or AVD was created or used.
 
@@ -126,9 +128,9 @@ No emulator or AVD was created or used.
 
 ## 6. Not verified / limits
 
-- Real Android device: TalkBack, focus order on the shared device, touch-target measurement, OS font scaling, landscape. `adb devices` returned no attached device at audit time.
-- Real 58/80 mm printers (any brand), pairing prompts, and Bluetooth permission flows. The picker and transport are unit-tested; the native write path is not hardware-tested.
-- Modal focus trap/return timing, TalkBack announcement order, 10-printer lists, and 200% font scaling inside the sheet. The static contract is implemented; these behaviors need a device.
+- Real Android device TalkBack: the device was attached (Infinix X6882, Android 14) and TalkBack was enabled, but the founder directed it off before a flow walk; focus order, announcement order, and 48 dp measurement under TalkBack remain **NOT VERIFIED**. Device settings were restored.
+- Real 58/80 mm printers: one 58 mm `RPP02N`/EP5859 V2 (firmware 6007) was bonded and printed four receipts. Pairing, permission-denied, adapter-off, and failure states were observed; 80 mm is **NOT VERIFIED** (no hardware). The 58 mm paper showed wrapped totals (35-column template on a 32-column printer) and accented characters as `?`; see `docs/ops/handover-evidence.md` §WP9B and `docs/STATUS.md` §7.37. `DIBATALKAN` was not exercised.
+- Modal focus trap/return timing, TalkBack announcement order, 10-printer lists, and 200% font scaling inside the sheet. The static contract is implemented; these behaviors need a TalkBack/font-scale session.
 - Firefox, WebKit, iOS Safari, and OS dark mode on the web.
 - Screen-reader announcement quality beyond axe's automated checks.
 - 200%/400% browser zoom and sticky-bar focus occlusion beyond the existing 320 px/keyboard tests.
