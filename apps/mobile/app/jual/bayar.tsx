@@ -86,6 +86,10 @@ export default function BayarScreen() {
     method === "CASH" && typed > remaining && remaining >= 0n ? typed - remaining : 0n;
 
   const canSettle = remaining === 0n;
+  // Same rule the server enforces: jasa needs a vehicle. Enforced locally so a
+  // paid offline sale can never enter the outbox only to be rejected forever.
+  const needsVehicle = cart.lines.some((line) => line.lineType === "SERVICE") && !vehicle;
+  const canPay = canSettle && !needsVehicle;
 
   function addTender() {
     setError(null);
@@ -396,6 +400,20 @@ export default function BayarScreen() {
         )}
 
         {error ? <Notice tone="danger" message={error} /> : null}
+        {needsVehicle ? (
+          <Notice
+            tone="danger"
+            title="Kendaraan belum dipilih"
+            message="Baris jasa memerlukan kendaraan. Pilih kendaraan pelanggan sebelum membayar."
+            action={
+              <Button
+                label="Pilih kendaraan"
+                variant="secondary"
+                onPress={() => router.push("/pilih-kendaraan")}
+              />
+            }
+          />
+        ) : null}
         {!online ? (
           <Notice
             tone="warning"
@@ -431,11 +449,18 @@ export default function BayarScreen() {
             <Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>
               Tambahkan pembayaran sampai sisa tagihan Rp 0.
             </Text>
+          ) : needsVehicle ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[theme.type("caption"), { color: theme.color.status.warning.fg }]}
+            >
+              Pilih kendaraan dulu untuk transaksi jasa.
+            </Text>
           ) : null}
           <Button
             label={saving ? "Menyimpan…" : `Bayar ${formatIdr(total)}`}
             onPress={() => void pay()}
-            disabled={!canSettle || saving || !canSell}
+            disabled={!canPay || saving || !canSell}
             loading={saving}
           />
         </View>

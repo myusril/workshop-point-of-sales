@@ -21,10 +21,40 @@ const TRANSLITERATION: Record<string, string> = {
   "\u00a0": " ",
 };
 
+/**
+ * Latin letters NFKD does not decompose. Everything else accented is folded by
+ * dropping the combining mark after NFKD (`É` → `E`), so a printer that only
+ * speaks ASCII never receives a `?` in place of a letter (H2).
+ */
+const LATIN_FOLD: Record<string, string> = {
+  "\u00c6": "AE",
+  "\u00e6": "ae",
+  "\u0152": "OE",
+  "\u0153": "oe",
+  "\u00df": "ss",
+  "\u00d8": "O",
+  "\u00f8": "o",
+  "\u0110": "D",
+  "\u0111": "d",
+  "\u0141": "L",
+  "\u0142": "l",
+  "\u00de": "TH",
+  "\u00fe": "th",
+  "\u00d0": "D",
+  "\u00f0": "d",
+  "\u0130": "I",
+  "\u0131": "i",
+};
+
+const COMBINING_MARK = /\p{M}/u;
+
 export function toPrinterAscii(text: string): string {
   let output = "";
   for (const character of text.normalize("NFKD")) {
-    const replacement = TRANSLITERATION[character];
+    // NFKD turns `É` into `E` + U+0301; the printer has no glyph for the mark,
+    // so it must be dropped rather than encoded as `?`.
+    if (COMBINING_MARK.test(character)) continue;
+    const replacement = TRANSLITERATION[character] ?? LATIN_FOLD[character];
     if (replacement !== undefined) {
       output += replacement;
       continue;
@@ -40,9 +70,14 @@ export function encodeEscPos(template: ReceiptTemplate): Uint8Array {
   bytes.push(ESC, 0x61, 0x00); // left align
   for (const row of template.rows) {
     const line = toPrinterAscii(row).slice(0, template.columns);
+    // DESIGN §3.5: the grand total is emphasised. The 80 mm grid is not
+    // verified in this task, so it keeps its previous (non-bold) emphasis.
+    const emphatic = template.columns === 32 && /^\s*TOTAL\b/.test(row);
+    if (emphatic) bytes.push(ESC, 0x45, 0x01); // bold on
     for (const character of line) {
       bytes.push(character.charCodeAt(0));
     }
+    if (emphatic) bytes.push(ESC, 0x45, 0x00); // bold off
     bytes.push(0x0a);
   }
   bytes.push(0x0a, 0x0a, 0x0a);

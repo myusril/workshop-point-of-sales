@@ -100,8 +100,9 @@ export function PrinterPicker({
                 Pilih printer
               </Text>
               <Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>
-                Printer harus sudah dipasangkan di Pengaturan Bluetooth Android. Ukuran kertas
-                58 mm atau 80 mm mengikuti pengaturan outlet.
+                Printer harus sudah dipasangkan di Pengaturan Bluetooth Android. Hanya perangkat
+                kelas printer yang ditampilkan. Ukuran kertas 58 mm atau 80 mm mengikuti
+                pengaturan outlet.
               </Text>
             </View>
 
@@ -112,7 +113,7 @@ export function PrinterPicker({
             {showEmpty ? (
               <EmptyState
                 title="Belum ada printer"
-                body="Pasangkan printer di Pengaturan Bluetooth Android, lalu muat ulang daftar ini."
+                body="Pasangkan printer ESC/POS di Pengaturan Bluetooth Android, lalu muat ulang daftar ini. Perangkat lain tidak ditampilkan."
               />
             ) : null}
 

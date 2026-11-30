@@ -28,13 +28,13 @@
 
 /* Physical widths at 96 dpi: 58 mm ≈ 219 px, 80 mm ≈ 302 px. */
 /*
- * The preview is sized by its column count, not by physical millimetres: 35/48
+ * The preview is sized by its column count, not by physical millimetres: 32/48
  * monospace columns at the receipt token size stay readable and keep every
  * rupiah amount on the paper. The print rule below uses the physical width.
  */
 .paper58 {
   width: auto;
-  min-width: calc(35ch + 20px);
+  min-width: calc(32ch + 20px);
   max-width: 100%;
 }
 
@@ -62,7 +62,7 @@
     border: 0;
     box-shadow: none;
     padding: 0;
-    /* 35/48 monospace columns fit 58 mm and 80 mm paper at 7.5 pt. */
+    /* 32/48 monospace columns fit 58 mm and 80 mm paper at 7.5 pt. */
     font-size: 7.5pt;
     line-height: 1.3;
   }

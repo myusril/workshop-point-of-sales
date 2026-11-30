@@ -131,21 +131,21 @@ Scope: payment sheet with cash, transfer, QRIS, split tender, change, local comm
 
 ### 2.5 Receipt preview, print, and share
 
-Scope: 58 mm (35 column) and 80 mm (48 column) preview; thermal print; browser/PDF fallback; reprint; offline local receipt.
+Scope: 58 mm (32 column) and 80 mm (48 column) preview; thermal print; browser/PDF fallback; reprint; offline local receipt.
 
 | State | UI treatment | Copy intent (Bahasa Indonesia) | Recovery / next action |
 |---|---|---|---|
 | Default | Paper-white preview at the outlet's configured width; print primary, share/PDF secondary. Customer, plate, items, totals, tenders, change, mechanic, footer. | `Pratinjau struk` / `Cetak struk` / `Bagikan struk` | Print; share; save PDF. |
-| Loading | Printer discovery and print show "Mencari printer…" and a determinate print state. The preview is already readable. | `Mencari printer…` | Wait; cancel discovery if it hangs and use fallback. |
+| Loading | Printer discovery and print show "Mencari printer…" and a determinate print state; a stalled write is bounded at 10 s and can be cancelled. The preview is already readable. | `Mencari printer…` / `Batalkan pencetakan` | Wait; cancel; use fallback. |
 | Empty | Order is not paid; no receipt exists. | `Struk tersedia setelah pembayaran.` | Complete payment; return. |
-| Error | Printer unreachable, render failure, or permission error. The preview stays available. A failed print never produces a blank page silently. | `Printer tidak terhubung.` | `Coba lagi`; web: `Cetak via browser`; mobile: `Simpan PDF` / `Bagikan PDF`. |
+| Error | Printer unreachable, render failure, or permission error. A designed failure sheet opens with Bahasa copy, never raw transport text. The preview and fallback actions stay available during and after the failure. | `Printer tidak terhubung.` | `Coba lagi`; web: `Cetak via browser`; mobile: `Simpan PDF` / `Bagikan struk`. |
 | Permission-denied | Staff without access to the order or outlet cannot preview or print it. Reprint of another outlet's order is denied. | `Anda tidak memiliki akses ke struk ini.` | Return to permitted orders; ask an Admin. |
-| Offline | Local receipt is stamped "SALINAN LOKAL — BELUM TERSINKRON" with a local reference. Print/share works without internet. | `Salinan lokal, belum tersinkron.` | Print/share now; final number after sync. |
+| Offline | An unsynced local receipt is stamped "SALINAN LOKAL — BELUM TERSINKRON" with a local reference; print/share works without internet. A synced order whose server status cannot be checked is refused rather than printed as a paid copy. | `Salinan lokal, belum tersinkron.` / `Status transaksi belum dapat diverifikasi.` | Print/share the local copy now; reconnect before reprinting a synced order. |
 | Syncing | The local reference remains until the server assigns the final invoice number. Reopening after sync shows the final number. | `Menunggu nomor nota final.` | Wait; reprint after sync if needed. |
 | Sync-conflict | Receipt is marked "PERLU TINJAUAN"; it is not presented as a final paid receipt until resolved. | `Struk ini perlu tinjauan.` | Open the conflict; resolve before reprint. |
-| Destructive-confirmation | No destructive action. Reprint is labeled "SALINAN"; a voided order's reprint is stamped "DIBATALKAN" and keeps the original timestamp. | `SALINAN` / `DIBATALKAN` | Reprint is safe; voiding is a separate action. |
+| Destructive-confirmation | No destructive action. Reprint is labeled "SALINAN"; a voided order's reprint is stamped "DIBATALKAN" and keeps the original timestamp. The server order status is checked before a synced reprint. | `SALINAN` / `DIBATALKAN` | Reprint is safe; voiding is a separate action. |
 | Success | Print or share confirmation with the action taken. Reprint count increments in the audit log. | `Struk tercetak.` / `Struk dibagikan.` | Close; return to the order. |
-| Long content | Long item names wrap to a second line; amount moves to its own line; tender reference moves to the next line; totals never truncate. Test 20 worst-case receipts at 35 and 48 columns. | — | — |
+| Long content | Long item names wrap to a second line; amount moves to its own line; tender reference moves to the next line; totals never truncate. Test 20 worst-case receipts at 32 and 48 columns. | — | — |
 
 ### 2.6 Vehicle lookup
 
@@ -282,7 +282,7 @@ Scope: PPN rate, discount caps, outlet identity, receipt header/footer, paper wi
 | Default | Sectioned form with current values, effective-date note, and a receipt preview. Save disabled until dirty and valid. | `Pengaturan pajak` / `Identitas outlet` / `Struk` / `Simpan pengaturan` | Edit; preview; save. |
 | Loading | Form skeleton; save "Menyimpan…". | `Memuat pengaturan…` | Wait. |
 | Empty | No outlet configured (first run). Defaults shown with a create prompt. | `Buat outlet pertama untuk mengatur pajak dan struk.` | `Buat outlet`; complete setup. |
-| Error | Tax must be an integer 0–100; paper width 58 or 80; footer max 3 lines at 35 columns; save failure. Inline errors. | `Tarif pajak harus antara 0 dan 100.` / `Baris footer maksimal 3 baris.` | Correct; retry. |
+| Error | Tax must be an integer 0–100; paper width 58 or 80; footer max 3 lines at 32 columns; save failure. Inline errors. | `Tarif pajak harus antara 0 dan 100.` / `Baris footer maksimal 3 baris.` | Correct; retry. |
 | Permission-denied | Owner-only for edits. Admin who can view settings sees read-only fields with the reason; save is absent. | `Hanya Pemilik yang dapat mengubah pengaturan.` | Ask the Owner. |
 | Offline | Read-only cached settings; save disabled. | `Pengaturan memerlukan koneksi untuk diubah.` | Connect; retry. |
 | Syncing | Save "Menyimpan…" then a confirmed effective note. | `Menyimpan pengaturan…` | Wait; verify the preview. |
@@ -326,7 +326,7 @@ These components are used across surfaces. Their state behavior must be identica
 | `NumericKeypad` | default, pressed, disabled, max reached | 56 dp keys; visible "Hapus semua"; formatted value; no decimal key for IDR. |
 | `QuantityStepper` | default, min, max, disabled | −/+ buttons labelled; no drag or swipe requirement; numeric input alternative. |
 | `SyncChip` / `ConflictCard` | online, offline, syncing, failed, conflict, resolved | Text + icon + count; actionable; announces changes; conflict shows local vs server values. |
-| `ReceiptPreview` | paid, offline-local, reprint, void, conflict | Paper-white; 35/48 columns; never truncates money; stamps are explicit. |
+| `ReceiptPreview` | paid, offline-local, reprint, void, conflict | Paper-white; 32/48 columns; never truncates money; stamps are explicit. |
 | `StatusChip` / `StatusRail` | all statuses | Text label mandatory; color supplementary; rail is decorative and hidden from assistive technology. |
 | `Pagination` / `FilterBar` | default, disabled, loading, applied | Page count in text; filters removable by keyboard; URL state; no infinite scroll in back-office. |
 

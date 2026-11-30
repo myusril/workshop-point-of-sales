@@ -26,6 +26,9 @@ class EscposBluetoothModule : Module() {
   private val serialPortUuid: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
   private val executor = Executors.newSingleThreadExecutor()
 
+  @Volatile
+  private var activeSocket: BluetoothSocket? = null
+
   private fun adapter(): BluetoothAdapter? {
     val context = appContext.reactContext ?: return null
     val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
@@ -64,8 +67,24 @@ class EscposBluetoothModule : Module() {
       requireAdapter().bondedDevices.map { device ->
         mapOf(
           "name" to (device.name?.takeIf { it.isNotBlank() } ?: "Printer"),
-          "address" to device.address
+          "address" to device.address,
+          // CoD major class 0x06 = imaging (printers/scanners/cameras). The
+          // JavaScript layer keeps only this class so a bonded wearable can
+          // never appear as a print target (H4).
+          "deviceClass" to (device.bluetoothClass?.deviceClass ?: 0)
         )
+      }
+    }
+
+    // Closes a pending connect/write. Called by the JavaScript timeout or the
+    // cashier's cancel action; the print call then rejects (H5).
+    Function("cancelPrint") {
+      val socket = activeSocket
+      activeSocket = null
+      try {
+        socket?.close()
+      } catch (_: Exception) {
+        // The print failure is already reported; a close error adds nothing.
       }
     }
 
@@ -89,6 +108,7 @@ class EscposBluetoothModule : Module() {
           val device = adapter.bondedDevices.firstOrNull { it.address == address }
             ?: throw IllegalStateException("Printer belum dipasangkan di Pengaturan Bluetooth.")
           socket = device.createRfcommSocketToServiceRecord(serialPortUuid)
+          activeSocket = socket
           socket.connect()
           socket.outputStream.use { stream ->
             stream.write(bytes.map { it.toByte() }.toByteArray())
@@ -102,6 +122,7 @@ class EscposBluetoothModule : Module() {
             error
           )
         } finally {
+          activeSocket = null
           try {
             socket?.close()
           } catch (_: Exception) {

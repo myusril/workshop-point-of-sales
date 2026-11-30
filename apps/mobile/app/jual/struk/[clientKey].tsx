@@ -21,7 +21,14 @@ import {
   type PrinterDevice,
 } from "@/src/printing/bluetooth-transport";
 import { PrinterPicker } from "@/src/printing/PrinterPicker";
+import { PrintFailureSheet } from "@/src/printing/PrintFailureSheet";
 import { buildLocalReceipt } from "@/src/printing/receipt";
+import {
+  loadServerReceiptStatus,
+  receiptAppearance,
+  ReceiptStatusUnverifiedError,
+  type ReceiptAppearance,
+} from "@/src/printing/receipt-status";
 import {
   createReceiptChannels,
   PrinterUnavailableError,
@@ -31,7 +38,7 @@ import { useTheme } from "@/src/theme/ThemeProvider";
 
 /**
  * Receipt preview and output (DESIGN §7.6). The preview is paper-white even in
- * dark mode and scrolls horizontally rather than reflowing 35/48 columns. The
+ * dark mode and scrolls horizontally rather than reflowing 32/48 columns. The
  * thermal path is optional; sharing and PDF never need the internet.
  */
 
@@ -44,9 +51,13 @@ export default function StrukScreen() {
   const { queue, lastSummary } = useSync();
   const [fetched, setFetched] = useState<QueueRow | null>(null);
   const [snapshot, setSnapshot] = useState<ReceiptSnapshot | null>(null);
-  const [busy, setBusy] = useState<ReceiptChannelId | null>(null);
+  const [thermalBusy, setThermalBusy] = useState(false);
+  const [fileBusy, setFileBusy] = useState<"PDF" | "SHARE" | null>(null);
+  const [failureOpen, setFailureOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [printedCount, setPrintedCount] = useState(0);
+  const [serverStatus, setServerStatus] = useState<string | null>(null);
+  const [serverPrintCount, setServerPrintCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [outputMessage, setOutputMessage] = useState<string | null>(null);
@@ -55,6 +66,8 @@ export default function StrukScreen() {
   const [printerError, setPrinterError] = useState<string | null>(null);
   const [printerLoading, setPrinterLoading] = useState(false);
   const printButtonRef = useRef<PressableHandle>(null);
+  const thermalAttemptRef = useRef(0);
+  const loadedKeyRef = useRef<string | null>(null);
 
   const transport = useMemo(() => new BluetoothPrinterTransport(), []);
   const row = queue.find((entry) => entry.clientKey === clientKey) ?? fetched;
@@ -70,7 +83,18 @@ export default function StrukScreen() {
         if (cancelled) return;
         setFetched(queueRow);
         setSnapshot(receipt);
-        setPrintedCount(queueRow?.printCount ?? 0);
+        // A background sync tick also refreshes this effect. Reset transient
+        // print state only when a different order loads, otherwise a sync
+        // would unmount the cancel button or close a failure sheet mid-print.
+        if (loadedKeyRef.current !== clientKey) {
+          loadedKeyRef.current = clientKey ?? null;
+          setPrintedCount(queueRow?.printCount ?? 0);
+          setServerStatus(null);
+          setServerPrintCount(0);
+          setFailureOpen(false);
+          setThermalBusy(false);
+          setFileBusy(null);
+        }
         setLoadError(receipt ? null : "Data struk tidak ditemukan di perangkat ini.");
       })
       .catch(() => {
@@ -85,24 +109,93 @@ export default function StrukScreen() {
   }, [clientKey, lastSummary, runtime]);
 
   const channels = useMemo(() => createReceiptChannels(transport), [transport]);
+  const appearance = receiptAppearance({
+    localState: row?.state,
+    serverStatus,
+    localPrintCount: printedCount,
+    serverPrintCount,
+  });
   const template = useMemo(() => {
     if (!snapshot) return null;
     return buildLocalReceipt(snapshot, {
       syncedOrderNumber: row?.serverOrderNumber ?? null,
-      voided: row?.state === "VOIDED",
-      isReprint: printedCount > 0,
+      voided: appearance.voided,
+      isReprint: appearance.isReprint,
       conflictPending: row?.state === "CONFLICT",
     });
-  }, [printedCount, row?.serverOrderNumber, row?.state, snapshot]);
+  }, [
+    appearance.isReprint,
+    appearance.voided,
+    row?.serverOrderNumber,
+    row?.state,
+    snapshot,
+  ]);
+
+  /**
+   * A synced order's void status lives on the server. Check it before every
+   * output: a back-office void must reprint as DIBATALKAN, and an unchecked
+   * status fails closed instead of printing a paid copy (H6).
+   */
+  async function verifiedAppearance(): Promise<ReceiptAppearance> {
+    const local = receiptAppearance({
+      localState: row?.state,
+      serverStatus,
+      localPrintCount: printedCount,
+      serverPrintCount,
+    });
+    if (row?.state === "VOIDED") return local;
+    const serverBacked =
+      Boolean(row?.serverOrderId) ||
+      Boolean(row?.serverOrderNumber) ||
+      row?.state === "APPLIED";
+    if (!serverBacked) return local;
+    if (!row?.serverOrderId) {
+      // A server-backed row without its id cannot be checked; never print a
+      // possibly unvoided paid copy.
+      throw new ReceiptStatusUnverifiedError();
+    }
+    const server = await loadServerReceiptStatus(runtime.endpoints, row.serverOrderId);
+    setServerStatus(server.status);
+    setServerPrintCount(server.printCount);
+    return receiptAppearance({
+      localState: row.state,
+      serverStatus: server.status,
+      localPrintCount: printedCount,
+      serverPrintCount: server.printCount,
+    });
+  }
 
   async function output(channelId: ReceiptChannelId) {
-    if (!clientKey || !template || busy) return;
+    if (!clientKey || !snapshot || !template) return;
+    const isThermal = channelId === "THERMAL";
+    if (isThermal ? thermalBusy : fileBusy !== null) return;
+
+    const attempt = isThermal ? thermalAttemptRef.current + 1 : null;
+    if (isThermal) {
+      thermalAttemptRef.current = attempt ?? 0;
+      setThermalBusy(true);
+    } else {
+      setFileBusy(channelId);
+    }
     setError(null);
-    setBusy(channelId);
+    setOutputMessage(null);
+
     try {
+      const resolved = await verifiedAppearance();
+      if (attempt !== null && attempt !== thermalAttemptRef.current) return;
+      const active = buildLocalReceipt(snapshot, {
+        syncedOrderNumber: row?.serverOrderNumber ?? null,
+        voided: resolved.voided,
+        isReprint: resolved.isReprint,
+        conflictPending: row?.state === "CONFLICT",
+      });
       const channel = channels.find((entry) => entry.id === channelId);
       if (!channel) throw new Error("Saluran struk tidak tersedia.");
-      await channel.run(template, row?.serverOrderNumber ?? snapshot?.localNumber ?? "struk");
+      await channel.run(
+        active,
+        row?.serverOrderNumber ?? snapshot.localNumber ?? "struk",
+      );
+      if (attempt !== null && attempt !== thermalAttemptRef.current) return;
       const count = await markPrinted(runtime.db, clientKey);
       setPrintedCount(count);
       setOutputMessage(
@@ -113,16 +206,39 @@ export default function StrukScreen() {
             : "Struk dikirim ke printer.",
       );
     } catch (caught) {
-      if (caught instanceof PrinterUnavailableError) {
-        setError(
-          `${caught.message} Coba lagi, atau gunakan Simpan PDF / Bagikan struk tanpa internet.`,
-        );
+      if (attempt !== null && attempt !== thermalAttemptRef.current) return;
+      if (caught instanceof ReceiptStatusUnverifiedError) {
+        setError(caught.message);
+      } else if (caught instanceof PrinterUnavailableError) {
+        if (channelId === "THERMAL") {
+          setError(caught.message);
+          // Only a transport failure opens the printer sheet; setup messages
+          // ("Pilih printer…", "hanya Android") stay inline.
+          setFailureOpen(caught.message === "Printer tidak terhubung.");
+        } else {
+          setError(caught.message);
+        }
       } else {
         setError(caught instanceof Error ? caught.message : "Struk gagal dibuat.");
       }
     } finally {
-      setBusy(null);
+      if (isThermal) {
+        if (attempt === thermalAttemptRef.current) setThermalBusy(false);
+      } else {
+        setFileBusy(null);
+      }
     }
+  }
+
+  function cancelThermal() {
+    // Invalidate the in-flight attempt, close the SPP socket, and release the
+    // action bar immediately; fallback actions stay usable (H5).
+    thermalAttemptRef.current += 1;
+    transport.cancel();
+    setThermalBusy(false);
+    setOutputMessage(
+      "Pencetakan dibatalkan. Gunakan Simpan PDF atau Bagikan struk bila perlu.",
+    );
   }
 
   async function loadPrinters() {
@@ -246,18 +362,16 @@ export default function StrukScreen() {
         ) : null}
         {error ? <Notice tone="danger" message={error} /> : null}
 
-        <SectionTitle right={<Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>{paperWidth} mm · {template?.columns ?? 35} kolom</Text>}>
+        <SectionTitle right={<Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>{paperWidth} mm · {template?.columns ?? 32} kolom</Text>}>
           Pratinjau struk
         </SectionTitle>
         <Card style={{ backgroundColor: "#FFFFFF", padding: theme.spacing[8] }}>
           <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ padding: theme.spacing[8] }}>
             <Text
-              style={{
-                fontFamily: "IBMPlexMono_400Regular",
-                fontSize: 12,
-                lineHeight: 17,
-                color: "#000000",
-              }}
+              style={[
+                theme.type("receipt"),
+                { color: "#000000" },
+              ]}
             >
               {template?.rows.join("\n") ?? ""}
             </Text>
@@ -274,11 +388,29 @@ export default function StrukScreen() {
         visible={printerPickerOpen}
         printers={printers}
         loading={printerLoading}
-        busy={busy === "THERMAL"}
+        busy={false}
         error={printerError}
         onSelect={(printer) => void selectPrinter(printer)}
         onClose={closePrinterPicker}
         onRefresh={() => void loadPrinters()}
+      />
+      <PrintFailureSheet
+        visible={failureOpen}
+        message={error ?? "Printer tidak terhubung."}
+        busy={fileBusy}
+        onRetry={() => {
+          setFailureOpen(false);
+          void output("THERMAL");
+        }}
+        onPdf={() => {
+          setFailureOpen(false);
+          void output("PDF");
+        }}
+        onShare={() => {
+          setFailureOpen(false);
+          void output("SHARE");
+        }}
+        onClose={() => setFailureOpen(false)}
       />
       <View
         style={{
@@ -293,32 +425,35 @@ export default function StrukScreen() {
       >
         <Button
           label={
-            busy === "THERMAL"
+            thermalBusy
               ? "Mencetak…"
               : printerLoading
                 ? "Mencari printer…"
                 : "Cetak struk"
           }
           onPress={() => void loadPrinters()}
-          loading={printerLoading || busy === "THERMAL"}
-          disabled={busy !== null && busy !== "THERMAL"}
+          loading={printerLoading || thermalBusy}
+          disabled={thermalBusy}
           buttonRef={printButtonRef}
         />
+        {thermalBusy ? (
+          <Button label="Batalkan pencetakan" variant="ghost" onPress={cancelThermal} />
+        ) : null}
         <View style={{ flexDirection: "row", gap: theme.spacing[8] }}>
           <Button
-            label={busy === "SHARE" ? "Membagikan…" : "Bagikan struk"}
+            label={fileBusy === "SHARE" ? "Membagikan…" : "Bagikan struk"}
             variant="secondary"
             onPress={() => void output("SHARE")}
-            loading={busy === "SHARE"}
-            disabled={busy !== null && busy !== "SHARE"}
+            loading={fileBusy === "SHARE"}
+            disabled={fileBusy !== null && fileBusy !== "SHARE"}
             style={{ flex: 1 }}
           />
           <Button
-            label={busy === "PDF" ? "Menyimpan…" : "Simpan PDF"}
+            label={fileBusy === "PDF" ? "Menyimpan…" : "Simpan PDF"}
             variant="secondary"
             onPress={() => void output("PDF")}
-            loading={busy === "PDF"}
-            disabled={busy !== null && busy !== "PDF"}
+            loading={fileBusy === "PDF"}
+            disabled={fileBusy !== null && fileBusy !== "PDF"}
             style={{ flex: 1 }}
           />
         </View>

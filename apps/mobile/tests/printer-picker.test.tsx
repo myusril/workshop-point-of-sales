@@ -4,8 +4,8 @@ import { PrinterPicker } from "@/src/printing/PrinterPicker";
 import { ThemeProvider } from "@/src/theme/ThemeProvider";
 
 const printers = [
-  { name: "Xprinter XP-58", address: "66:77:88:99:AA:BB" },
-  { name: "Rongta RP80", address: "11:22:33:44:55:66" },
+  { name: "Xprinter XP-58", address: "66:77:88:99:AA:BB", deviceClass: 0x0604 },
+  { name: "Rongta RP80", address: "11:22:33:44:55:66", deviceClass: 0x0604 },
 ];
 
 async function renderPicker(overrides: Partial<React.ComponentProps<typeof PrinterPicker>> = {}) {
@@ -50,7 +50,10 @@ describe("printer picker", () => {
   it("explains how to pair a printer only for a successful empty result", async () => {
     await renderPicker({ printers: [] });
     expect(screen.getByText("Belum ada printer")).toBeVisible();
-    expect(screen.getByText(/Pasangkan printer di Pengaturan Bluetooth Android/)).toBeVisible();
+    expect(
+      screen.getByText(/Pasangkan printer ESC\/POS di Pengaturan Bluetooth Android/),
+    ).toBeVisible();
+    expect(screen.getByText(/Perangkat lain tidak ditampilkan/)).toBeVisible();
   });
 
   it("labels an in-flight print as printing, not as a refresh", async () => {

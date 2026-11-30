@@ -3,14 +3,31 @@ import { encodeEscPos, toPrinterAscii } from "@/src/printing/escpos";
 import { testReceipt } from "./helpers/fixtures";
 
 describe("local receipt (AC14.1, DESIGN §7.6)", () => {
-  it("prints 35 columns with the offline stamp and local reference", () => {
+  it("prints 32 columns with the offline stamp and local reference", () => {
     const template = buildLocalReceipt(testReceipt());
-    expect(template.columns).toBe(35);
-    expect(template.rows.every((row) => row.length <= 35)).toBe(true);
+    expect(template.columns).toBe(32);
+    expect(template.rows.every((row) => row.length <= 32)).toBe(true);
     expect(template.rows.some((row) => row.includes("LOKAL-ABCDEF"))).toBe(true);
     expect(template.rows.some((row) => row.trim() === OFFLINE_STAMP)).toBe(true);
     expect(template.rows.some((row) => row.includes("TOTAL"))).toBe(true);
     expect(template.rows.some((row) => row.includes("Kembali"))).toBe(true);
+  });
+
+  it("fits the 32-character offline stamp without padding or wrapping", () => {
+    const template = buildLocalReceipt(testReceipt());
+    const stamps = template.rows.filter((row) => row.trim() === OFFLINE_STAMP);
+    expect(stamps).toHaveLength(1);
+    expect(stamps[0]).toBe(OFFLINE_STAMP);
+    expect(OFFLINE_STAMP).toHaveLength(32);
+  });
+
+  it("prints the tendered cash and change from stored applied money (H7)", () => {
+    const template = buildLocalReceipt(testReceipt());
+    const cash = template.rows.find((row) => row.startsWith("Tunai diterima"));
+    const change = template.rows.find((row) => row.startsWith("Kembali"));
+    // Fixture stores 299.700 applied + 300 change, so 300.000 was tendered.
+    expect(cash?.endsWith("Rp\u00a0300.000")).toBe(true);
+    expect(change?.endsWith("Rp\u00a0300")).toBe(true);
   });
 
   it("drops the offline stamp once the server invoice number exists", () => {
@@ -88,5 +105,31 @@ describe("ESC/POS encoding", () => {
     );
     expect(toPrinterAscii("\u2212300")).toBe("-300");
     expect(toPrinterAscii("2 × 3")).toBe("2 x 3");
+  });
+
+  it("folds accented Latin letters to ASCII without emitting a question mark (H2)", () => {
+    expect(toPrinterAscii("Oli Éster 5W–30")).toBe("Oli Ester 5W-30");
+    expect(toPrinterAscii("Café — × 2")).toBe("Cafe - x 2");
+    expect(toPrinterAscii("ÉCOLE déjà vu")).toBe("ECOLE deja vu");
+    expect(toPrinterAscii("Ø 1, ß, Æ")).toBe("O 1, ss, AE");
+    expect(toPrinterAscii("Jasa servis é")).not.toContain("?");
+  });
+
+  it("marks the grand total with printer emphasis (H1)", () => {
+    const template = buildLocalReceipt(testReceipt());
+    const bytes = Array.from(encodeEscPos(template));
+    const totalRow = template.rows.find((row) => row.startsWith("TOTAL"));
+    expect(totalRow).toBeDefined();
+    const totalBytes = Array.from(toPrinterAscii(totalRow ?? "")).map((character) =>
+      character.charCodeAt(0),
+    );
+    const index = bytes.findIndex(
+      (value, position) =>
+        value === 0x1b &&
+        bytes[position + 1] === 0x45 &&
+        bytes[position + 2] === 0x01 &&
+        totalBytes.every((byte, offset) => bytes[position + 3 + offset] === byte),
+    );
+    expect(index).toBeGreaterThan(-1);
   });
 });

@@ -67,6 +67,12 @@ async function seed(db: Awaited<ReturnType<typeof createNodeSqlDatabase>>, keys:
       session: testSession(),
       outletName: "Outlet A",
       payments: plan.payments,
+      vehicle: {
+        id: "44444444-4444-4444-8444-444444444444",
+        plate: "B1234XYZ",
+        brand: "Honda",
+        model: "Beat",
+      },
       clientKey: key,
       now: new Date("2026-11-27T02:00:00.000Z"),
     });
@@ -351,6 +357,12 @@ describe("outlet scoping and resolve recovery", () => {
       session: testSession({ activeOutletId: otherOutlet }),
       outletName: "Outlet B",
       payments: plan.payments,
+      vehicle: {
+        id: "55555555-5555-4555-8555-555555555555",
+        plate: "B5678XYZ",
+        brand: "Yamaha",
+        model: "Mio",
+      },
       clientKey: "sale-test-000002",
       now: new Date("2026-11-27T02:00:00.000Z"),
     });
