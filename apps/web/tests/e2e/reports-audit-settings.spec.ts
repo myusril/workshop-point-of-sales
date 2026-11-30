@@ -31,10 +31,19 @@ test.describe("reports, export, audit, and settings", () => {
     await signInWithApi(context, "owner");
     // Earlier suites create outlets sorting before "Outlet Pusat"; pin this
     // suite to the documented seed outlet instead of relying on bootstrap order.
-    const response = await context.request.post("/api/v1/auth/session/outlet", {
-      data: { outletId: SEED_OUTLET_ID },
-    });
-    expect(response.status(), await response.text()).toBe(200);
+    // A single-outlet account cannot "switch", so only call the endpoint when
+    // the session is on another outlet.
+    const session = await context.request.get("/api/v1/auth/session");
+    expect(session.status()).toBe(200);
+    const payload = (await session.json()) as {
+      session: { activeOutletId: string | null };
+    };
+    if (payload.session.activeOutletId !== SEED_OUTLET_ID) {
+      const response = await context.request.post("/api/v1/auth/session/outlet", {
+        data: { outletId: SEED_OUTLET_ID },
+      });
+      expect(response.status(), await response.text()).toBe(200);
+    }
   });
 
   test("shows every report tab and downloads the active outlet CSV", async ({ page }) => {
@@ -127,6 +136,18 @@ test.describe("reports, export, audit, and settings", () => {
     await expect(
       page.getByRole("form", { name: "Filter laporan" }).getByRole("button", { name: /Unduh CSV/ }),
     ).toHaveCount(0);
+  });
+
+  test("keeps a past stock-valuation date canonical for report navigation", async ({ page }) => {
+    await page.goto("/reports?report=stock-valuation&to=2020-01-01");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Outlet Pusat");
+    await expect(page.getByLabel("Tanggal valuasi")).toHaveValue("2020-01-01");
+
+    await page.getByRole("link", { name: "Penjualan harian", exact: true }).click();
+    await expect(page.getByText("Laporan gagal dimuat.")).toHaveCount(0);
+    await expect(page.getByLabel("Dari tanggal")).toHaveValue("2020-01-01");
+    await expect(page.getByLabel("Sampai tanggal")).toHaveValue("2020-01-01");
+    await expect(page.getByRole("table", { name: "Penjualan harian" })).toBeVisible();
   });
 
   test("announces an export failure and keeps the action retryable", async ({ page }) => {

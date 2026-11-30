@@ -114,9 +114,12 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
   const parsedKind = reportKindSchema.safeParse(firstValue(params.report));
   const kind: ReportKind = parsedKind.success ? parsedKind.data : "daily-sales";
   const today = todayBusinessDate();
-  const from = resolveDate(firstValue(params.from), today);
+  const requestedFrom = resolveDate(firstValue(params.from), today);
   // A single-date report never inherits a stale second date from the URL.
-  const to = kind === "end-of-day" ? from : resolveDate(firstValue(params.to), from);
+  const to = kind === "end-of-day" ? requestedFrom : resolveDate(firstValue(params.to), requestedFrom);
+  // Stock valuation is keyed by its as-of date; keeping `from` equal keeps the
+  // nav/filter links from carrying a reversed range into another report.
+  const from = kind === "stock-valuation" ? to : requestedFrom;
   // The active outlet is the only report scope; a query parameter can never
   // widen the page to another outlet or a consolidated total.
   const outletId = activeOutlet.id;
