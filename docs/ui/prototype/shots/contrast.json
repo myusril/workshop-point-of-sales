@@ -1,0 +1,512 @@
+[
+  {
+    "screen": "jual",
+    "theme": "light",
+    "pairs": [
+      {
+        "name": "header title",
+        "fg": "rgb(244, 248, 245)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 11.56
+      },
+      {
+        "name": "header meta",
+        "fg": "rgb(169, 198, 191)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 6.79
+      },
+      {
+        "name": "product name",
+        "fg": "rgb(20, 25, 27)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": 17.73
+      },
+      {
+        "name": "product meta",
+        "fg": "rgb(95, 107, 102)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": 5.55
+      },
+      {
+        "name": "cart line",
+        "fg": "rgb(20, 25, 27)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": 17.73
+      },
+      {
+        "name": "cart panel total",
+        "fg": "rgb(244, 248, 245)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 11.56
+      },
+      {
+        "name": "cart bar caption",
+        "fg": "rgb(169, 198, 191)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 6.79
+      },
+      {
+        "name": "cart bar total",
+        "fg": "rgb(244, 248, 245)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 11.56
+      },
+      {
+        "name": "primary button",
+        "fg": "rgb(255, 255, 255)",
+        "bg": "rgb(14, 110, 102)",
+        "ratio": 6.1
+      }
+    ]
+  },
+  {
+    "screen": "jual",
+    "theme": "dark",
+    "pairs": [
+      {
+        "name": "header title",
+        "fg": "rgb(232, 237, 234)",
+        "bg": "rgb(11, 18, 19)",
+        "ratio": 15.97
+      },
+      {
+        "name": "header meta",
+        "fg": "rgb(140, 153, 148)",
+        "bg": "rgb(11, 18, 19)",
+        "ratio": 6.39
+      },
+      {
+        "name": "product name",
+        "fg": "rgb(232, 237, 234)",
+        "bg": "rgb(23, 29, 31)",
+        "ratio": 14.39
+      },
+      {
+        "name": "product meta",
+        "fg": "rgb(140, 153, 148)",
+        "bg": "rgb(23, 29, 31)",
+        "ratio": 5.76
+      },
+      {
+        "name": "cart line",
+        "fg": "rgb(232, 237, 234)",
+        "bg": "rgb(23, 29, 31)",
+        "ratio": 14.39
+      },
+      {
+        "name": "cart panel total",
+        "fg": "rgb(232, 237, 234)",
+        "bg": "rgb(11, 18, 19)",
+        "ratio": 15.97
+      },
+      {
+        "name": "cart bar caption",
+        "fg": "rgb(140, 153, 148)",
+        "bg": "rgb(11, 18, 19)",
+        "ratio": 6.39
+      },
+      {
+        "name": "cart bar total",
+        "fg": "rgb(232, 237, 234)",
+        "bg": "rgb(11, 18, 19)",
+        "ratio": 15.97
+      },
+      {
+        "name": "primary button",
+        "fg": "rgb(11, 18, 19)",
+        "bg": "rgb(102, 214, 196)",
+        "ratio": 10.79
+      }
+    ]
+  },
+  {
+    "screen": "jual",
+    "theme": "light",
+    "pairs": [
+      {
+        "name": "header title",
+        "fg": "rgb(244, 248, 245)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 11.56
+      },
+      {
+        "name": "header meta",
+        "fg": "rgb(169, 198, 191)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 6.79
+      },
+      {
+        "name": "product name",
+        "fg": "rgb(20, 25, 27)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": 17.73
+      },
+      {
+        "name": "product meta",
+        "fg": "rgb(95, 107, 102)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": 5.55
+      },
+      {
+        "name": "cart line",
+        "fg": "rgb(20, 25, 27)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": 17.73
+      },
+      {
+        "name": "cart panel total",
+        "fg": "rgb(244, 248, 245)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 11.56
+      },
+      {
+        "name": "cart bar caption",
+        "fg": "rgb(169, 198, 191)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 6.79
+      },
+      {
+        "name": "cart bar total",
+        "fg": "rgb(244, 248, 245)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 11.56
+      },
+      {
+        "name": "primary button",
+        "fg": "rgb(255, 255, 255)",
+        "bg": "rgb(14, 110, 102)",
+        "ratio": 6.1
+      }
+    ]
+  },
+  {
+    "screen": "jual-sheet",
+    "theme": "light",
+    "pairs": [
+      {
+        "name": "header title",
+        "fg": "rgb(244, 248, 245)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 11.56
+      },
+      {
+        "name": "header meta",
+        "fg": "rgb(169, 198, 191)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 6.79
+      },
+      {
+        "name": "product name",
+        "fg": "rgb(20, 25, 27)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": 17.73
+      },
+      {
+        "name": "product meta",
+        "fg": "rgb(95, 107, 102)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": 5.55
+      },
+      {
+        "name": "cart line",
+        "fg": "rgb(20, 25, 27)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": 17.73
+      },
+      {
+        "name": "cart sheet total",
+        "fg": "rgb(244, 248, 245)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 11.56
+      },
+      {
+        "name": "cart bar caption",
+        "fg": "rgb(169, 198, 191)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 6.79
+      },
+      {
+        "name": "cart bar total",
+        "fg": "rgb(244, 248, 245)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 11.56
+      },
+      {
+        "name": "primary button",
+        "fg": "rgb(255, 255, 255)",
+        "bg": "rgb(14, 110, 102)",
+        "ratio": 6.1
+      }
+    ]
+  },
+  {
+    "screen": "jual-kosong",
+    "theme": "light",
+    "pairs": [
+      {
+        "name": "header title",
+        "fg": "rgb(244, 248, 245)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 11.56
+      },
+      {
+        "name": "header meta",
+        "fg": "rgb(169, 198, 191)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 6.79
+      },
+      {
+        "name": "cart panel total",
+        "fg": "rgb(244, 248, 245)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 11.56
+      },
+      {
+        "name": "cart bar caption",
+        "fg": "rgb(95, 107, 102)",
+        "bg": "rgb(237, 240, 237)",
+        "ratio": 4.84
+      },
+      {
+        "name": "cart bar total",
+        "fg": "rgb(95, 107, 102)",
+        "bg": "rgb(237, 240, 237)",
+        "ratio": 4.84
+      },
+      {
+        "name": "primary button",
+        "fg": "rgb(20, 25, 27)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": 17.73
+      }
+    ]
+  },
+  {
+    "screen": "pesanan",
+    "theme": "dark",
+    "pairs": [
+      {
+        "name": "header title",
+        "fg": "rgb(232, 237, 234)",
+        "bg": "rgb(11, 18, 19)",
+        "ratio": 15.97
+      },
+      {
+        "name": "header meta",
+        "fg": "rgb(140, 153, 148)",
+        "bg": "rgb(11, 18, 19)",
+        "ratio": 6.39
+      },
+      {
+        "name": "warning badge",
+        "fg": "rgb(242, 192, 107)",
+        "bg": "rgb(46, 34, 17)",
+        "ratio": 9.26
+      },
+      {
+        "name": "danger badge",
+        "fg": "rgb(255, 154, 144)",
+        "bg": "rgb(51, 24, 22)",
+        "ratio": 8.01
+      },
+      {
+        "name": "success badge",
+        "fg": "rgb(122, 223, 164)",
+        "bg": "rgb(18, 42, 29)",
+        "ratio": 9.4
+      }
+    ]
+  },
+  {
+    "screen": "web-pesanan",
+    "theme": "light",
+    "pairs": [
+      {
+        "name": "ops stat",
+        "fg": "rgb(244, 248, 245)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 11.56
+      },
+      {
+        "name": "ops hero",
+        "fg": "rgb(244, 248, 245)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 11.56
+      },
+      {
+        "name": "primary button",
+        "fg": "rgb(20, 25, 27)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": 17.73
+      },
+      {
+        "name": "table header",
+        "fg": "rgb(244, 248, 245)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 11.56
+      },
+      {
+        "name": "table cell",
+        "fg": "rgb(20, 25, 27)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": 17.73
+      },
+      {
+        "name": "nav item",
+        "fg": "rgb(169, 198, 191)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 6.79
+      }
+    ]
+  },
+  {
+    "screen": "web-pesanan",
+    "theme": "dark",
+    "pairs": [
+      {
+        "name": "ops stat",
+        "fg": "rgb(232, 237, 234)",
+        "bg": "rgb(11, 18, 19)",
+        "ratio": 15.97
+      },
+      {
+        "name": "ops hero",
+        "fg": "rgb(232, 237, 234)",
+        "bg": "rgb(11, 18, 19)",
+        "ratio": 15.97
+      },
+      {
+        "name": "primary button",
+        "fg": "rgb(232, 237, 234)",
+        "bg": "rgb(23, 29, 31)",
+        "ratio": 14.39
+      },
+      {
+        "name": "table header",
+        "fg": "rgb(232, 237, 234)",
+        "bg": "rgb(11, 18, 19)",
+        "ratio": 15.97
+      },
+      {
+        "name": "table cell",
+        "fg": "rgb(232, 237, 234)",
+        "bg": "rgb(23, 29, 31)",
+        "ratio": 14.39
+      },
+      {
+        "name": "nav item",
+        "fg": "rgb(140, 153, 148)",
+        "bg": "rgb(11, 18, 19)",
+        "ratio": 6.39
+      }
+    ]
+  },
+  {
+    "screen": "struk",
+    "theme": "dark",
+    "pairs": [
+      {
+        "name": "header title",
+        "fg": "rgb(232, 237, 234)",
+        "bg": "rgb(11, 18, 19)",
+        "ratio": 15.97
+      },
+      {
+        "name": "header meta",
+        "fg": "rgb(140, 153, 148)",
+        "bg": "rgb(11, 18, 19)",
+        "ratio": 6.39
+      },
+      {
+        "name": "receipt hero total",
+        "fg": "rgb(232, 237, 234)",
+        "bg": "rgb(11, 18, 19)",
+        "ratio": 15.97
+      },
+      {
+        "name": "receipt hero meta",
+        "fg": "rgb(140, 153, 148)",
+        "bg": "rgb(11, 18, 19)",
+        "ratio": 6.39
+      },
+      {
+        "name": "primary button",
+        "fg": "rgb(11, 18, 19)",
+        "bg": "rgb(102, 214, 196)",
+        "ratio": 10.79
+      }
+    ]
+  },
+  {
+    "screen": "bayar",
+    "theme": "light",
+    "pairs": [
+      {
+        "name": "header title",
+        "fg": "rgb(244, 248, 245)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 11.56
+      },
+      {
+        "name": "header meta",
+        "fg": "rgb(169, 198, 191)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 6.79
+      },
+      {
+        "name": "pay hero value",
+        "fg": "rgb(244, 248, 245)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 11.56
+      },
+      {
+        "name": "pay hero change",
+        "fg": "rgb(143, 227, 214)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 8.33
+      },
+      {
+        "name": "primary button",
+        "fg": "rgb(20, 25, 27)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": 17.73
+      }
+    ]
+  },
+  {
+    "screen": "struk",
+    "theme": "light",
+    "pairs": [
+      {
+        "name": "header title",
+        "fg": "rgb(244, 248, 245)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 11.56
+      },
+      {
+        "name": "header meta",
+        "fg": "rgb(169, 198, 191)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 6.79
+      },
+      {
+        "name": "receipt hero total",
+        "fg": "rgb(244, 248, 245)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 11.56
+      },
+      {
+        "name": "receipt hero meta",
+        "fg": "rgb(169, 198, 191)",
+        "bg": "rgb(11, 59, 55)",
+        "ratio": 6.79
+      },
+      {
+        "name": "primary button",
+        "fg": "rgb(255, 255, 255)",
+        "bg": "rgb(14, 110, 102)",
+        "ratio": 6.1
+      }
+    ]
+  }
+]
