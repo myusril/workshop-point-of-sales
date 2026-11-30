@@ -19,6 +19,7 @@ export async function GET(request: Request): Promise<Response> {
       headers: {
         "content-type": "text/csv; charset=utf-8",
         "content-disposition": `attachment; filename="${result.filename}"`,
+        "x-content-type-options": "nosniff",
         "cache-control": "no-store",
       },
     });

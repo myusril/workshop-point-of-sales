@@ -170,6 +170,33 @@ test.describe("active outlet control", () => {
     ).toBeVisible();
     await expect(switcher).toHaveValue(SEED_OUTLET_ID);
     await expect(productRow).toBeVisible();
+
+    // P7: the report title, panel, export label, and CSV filename all name the
+    // switched outlet; no aggregate control appears.
+    await switcher.selectOption(secondOutlet.id);
+    await expect(
+      page.getByRole("status").filter({ hasText: `Outlet aktif diganti ke ${secondOutlet.name}.` }),
+    ).toBeVisible();
+    await page.goto("/reports");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(secondOutlet.name);
+    await expect(
+      page.getByRole("region", { name: new RegExp(secondOutlet.name) }),
+    ).toHaveCount(1);
+    await expect(
+      page.getByRole("form", { name: "Filter laporan" }).getByRole("combobox"),
+    ).toHaveCount(0);
+    const [reportDownload] = await Promise.all([
+      page.waitForEvent("download"),
+      page
+        .getByRole("button", {
+          name: `Unduh CSV Penjualan harian untuk ${secondOutlet.name}`,
+        })
+        .click(),
+    ]);
+    expect(reportDownload.suggestedFilename()).toMatch(
+      /^laporan-penjualan-harian-zona-cabang-dengan-nama-sangat-/,
+    );
+    expect(reportDownload.suggestedFilename()).not.toContain("outlet-pusat");
   });
 
   test("single-outlet Cashier and Mechanic see their outlet name and no switcher", async ({
@@ -389,6 +416,12 @@ test.describe("active outlet control", () => {
       for (const route of ["/orders/new", "/reports", "/settings"]) {
         await page.goto(route);
         await expect(page.getByRole("heading", { level: 1 }), route).toBeVisible();
+        if (route === "/reports") {
+          await expect(page.getByRole("heading", { level: 1 })).toContainText(longName);
+          await expect(
+            page.getByRole("button", { name: `Unduh CSV Penjualan harian untuk ${longName}` }),
+          ).toBeVisible();
+        }
         await expectNoHorizontalOverflow(page);
       }
 
