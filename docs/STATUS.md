@@ -1350,6 +1350,48 @@ The two branch-order regressions found in review are locked by tests: a list-onl
 
 ---
 
+### 7.48 D5 payment font-scale fix — Infinix X6882 (2026-12-01, worktree `fix-meja-d5-payment-fontscale`)
+
+**Task class:** `sensitive` (payment surface, money display, large-text accessibility). Brief `.brief/fix-d5-payment-font-scale.md`. Production change is limited to `apps/mobile/app/jual/bayar.tsx`; one regression test under `apps/mobile/tests/` and this documentation. No money formula, API, contract, schema/migration, auth/RBAC, stock, printer transport, web, P6/P7, dependency, CI, hook, Compose, ADR/PRD/decision-policy/work-package, or brief change.
+
+**Root cause and fix**
+
+| Observation | Cause | Fix |
+| --- | --- | --- |
+| At `font_scale 1.15` the fourth keypad row was cut and `Hapus semua` sat below the fold; Transfer/QRIS (reference field) and a partial tender pushed them further down | The three quick-amount chips grew with the OS text scale and wrapped to two rows, and the single payment scroll had no resting cue; any extra state content pushed the fixed-height keypad below the viewport | Above `font_scale 1.0` the keypad and `Hapus semua` are pinned above the action bar, while the tender/method/reference/quick-amount details get their own scroll region with a visible “Geser detail pembayaran…” cue when it overflows. The quick amounts render as three equal fitted columns (4 dp gap, 8 dp side padding) so they stay on one row. The 56 dp keys, 56 dp method control, 48 dp quick targets, dark hero (12 dp padding, 4 dp gap), disabled reasons, and pinned action bar are unchanged; `font_scale ≤ 1.0` keeps the approved single-scroll body |
+
+While digits are being entered the hero still previews the typed tender; after applying, it reports the applied received/change. In pinned mode the detail region may show a partially visible next control at rest (with the cue); the keypad and `Hapus semua` are never partially cut or occluded. The cue clears when the details fit again (the unshrunk viewport is the reference), and a warning raises the detail region back to the top.
+
+**Regression test (fails before, passes after)**
+
+`apps/mobile/tests/payment-font-scale-115.test.tsx` renders the screen at 360 × 820 dp with `Dimensions.fontScale = 1.15` and asserts the pinned keypad (`payment-keypad`), the compact detail region (`padding 4`, `gap 4`), all 12 keypad labels including backspace, 56 dp keys, 48 dp `Hapus semua`, the 56 dp method control, all three equal quick columns (8 dp padding, `flex: 1`, one fitted line) and their 4 dp gap, the visible overflow cue when simulated, the Transfer state keeping the keypad mounted, and the tender → apply → `Bayar` sequence. At `fontScale = 1.0` it asserts the approved single-scroll body (8/8/8), natural quick-amount widths, and no pinned keypad.
+
+- Before the fix: the first three-test version failed `Expected: 0, Received: 8` (1 failed / 2 passed); the final six-test version on the pre-fix tree fails 4 tests (`Unable to find testID: payment-details` ×3, `payment-keypad` ×1) and passes 2.
+- After the final fix: **6 passed**; the full mobile suite is **35 suites, 239 tests passed**.
+- `npm run typecheck --workspace @workshop-pos/mobile` and `npm run lint --workspace @workshop-pos/mobile` passed after the final edit.
+
+**Frozen-candidate gate:** `env -u NODE_ENV bash scripts/check.sh` — **PASS**, exit 0, 541.20 s, final line `All gates passed.` The local gitignored `.env` exports `NODE_ENV=development`; unsetting it for the gate lets Next set production for the build and Jest set test for the suites, without changing the gate or web config. License report 1,779 locked packages (runtime 665, dev 922, optional 192), `PASS: no disallowed runtime licenses`; typecheck and lint clean across seven workspaces; unit **741** (mobile 239, web 141, auth 208, contracts 79, core 57, db 11, design-tokens 6); integration **335** (web 207, auth 50, db 78); Playwright Chromium **95 passed**; Next.js production build compiled, TypeScript finished, and 2/2 static pages generated. `scripts/ci-local.sh` is not present in this tree, and no CI-relevant path changed, so it was not run.
+
+**Real-device evidence (Infinix X6882, Android 14, 1080 × 2460 px at 480 dpi = 360 × 820 dp; `adb devices` state `device`; no emulator, no resolution spoofing)**
+
+| State / `font_scale` | Observed |
+| --- | --- |
+| Default, `1.15` | **PASS** — quick amounts are three equal columns on one row (48–368, 380–700, 712–1032 px); the pinned keypad shows all four rows (1293–2037 px) and `Hapus semua` at 2061–2205 px (full 48 dp); the action-bar box starts at 2220 px (5 dp clearance), so nothing is occluded; no cue is needed because the detail region fits |
+| Transfer, `1.15` | **PASS** — the reference field appears in the scrollable details; the cue “Geser detail pembayaran untuk metode dan nominal.” renders at 1226–1293 px; the keypad (1293–2037 px) and `Hapus semua` (2061–2205 px) stay fully visible. Switching back to Tunai clears the cue and restores the fitted details |
+| Partial tender (Rp 50.000 of Rp 277.500), `1.15` | **PASS** — remaining shows `Rp 227.500`, the applied tender row and cue render, and the keypad plus `Hapus semua` stay fully visible (same 1293–2037 / 2061–2205 px); swiping the detail region exposes `Uang pas`, applying it shows `Diterima Rp 277.500` / `Kembalian Rp 0`, the settled notice, and an enabled `Bayar Rp 277.500` |
+| Default, `1.0` | **PASS** — unchanged natural-width quick amounts, last key row 1875–2043 px, `Hapus semua` 2067–2211 px (3 dp above the action-bar box at 2220 px) |
+| Default, `0.85` | **PASS** — natural-width quick amounts, last key row 1823–1991 px, `Hapus semua` 2015–2159 px; the device was restored to this value afterwards (`settings get system font_scale` → `0.85`) |
+
+The dev-only LogBox warning (`Linking did not produce an initial navigation state`) appeared once after `pm clear` and was dismissed; no product error was observed. `pm clear` was used only to reach a clean login/PIN flow on the disposable dev database; no device-local sales existed beforehand. Captures stayed outside the repository.
+
+**Review verdicts:** `designer` **PASS WITH MINORS** (scope/geometry wording and test coverage folded into the repair); `reviewer` initially **BLOCKED** on the Transfer/QRIS and partial-tender states, and the pinned-keypad repair cleared that blocker in focused re-review; `security-reviewer` **PASS WITH MINORS** (Android font-floor wording and gate bookkeeping); `completion-auditor` **COMPLETE WITH RECORDED RESIDUALS**, and the post-audit advisory delta (keypad clearance, cue clearance, warning scroll-to-top, test/comment updates) was accepted in focused re-audit. The frozen-candidate gate is recorded above.
+
+**NOT VERIFIED:** TalkBack, 80 mm printing, tablet, iOS, dark mode, font scales above 1.15, 360 × 800/640-class windows, hero display of ≥ Rp 10 juta / 12-digit amounts at large text (pre-existing `Money fit` behaviour), inline error and vehicle-required notices at 1.15, other phone surfaces at 1.15, and physical printer behavior. No push, deploy, production/staging access, or brief deletion was performed.
+
+**Residual risks:** (1) the detail region can show a partially visible next control at rest at 1.15; the cue is visible and the region scrolls, while the keypad/`Hapus semua` remain pinned — the founder chose this tradeoff on 2026-12-01; (2) `minimumFontScale` is iOS-only in RN 0.88, so Android shrinks quick-amount text to fit instead of holding an 80% floor, and scales above 1.15 are not verified; (3) the pre-existing hero fit for very large tenders is unresolved and out of this brief; (4) in pinned mode the keypad sits 5 dp above the action-bar box.
+
+---
+
 ## 8. Approved kickoff decisions
 
 Recorded 2026-11-26 from the product owner. These close the corresponding open questions for implementation; they do not replace legal or tax counsel.

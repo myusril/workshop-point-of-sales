@@ -181,6 +181,20 @@ Measured on the attached Infinix X6882, Android 14, 360 × 820 dp, during the fi
 
 ---
 
+### 5.4 D5 payment font-scale fix (2026-12-01)
+
+Re-measured on the same attached Infinix X6882 (Android 14, 360 × 820 dp) after `apps/mobile/app/jual/bayar.tsx` was changed. Visual/touch observation only; **not a TalkBack sign-off**.
+
+| Check | Observed |
+| --- | --- |
+| `font_scale 1.15` payment | **PASS** — above scale 1.0 the 56 dp keypad and `Hapus semua` are pinned above the action bar: all four rows at 1293–2037 px, `Hapus semua` at 2061–2205 px (full 48 dp), action-bar box at 2220 px. The tender/method/reference/quick details scroll with a visible “Geser detail pembayaran…” cue when they overflow; the cue and keypad were observed with Transfer and a partial tender, and the cue cleared when switching back to Tunai |
+| Payment behavior at 1.15 | Partial tender Rp 50.000 → `Uang pas` → `Diterima Rp 277.500`, `Kembalian Rp 0`, settled notice, enabled `Bayar Rp 277.500`. Money copy and formulas unchanged |
+| `font_scale 1.0` / `0.85` | **PASS** — unchanged single-scroll layout; `Hapus semua` fully visible at both scales (2067–2211 px at 1.0; 2015–2159 px at 0.85). Device restored to `0.85` |
+| Regression | `payment-font-scale-115.test.tsx` fails on the pre-fix tree (final 6-test version: 4 failed / 2 passed — `payment-details` ×3, `payment-keypad` ×1) and passes after (6 tests); full mobile suite 35 suites / 239 tests |
+| Limits | **NOT VERIFIED** — TalkBack, >1.15 scales, tablet, 80 mm, hero display of very large tenders, and other phone surfaces at 1.15. The detail region may show a partially visible next control at rest with the cue; the keypad itself is never cut |
+
+---
+
 ## 6. Not verified / limits
 
 - Real Android device TalkBack: the device was attached (Infinix X6882, Android 14) and TalkBack was enabled, but the founder directed it off before a flow walk; focus order, announcement order, and 48 dp measurement under TalkBack remain **NOT VERIFIED**. Device settings were restored.
