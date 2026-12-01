@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import JualScreen from "@/app/(tabs)/index";
+import JualScreen from "@/app/(tabs)/jual";
 import { createCacheRefresher, type CacheRefresher } from "@/src/cache/refresh";
 import type { StoredSession } from "@/src/auth/session-store";
 import { listCatalog, migrate } from "@/src/db/repository";
@@ -193,7 +193,8 @@ describe("initial catalog refresh on sign-in (offline-sale prerequisite)", () =>
     await renderJual();
 
     expect(await screen.findByText("Kampas rem depan")).toBeOnTheScreen();
-    expect(screen.getByText("BRK-001 · stok 20")).toBeOnTheScreen();
+    expect(screen.getByText("BRK-001")).toBeOnTheScreen();
+    expect(screen.getByText(/Stok( sementara)? 20/)).toBeOnTheScreen();
     expect(await screen.findByText(/Stok server/)).toBeOnTheScreen();
     expect(endpoints.listCatalog).toHaveBeenCalledTimes(1);
   });
@@ -245,7 +246,8 @@ describe("initial catalog refresh on sign-in (offline-sale prerequisite)", () =>
 
     await act(async () => releaseFirstFetch());
 
-    expect(await screen.findByText("BRK-001 · stok 19")).toBeOnTheScreen();
+    expect(await screen.findByText("BRK-001")).toBeOnTheScreen();
+    expect(await screen.findByText(/Stok( sementara)? 19/)).toBeOnTheScreen();
     expect(endpoints.listCatalog).toHaveBeenCalledTimes(2);
     await waitFor(async () => {
       const rows = await listCatalog(db, TEST_OUTLET_ID, { itemType: "PRODUCT" });

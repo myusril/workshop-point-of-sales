@@ -135,7 +135,7 @@ Rules: one large number per screen; money never abbreviates (`Rp 390.720`, not `
 | `size.cartPane` | 340 | Tablet right cart panel |
 | `size.cartSheetMax` | 82% | Phone cart bottom sheet maximum height |
 | `size.rail` | 76 / 84 | Tablet rail at 600–767 / ≥768 |
-| `size.sidebar` | 248 | Web sidebar (proposed reduction from 264 to give tables 16 px) |
+| `size.sidebar` | 248 | Web sidebar (adopted reduction from 264 to give tables 16 px) |
 | `size.topBar` | 56 | Web top bar |
 | `size.webNav` | 44 | Web sidebar item |
 

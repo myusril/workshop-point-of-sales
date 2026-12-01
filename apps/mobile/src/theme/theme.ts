@@ -35,6 +35,7 @@ export interface AppTheme {
   radius: typeof tokens.radius;
   border: typeof tokens.border;
   size: typeof tokens.size;
+  elevation: typeof tokens.elevation;
   zIndex: typeof tokens.zIndex;
   motion: typeof tokens.motion;
   type: (step: TypeStep) => TextStyle;
@@ -52,11 +53,17 @@ const fontFamily = {
     semibold: "Inter_600SemiBold",
   },
   mono: "IBMPlexMono_400Regular",
+  monoMedium: "IBMPlexMono_500Medium",
 } as const;
 
 function buildType(step: TypeStep): TextStyle {
   const entry = tokens.typography.scale[step];
-  const family = entry.fontFamily === "mono" ? fontFamily.mono : undefined;
+  const family =
+    entry.fontFamily === "mono"
+      ? entry.weight >= 500
+        ? fontFamily.monoMedium
+        : fontFamily.mono
+      : undefined;
   const weight =
     entry.weight === 600
       ? fontFamily.sans.semibold
@@ -80,6 +87,7 @@ export function buildTheme(mode: ThemeMode): AppTheme {
     radius: tokens.radius,
     border: tokens.border,
     size: tokens.size,
+    elevation: tokens.elevation,
     zIndex: tokens.zIndex,
     motion: tokens.motion,
     type: buildType,

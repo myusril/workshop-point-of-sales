@@ -7,10 +7,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { STAFF_ROLE_LABELS } from "@/src/domain/order-labels";
 import { QueueNotEmptyError, useAuth } from "@/src/providers/AuthProvider";
 import { useSync } from "@/src/providers/SyncProvider";
-import { Header, SyncChip } from "@/src/components/chrome";
-import { Divider, Notice, SectionTitle } from "@/src/components/forms";
+import { SyncChip } from "@/src/components/chrome";
+import { Divider, Notice } from "@/src/components/forms";
 import { OutletSwitcher } from "@/src/components/OutletSwitcher";
 import { Card, TextLink } from "@/src/components/ui";
+import { FrameHeader, SectionHeader } from "@/src/ui";
 import { useTheme } from "@/src/theme/ThemeProvider";
 
 export default function LainnyaScreen() {
@@ -140,8 +141,8 @@ export default function LainnyaScreen() {
   );
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: theme.color.bg.canvas }}>
-      <Header
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: theme.color.surface.canvas }}>
+      <FrameHeader
         title="Lainnya"
         subtitle={
           session
@@ -156,6 +157,7 @@ export default function LainnyaScreen() {
             conflicts={conflicts}
             failed={failed}
             onPress={() => router.push("/sinkron")}
+            onFrame
           />
         }
       />
@@ -182,7 +184,7 @@ export default function LainnyaScreen() {
         ) : null}
 
         <Card>
-          <SectionTitle>Sinkronisasi</SectionTitle>
+          <SectionHeader>Sinkronisasi</SectionHeader>
           <Text style={[theme.type("body"), { color: theme.color.text.secondary }]}>
             {outletUnavailable
               ? preservedPending > 0
@@ -196,7 +198,7 @@ export default function LainnyaScreen() {
         </Card>
 
         <Card>
-          <SectionTitle>Data</SectionTitle>
+          <SectionHeader>Data</SectionHeader>
           <NavRow label="Pelanggan" onPress={() => router.push("/pelanggan")} />
           <Divider />
           <NavRow label="Kendaraan & riwayat servis" onPress={() => router.push("/kendaraan")} />
@@ -220,7 +222,7 @@ export default function LainnyaScreen() {
         {!outletUnavailable ? outletSwitcher : null}
 
         <Card>
-          <SectionTitle>Perangkat</SectionTitle>
+          <SectionHeader>Perangkat</SectionHeader>
           {hasPin ? (
             <>
               <TextLink label="Kunci perangkat" onPress={lock} />

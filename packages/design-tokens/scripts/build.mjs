@@ -39,7 +39,7 @@ function colorLines(themeName) {
   const theme = tokens.color[themeName];
   const lines = [];
 
-  for (const group of ["bg", "text", "border", "accent", "focus", "overlay"]) {
+  for (const group of ["bg", "surface", "text", "border", "accent", "focus", "overlay"]) {
     for (const [key, value] of Object.entries(theme[group])) {
       const path =
         group === "bg" || group === "text" || group === "border"

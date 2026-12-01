@@ -519,14 +519,14 @@ Motion is allowed only to explain a state change the user caused: a sheet openin
 │                  │                                                           │
 │ [outlet] [user]  │                                                           │
 └──────────────────┴───────────────────────────────────────────────────────────┘
-  264 / 72 collapsed
+  248 / 72 collapsed
 ```
 
 ### 6.2 Dimensions
 
 | Region | Size |
 |---|---|
-| Sidebar expanded | 264 px |
+| Sidebar expanded | 248 px |
 | Sidebar collapsed (icon rail) | 72 px |
 | Top bar | 56 px |
 | Page header | 72 px minimum |
@@ -633,8 +633,8 @@ Motion is allowed only to explain a state change the user caused: a sheet openin
 
 | Width | Behavior |
 |---|---|
-| ≥ 1280 px | Sidebar 264, full page header, 12-column dashboard grid, two-column forms allowed |
-| 1024–1279 px | Sidebar 264 or collapsed 72, content gutters 24, dashboard cards 2-up |
+| ≥ 1280 px | Sidebar 248, full page header, 12-column dashboard grid, two-column forms allowed |
+| 1024–1279 px | Sidebar 248 or collapsed 72, content gutters 24, dashboard cards 2-up |
 | 768–1023 px | Sidebar off-canvas 280, top bar with menu, tables scroll inside container, forms single column |
 | < 768 px | Single column, off-canvas nav, tables become stacked record cards or scroll inside a labeled container, primary form action sticky at bottom |
 | 320 CSS px / 400% zoom | No page-level horizontal scroll; `scrollWidth <= innerWidth`; table containers scroll internally; actions wrap, never clip |
@@ -793,7 +793,7 @@ The two shells are one product. They differ in density and navigation, not in la
 
 | Concern | Web back-office | Mobile app | Shared contract |
 |---|---|---|---|
-| Primary navigation | 264 px sidebar, 72 px collapsed rail, off-canvas below 1024 | Four bottom tabs, 72 dp rail on tablet | Same task names, same icons, same active treatment |
+| Primary navigation | 248 px sidebar, 72 px collapsed rail, off-canvas below 1024 | Five bottom tabs with center Jual, 84 dp rail on tablet | Same task names, same icons, same active treatment |
 | Primary action | Page-header button or sticky form bar | 56–64 dp bottom action bar; full-width on phones | One filled accent action; same verb in confirm and success |
 | Record list | Dense `DataTable`, 44 px rows, pagination | 56 dp list cards, explicit pagination | Same status chips, plate treatment, and money formatting |
 | Create/edit | Right drawer 480 px | Full-screen sheet or pushed screen | Same fields, validation, and unsaved-change confirmation |
@@ -1032,7 +1032,7 @@ Screenshots and recordings are stored outside the repository per policy. Unverif
 |---|---|
 | Accent color | Petrol `#0E6E66` / `#66D6C4`, an original teal that is not template-derived. The entire palette is original and contrast-verified. |
 | Typography | Inter for UI plus IBM Plex Mono for the document layer; both OFL. Receipt preview is derived from the 32/48-column physical constraint, not from a template. |
-| Layout | Web shell dimensions and navigation structure are derived from the PRD task analysis: 264 px sidebar, 56 px top bar, 72 px page header, 44 px table rows. Mobile uses **five tabs with a center Jual action** and a bottom action bar, not a desktop admin shell or a drawer-based phone navigation. |
+| Layout | Web shell dimensions and navigation structure are derived from the PRD task analysis: 248 px sidebar, 56 px top bar, 72 px page header, 44 px table rows. Mobile uses **five tabs with a center Jual action** and a bottom action bar, not a desktop admin shell or a drawer-based phone navigation. |
 | Signature | The job-card status rail, canonical plate treatment, and paper receipt preview are original to this product. |
 | Icons | Lucide (ISC), an open set, with documented stroke and size rules. No template icon font or sprite. |
 | Imagery | None. No stock photography, no demo illustrations, no placeholder portraits. Empty and error states use a single Lucide glyph and text. |
@@ -1135,7 +1135,7 @@ The sale is a **product/service tile grid**, a **right cart panel on tablet**, a
 | `size.saleAction` | 56 | same | Raised center Jual action |
 | `size.cartSheetMax` | 82% | same | Phone cart bottom sheet maximum height |
 | `size.rail` | 76 / 84 | same | Tablet rail at 600–767 / ≥768 |
-| `size.sidebar` | 248 | same | Proposed web sidebar (from 264) |
+| `size.sidebar` | 248 | same | Web sidebar (adopted from 264) |
 
 No new font family, icon family, or palette. The six named colors remain ink, paper, sheet, steel, petrol, amber.
 
@@ -1151,3 +1151,7 @@ No new font family, icon family, or palette. The six named colors remain ink, pa
 ### A.5 Approval gate
 
 The founder approved the direction, shell, phone cart bar/sheet, tablet cards/cart, tablet threshold, web sidebar width, and the ADR-0003 spike-first path on 2026-11-30. No application screen, theme, dependency, or API is changed in this design phase.
+
+### A.6 Implementation note — tablet rail scope (2026-12-01)
+
+The shipped mobile rail carries every destination that exists in the app today: the five tabs (Beranda, Pesanan, Jual, Stok, Lainnya) plus Pelanggan, Kendaraan, and Sinkron. `Laporan`, `Log audit`, `Pengguna`, `Outlet`, and `Pengaturan` remain back-office web surfaces because the mobile app has no screen for them; the rail does not render a dead destination. The Beranda menu grid is phone-only (`< 600 dp`), as specified. This is a scope limit of the approved implementation, not a second navigation model.

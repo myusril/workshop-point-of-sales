@@ -92,7 +92,7 @@ export function OrdersTable({ items }: OrdersTableProps) {
     <>
       {/* Below 640 px a stacked row keeps status and money on screen one; the
           dense table (WP4 `min-width`) would push both off-canvas. */}
-      <ul className="flex flex-col gap-3 sm:hidden" aria-label="Daftar transaksi">
+      <ul className="flex flex-col gap-3 md:hidden" aria-label="Daftar transaksi">
         {items.map((item) => (
           <li key={item.id} className="bo-panel">
             <div className="bo-panel__body flex flex-col gap-2">
@@ -133,12 +133,14 @@ export function OrdersTable({ items }: OrdersTableProps) {
         ))}
       </ul>
 
-      <div className="hidden min-w-0 sm:block">
+      <div className="hidden min-w-0 md:block">
         <DataTable
           caption="Daftar transaksi"
           columns={columns}
           data={items}
           getRowKey={(item) => item.id}
+          tableClassName="bo-table--orders"
+          headerClassName="bo-table__head--dark"
         />
       </div>
     </>

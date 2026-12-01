@@ -157,10 +157,10 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
     <View
       style={[
         {
-          backgroundColor: theme.color.bg.surface,
+          backgroundColor: theme.color.surface.sheet,
           borderRadius: theme.radius.md,
           borderWidth: theme.border.width.default,
-          borderColor: theme.color.border.strong,
+          borderColor: theme.color.border.default,
           padding: theme.spacing[16],
           gap: theme.spacing[8],
         },

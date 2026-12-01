@@ -101,6 +101,7 @@ export function SyncChip({
   conflicts,
   failed,
   onPress,
+  onFrame = false,
 }: {
   online: boolean;
   syncing: boolean;
@@ -108,6 +109,7 @@ export function SyncChip({
   conflicts: number;
   failed: number;
   onPress: () => void;
+  onFrame?: boolean;
 }) {
   const theme = useTheme();
   const label = syncChipLabel({ online, syncing, queued, conflicts, failed });
@@ -131,10 +133,24 @@ export function SyncChip({
         flexDirection: "row",
         alignItems: "center",
         gap: theme.spacing[4],
+        maxWidth: onFrame ? 148 : undefined,
+        flexShrink: 1,
       }}
     >
-      <RefreshCw size={theme.size.iconSm} color={tone.fg} />
-      <Badge label={label} fg={tone.fg} bg={tone.bg} border={tone.border} />
+      <RefreshCw
+        size={theme.size.iconSm}
+        color={onFrame ? theme.color.text.onFrame : tone.fg}
+      />
+      {onFrame ? (
+        <Text
+          numberOfLines={1}
+          style={[theme.type("caption.sm"), { color: theme.color.text.onFrame, flexShrink: 1 }]}
+        >
+          {label}
+        </Text>
+      ) : (
+        <Badge label={label} fg={tone.fg} bg={tone.bg} border={tone.border} />
+      )}
     </Pressable>
   );
 }

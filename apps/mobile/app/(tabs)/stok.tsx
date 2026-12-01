@@ -6,11 +6,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/src/providers/AuthProvider";
 import { getRuntime } from "@/src/providers/runtime";
 import { useSync } from "@/src/providers/SyncProvider";
-import { Header, SyncChip } from "@/src/components/chrome";
-import { EmptyState, ErrorState, LoadingState, Notice, SectionTitle, Segmented } from "@/src/components/forms";
+import { SyncChip } from "@/src/components/chrome";
+import { Notice, Segmented } from "@/src/components/forms";
 import { Button, Card, TextLink } from "@/src/components/ui";
 import { listCatalog, type CachedCatalogItem } from "@/src/db/repository";
 import { formatWibTimestamp } from "@/src/format";
+import { EmptyState, ErrorState, FrameHeader, SectionHeader, Skeleton } from "@/src/ui";
 import { useTheme } from "@/src/theme/ThemeProvider";
 
 type Filter = "ALL" | "LOW";
@@ -90,8 +91,8 @@ export default function StokScreen() {
   const lowCount = items.filter((item) => item.isLowStock).length;
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: theme.color.bg.canvas }}>
-      <Header
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: theme.color.surface.canvas }}>
+      <FrameHeader
         title="Stok"
         subtitle={
           cacheAt
@@ -108,6 +109,7 @@ export default function StokScreen() {
             conflicts={conflicts}
             failed={failed}
             onPress={() => router.push("/sinkron")}
+            onFrame
           />
         }
       />
@@ -173,7 +175,7 @@ export default function StokScreen() {
           ]}
         />
         <Segmented options={FILTERS} value={filter} onChange={setFilter} />
-        <SectionTitle
+        <SectionHeader
           right={
             <Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>
               {lowCount} menipis
@@ -181,12 +183,15 @@ export default function StokScreen() {
           }
         >
           Produk
-        </SectionTitle>
+        </SectionHeader>
 
         {loading ? (
-          <LoadingState label="Memuat stok…" />
+          <Skeleton lines={5} height={56} label="Memuat stok…" />
         ) : loadError ? (
-          <ErrorState message={loadError} onRetry={() => void load()} />
+          <ErrorState
+            body={loadError}
+            action={<Button label="Coba lagi" variant="secondary" onPress={() => void load()} />}
+          />
         ) : items.length === 0 ? (
           <EmptyState
             title={query ? "Produk tidak ditemukan" : "Belum ada produk"}
@@ -195,7 +200,22 @@ export default function StokScreen() {
                 ? "Coba kata kunci atau SKU lain."
                 : "Muat ulang data saat online agar daftar produk tersedia di perangkat."
             }
-            action={<Button label="Muat ulang" variant="secondary" onPress={() => void refresh()} loading={refreshing} />}
+            action={
+              query ? (
+                <Button
+                  label="Hapus pencarian"
+                  variant="secondary"
+                  onPress={() => setQuery("")}
+                />
+              ) : (
+                <Button
+                  label="Muat ulang"
+                  variant="secondary"
+                  onPress={() => void refresh()}
+                  loading={refreshing}
+                />
+              )
+            }
           />
         ) : (
           items.map((item) => (

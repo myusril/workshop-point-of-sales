@@ -26,7 +26,7 @@ function Table({ className, containerLabel, ...props }: TableProps) {
 }
 
 function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
-  return <thead className={cn("bg-surface-sunken", className)} {...props} />;
+  return <thead className={cn(className ?? "bg-surface-sunken")} {...props} />;
 }
 
 function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {

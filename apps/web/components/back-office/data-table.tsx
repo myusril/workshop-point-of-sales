@@ -34,6 +34,10 @@ interface DataTableProps<TRow> {
   getRowKey: (row: TRow) => string;
   /** Rendered below the header when there are no rows. */
   empty?: ReactNode;
+  /** Extra class names for the table element (for example the orders variant). */
+  tableClassName?: string;
+  /** Extra class names for the header row (for example a dark orders header). */
+  headerClassName?: string;
 }
 
 const features = tableFeatures({});
@@ -43,7 +47,15 @@ const features = tableFeatures({});
  * headers, `aria-sort` on sortable columns, 44 px rows, and an internal
  * horizontal scroll container so the page itself never overflows.
  */
-export function DataTable<TRow extends RowData>({ caption, columns, data, getRowKey, empty }: DataTableProps<TRow>) {
+export function DataTable<TRow extends RowData>({
+  caption,
+  columns,
+  data,
+  getRowKey,
+  empty,
+  tableClassName,
+  headerClassName,
+}: DataTableProps<TRow>) {
   const tableColumns = useMemo(
     () =>
       columns.map(
@@ -62,9 +74,9 @@ export function DataTable<TRow extends RowData>({ caption, columns, data, getRow
 
   return (
     <>
-      <Table containerLabel={caption}>
+      <Table containerLabel={caption} className={tableClassName}>
         <TableCaption>{caption}</TableCaption>
-        <TableHeader>
+        <TableHeader className={headerClassName}>
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id} className="hover:bg-transparent">
               {headerGroup.headers.map((header) => {

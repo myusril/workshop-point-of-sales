@@ -440,7 +440,7 @@ export function SaleScreen({
         </p>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid gap-6 min-[1200px]:grid-cols-[minmax(0,1fr)_360px]">
         <div className="bo-stack">
           <section className="bo-panel" aria-label="Jenis transaksi">
             <div className="bo-panel__header">
