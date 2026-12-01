@@ -15,12 +15,15 @@ export function Money({
   color,
   testID,
   hero = false,
+  fit = false,
 }: {
   value: bigint | null;
   size?: TypeStep;
   color?: string;
   testID?: string;
   hero?: boolean;
+  /** Shrink a single-line value to the available cell instead of clipping it. */
+  fit?: boolean;
 }) {
   const theme = useTheme();
   const { width } = useWindowDimensions();
@@ -31,6 +34,8 @@ export function Money({
       testID={testID}
       accessibilityLabel={value === null ? "Nilai tidak tersedia" : text}
       numberOfLines={1}
+      adjustsFontSizeToFit={fit}
+      minimumFontScale={fit ? 0.7 : undefined}
       style={[
         hero ? theme.type("money.hero") : theme.type(size),
         {

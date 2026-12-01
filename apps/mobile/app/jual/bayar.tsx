@@ -23,7 +23,6 @@ import {
   Money,
   Plate,
   Screen,
-  SectionHeader,
 } from "@/src/ui";
 
 /**
@@ -88,12 +87,39 @@ export default function BayarScreen() {
   const remaining = total - paidSoFar;
   const typed = BigInt(digits.length > 0 ? digits : "0");
   const tenderViews = useMemo(() => tenderViewsFor(tenders, total), [tenders, total]);
+  const appliedReceived = tenderViews.reduce((sum, view) => sum + view.tender.tendered, 0n);
+  const appliedChange = tenderViews.reduce((sum, view) => sum + view.change, 0n);
   const changePreview =
     method === "CASH" && typed > remaining && remaining >= 0n ? typed - remaining : 0n;
+  // While digits are being entered the hero previews that tender; once it is
+  // applied the hero must report the money actually recorded, not the cleared
+  // keypad buffer.
+  const heroReceived = digits.length > 0 ? typed : appliedReceived;
+  const heroChange = digits.length > 0 ? changePreview : appliedChange;
+  const hasCashTender = tenders.some((tender) => tender.method === "CASH");
+  const receivedLabel =
+    tenders.length > 0
+      ? hasCashTender
+        ? "Diterima"
+        : "Jumlah tercatat"
+      : method === "CASH"
+        ? "Uang diterima"
+        : "Jumlah";
 
   const canSettle = remaining === 0n;
   const needsVehicle = cart.lines.some((line) => line.lineType === "SERVICE") && !vehicle;
   const canPay = canSettle && !needsVehicle;
+  const referenceMissing = method !== "CASH" && reference.trim().length === 0;
+  const nonCashOver = method !== "CASH" && typed > remaining;
+  const canAddTender = typed > 0n && remaining > 0n && !referenceMissing && !nonCashOver;
+  const addTenderLabel =
+    typed <= 0n
+      ? "Masukkan jumlah"
+      : referenceMissing
+        ? "Isi referensi"
+        : nonCashOver
+          ? "Melebihi sisa"
+          : "Tambahkan pembayaran";
 
   function addTender() {
     setError(null);
@@ -152,6 +178,21 @@ export default function BayarScreen() {
 
   function removeTender(index: number) {
     setTenders((current) => current.filter((_entry, position) => position !== index));
+    setError(null);
+  }
+
+  function updateDigits(next: string) {
+    setDigits(next);
+    setLimitMessage(null);
+    setError(null);
+  }
+
+  function pickQuickAmount(value: bigint) {
+    updateDigits(value.toString());
+  }
+
+  function chooseMethod(next: PaymentMethod) {
+    setMethod(next);
     setError(null);
   }
 
@@ -221,11 +262,11 @@ export default function BayarScreen() {
           borderBottomWidth: 1,
           borderBottomColor: theme.color.border.subtle,
           paddingHorizontal: theme.spacing[16],
-          paddingVertical: theme.spacing[8],
+          paddingVertical: theme.spacing[4],
           flexDirection: "row",
           alignItems: "center",
           gap: theme.spacing[12],
-          minHeight: 48,
+          minHeight: 40,
         }}
       >
         {vehicle ? <Plate value={vehicle.plate} /> : (
@@ -242,6 +283,14 @@ export default function BayarScreen() {
             {vehicle ? ` · ${vehicle.brand} ${vehicle.model}` : ""}
           </Text>
         </View>
+        {!online ? (
+          <Text
+            accessibilityLabel="Status: offline"
+            style={[theme.type("caption.sm"), { color: theme.color.status.warning.fg }]}
+          >
+            Offline
+          </Text>
+        ) : null}
       </View>
 
       <View
@@ -249,36 +298,51 @@ export default function BayarScreen() {
         style={{
           backgroundColor: theme.color.surface.frame,
           paddingHorizontal: theme.spacing[16],
-          paddingVertical: theme.spacing[16],
-          gap: theme.spacing[8],
+          paddingVertical: theme.spacing[12],
+          gap: theme.spacing[4],
         }}
       >
         <Text style={[theme.type("caption.sm"), { color: theme.color.text.mutedOnFrame }]}>
           Sisa tagihan
         </Text>
         <Money value={remaining} hero color={theme.color.text.onFrame} testID="balance-due" />
-        <View style={{ gap: theme.spacing[2] }}>
-          <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: theme.spacing[8] }}>
-            <Text style={[theme.type("caption.sm"), { color: theme.color.text.mutedOnFrame }]}>
-              {method === "CASH" ? "Uang diterima" : "Jumlah"}
+        <View style={{ flexDirection: "row", gap: theme.spacing[12] }}>
+          <View style={{ flex: 1, minWidth: 0, gap: theme.spacing[2] }}>
+            <Text
+              style={[theme.type("caption.sm"), { color: theme.color.text.mutedOnFrame }]}
+              numberOfLines={1}
+            >
+              {digits.length > 0 ? `${digits} · ${receivedLabel}` : receivedLabel}
             </Text>
             <Money
-              value={typed}
-              size="title.page"
+              value={heroReceived}
+              size="numeric.xl"
+              fit
               color={theme.color.text.onFrame}
               testID="received-amount"
             />
           </View>
-          <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: theme.spacing[8] }}>
+          <View style={{ flex: 1, minWidth: 0, gap: theme.spacing[2], alignItems: "flex-end" }}>
             <Text style={[theme.type("caption.sm"), { color: theme.color.text.mutedOnFrame }]}>
               Kembalian
             </Text>
-            <Money value={changePreview} size="title.page" color={theme.color.text.onFrame} />
+            <Money
+              value={heroChange}
+              size="numeric.xl"
+              fit
+              color={theme.color.text.onFrame}
+              testID="change-amount"
+            />
           </View>
         </View>
       </View>
 
-      <Screen scroll padded edges={[]} style={{ paddingBottom: theme.spacing[24] }}>
+      <Screen
+        scroll
+        padded
+        edges={[]}
+        style={{ paddingTop: theme.spacing[8], paddingBottom: theme.spacing[8], gap: theme.spacing[8] }}
+      >
         {tenderViews.map(({ tender, applied, change }, index) => (
           <View
             key={`${tender.method}-${index}`}
@@ -321,15 +385,24 @@ export default function BayarScreen() {
 
         {!canSettle ? (
           <>
-            <SectionHeader
-              right={
-                <Text style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}>
-                  {selectedMethod.hint}
-                </Text>
-              }
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "baseline",
+                justifyContent: "space-between",
+                gap: theme.spacing[8],
+              }}
             >
-              Metode pembayaran
-            </SectionHeader>
+              <Text
+                accessibilityRole="header"
+                style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}
+              >
+                Metode pembayaran
+              </Text>
+              <Text style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}>
+                {selectedMethod.hint}
+              </Text>
+            </View>
             <View accessibilityRole="radiogroup" style={{ flexDirection: "row", gap: theme.spacing[8] }}>
               {METHODS.map((entry) => {
                 const selected = entry.value === method;
@@ -339,7 +412,7 @@ export default function BayarScreen() {
                     accessibilityRole="radio"
                     accessibilityLabel={entry.label}
                     accessibilityState={{ checked: selected }}
-                    onPress={() => setMethod(entry.value)}
+                    onPress={() => chooseMethod(entry.value)}
                     style={{
                       flex: 1,
                       minHeight: theme.size.primaryMobile,
@@ -379,7 +452,10 @@ export default function BayarScreen() {
               <Field
                 label="Referensi pembayaran"
                 value={reference}
-                onChangeText={setReference}
+                onChangeText={(next) => {
+                  setReference(next);
+                  setError(null);
+                }}
                 placeholder={
                   method === "TRANSFER" ? "Nama bank dan 4 digit terakhir" : "Nomor referensi QRIS"
                 }
@@ -388,14 +464,14 @@ export default function BayarScreen() {
             ) : null}
 
             <View style={{ flexDirection: "row", gap: theme.spacing[8], flexWrap: "wrap" }}>
-              <QuickAmount label="Uang pas" value={remaining} onPress={(value) => setDigits(value.toString())} />
-              <QuickAmount label="Rp 50.000" value={50_000n} onPress={(value) => setDigits(value.toString())} />
-              <QuickAmount label="Rp 100.000" value={100_000n} onPress={(value) => setDigits(value.toString())} />
+              <QuickAmount label="Uang pas" value={remaining} onPress={pickQuickAmount} />
+              <QuickAmount label="Rp 50.000" value={50_000n} onPress={pickQuickAmount} />
+              <QuickAmount label="Rp 100.000" value={100_000n} onPress={pickQuickAmount} />
             </View>
 
             <NumericKeypad
               value={digits}
-              onChange={setDigits}
+              onChange={updateDigits}
               onLimit={() => setLimitMessage("Maksimal 12 digit.")}
             />
             {limitMessage ? (
@@ -407,60 +483,64 @@ export default function BayarScreen() {
               </Text>
             ) : null}
 
-            <Button label="Tambahkan pembayaran" variant="secondary" onPress={addTender} />
           </>
         ) : (
           <Notice
             tone="success"
             title="Tagihan sudah tertutup"
-            message={`Total ${formatIdr(total)}. Tekan Bayar untuk menyimpan transaksi di perangkat.`}
+            message={
+              appliedChange > 0n
+                ? `Total ${formatIdr(total)}. Kembalian ${formatIdr(appliedChange)}. Tekan Bayar untuk menyimpan transaksi di perangkat.`
+                : `Total ${formatIdr(total)}. Tekan Bayar untuk menyimpan transaksi di perangkat.`
+            }
           />
         )}
 
-        {error ? <Notice tone="danger" message={error} /> : null}
-        {needsVehicle ? (
-          <Notice
-            tone="danger"
-            title="Kendaraan belum dipilih"
-            message="Baris jasa memerlukan kendaraan. Pilih kendaraan pelanggan sebelum membayar."
-            action={
-              <Button
-                label="Pilih kendaraan"
-                variant="secondary"
-                onPress={() => router.push("/pilih-kendaraan")}
-              />
-            }
-          />
-        ) : null}
-        {!online ? (
-          <Notice
-            tone="warning"
-            message="Anda offline. Pembayaran disimpan di perangkat dan struk lokal dapat dicetak sekarang."
-          />
-        ) : null}
       </Screen>
 
-      <ActionBar
-        note={
-          !canSettle
-            ? "Tambahkan pembayaran sampai sisa tagihan Rp 0."
-            : needsVehicle
-              ? "Pilih kendaraan dulu untuk transaksi jasa."
-              : null
-        }
-      >
-        <View style={{ flexDirection: "row", gap: theme.spacing[8] }}>
-          <Button label="Batal" variant="secondary" onPress={goBack} style={{ flex: 1 }} />
-          <View style={{ flex: 2 }}>
-            <Button
-              label={saving ? "Menyimpan…" : `Bayar ${formatIdr(total)}`}
-              onPress={() => void pay()}
-              disabled={!canPay || saving || !canSell}
-              loading={saving}
+      {error || needsVehicle ? (
+        <View style={{ paddingHorizontal: theme.spacing[16], paddingBottom: theme.spacing[8], gap: theme.spacing[8] }}>
+          {error ? <Notice tone="danger" message={error} /> : null}
+          {needsVehicle ? (
+            <Notice
+              tone="danger"
+              title="Kendaraan belum dipilih"
+              message="Baris jasa memerlukan kendaraan. Pilih kendaraan pelanggan sebelum membayar."
+              action={
+                <Button
+                  label="Pilih kendaraan"
+                  variant="secondary"
+                  onPress={() => router.push("/pilih-kendaraan")}
+                />
+              }
             />
-          </View>
+          ) : null}
         </View>
-      </ActionBar>
+      ) : null}
+
+      <View testID="payment-action-bar">
+        <ActionBar>
+          <View style={{ flexDirection: "row", gap: theme.spacing[8] }}>
+            <Button label="Batal" variant="secondary" onPress={goBack} style={{ flex: 1 }} />
+            <View style={{ flex: 2 }}>
+              {canSettle ? (
+                <Button
+                  label={saving ? "Menyimpan…" : `Bayar ${formatIdr(total)}`}
+                  onPress={() => void pay()}
+                  disabled={!canPay || saving || !canSell}
+                  loading={saving}
+                />
+              ) : (
+                <Button
+                  label={addTenderLabel}
+                  onPress={addTender}
+                  disabled={!canAddTender}
+                />
+              )}
+            </View>
+          </View>
+        </ActionBar>
+      </View>
     </SafeAreaView>
   );
 }

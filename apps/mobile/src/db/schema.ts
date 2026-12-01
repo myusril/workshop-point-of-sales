@@ -112,6 +112,7 @@ export const SCHEMA_STATEMENTS: readonly string[] = [
     outlet_id TEXT NOT NULL,
     payload TEXT NOT NULL,
     detail INTEGER NOT NULL DEFAULT 0,
+    detail_payload TEXT,
     cached_at TEXT NOT NULL
   )`,
 ];

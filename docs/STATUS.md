@@ -1176,6 +1176,50 @@ A designer re-review of the audit/settings 403 repair found one copy-accuracy re
 
 **Next gate:** open a separate sensitive fix task for D1–D4 (brief `.brief/fix-meja-v6-device-defects.md` in the primary checkout); re-run the pilot’s payment/Beranda/Pesanan legs on the fixed candidate and photograph the 58 mm paper. D1 and D2 are blocking; D3 and D4 are recorded non-blocking defects; none are cosmetic notes.
 
+### 7.45 Meja v6 D1-D4 fix and 360 dp re-check — Infinix X6882 (2026-12-01, worktree `fix-meja-device-d1-d4`)
+
+**Task class:** `sensitive` (money copy, payment surface, offline cache visibility, Beranda sales summary, customer/vehicle fields in cached payloads). Brief `.brief/fix-meja-v6-device-defects.md`. Production changes are limited to `apps/mobile/src/db/{schema,repository}.ts`, `apps/mobile/src/ui/money.tsx`, `apps/mobile/app/jual/bayar.tsx`, `apps/mobile/app/(tabs)/{index,jual}.tsx`, plus four regression tests under `apps/mobile/tests/` and this documentation. No API, contract, server schema/migration, auth/RBAC, money/stock formula, printer transport, web, P6/P7, dependency, CI, hook, Compose, ADR/PRD/decision-policy/work-package, or brief change.
+
+**Defects and fixes**
+
+| Defect | Fix | Files |
+| --- | --- | --- |
+| **D1** — a cached order detail made the PAID row disappear from Pesanan and Beranda because the detail payload replaced the list payload and `cacheOrders` refused `detail=1` rows | `cached_orders` now keeps the list payload in `payload` and the offline detail in `detail_payload`; every list refresh repairs `payload` without touching the detail; `getCachedOrder` prefers the detail; the migration adds the column and projects legacy `detail=1` rows, while malformed rows become list-only. A detail opened for an order missing from the list gets a projected list row. | `apps/mobile/src/db/schema.ts`, `apps/mobile/src/db/repository.ts` |
+| **D2** — at 360 dp the keypad was clipped and `Tambahkan pembayaran` sat below the fold, so `Uang pas` left `Bayar` disabled with no visible action | The apply-tender control moved into the pinned action bar; the hero is compact but keeps the dark balance block, method control, quick amounts, and 56 dp keypad; the keypad fit is verified on the device. The apply action is disabled with a visible label reason (`Masukkan jumlah`, `Isi referensi`, `Melebihi sisa`) and enabled for valid input. The hero now reports the applied received/change (not the cleared keypad buffer), keeps `numeric.xl` with fit-to-width so long values shrink instead of clipping, shows the raw typed digits first in the label, and the `Maksimal 12 digit.` message clears on any amount change. Blocking errors/vehicle notices render above the pinned bar; `Offline` is visible in the job strip. | `apps/mobile/app/jual/bayar.tsx` |
+| **D3** — `Perlu tindakan 0` sat above a rendered `Stok menipis` row | The KPI counts exactly the rendered action rows (conflict + pending sync + low stock) and uses the same booleans for rendering. Beranda order (summary → actions → menu) is unchanged. | `apps/mobile/app/(tabs)/index.tsx` |
+| **D4** — add-to-cart copy said `Rp 250.000` while the cart bar said `Rp 277.500` | The announcement is emitted after the cart pricing recomputes and uses `pricing.total`, the same taxed total the cart bar renders. | `apps/mobile/app/(tabs)/jual.tsx` |
+
+**Regression tests (fail before, pass after)**
+
+| Defect | Test | Before | After |
+| --- | --- | --- | --- |
+| D1 | `apps/mobile/tests/order-detail-cache.test.ts` — detail cache → list parse/refresh → row survives; offline detail preserved; legacy ALTER path and malformed row | `Expected true, received false` (detail-shaped row failed `orderListItemSchema`) | pass |
+| D2 | `apps/mobile/tests/payment-screen-360.test.tsx` — apply control in the pinned bar, disabled reason, `Uang pas` → apply → `Bayar` enabled, applied hero truth, limit-message clear, offline status | `Unable to find testID payment-action-bar`; stale limit message | pass |
+| D3 | `apps/mobile/tests/beranda-action-count.test.tsx` — KPI equals rendered rows (1 low stock; 3 with conflicts + sync) | `Unable to find Perlu tindakan: 1` / `:3` | pass |
+| D4 | `apps/mobile/tests/jual-add-announcement.test.tsx` — announcement equals the cart-bar total | `Unable to find ... Total Rp 277.500` | pass |
+
+**Automated evidence (run in this worktree)**
+
+- `npm run test:unit --workspace @workshop-pos/mobile` — **33 suites, 217 tests passed**.
+- `npm run typecheck --workspace @workshop-pos/mobile` — pass.
+- `npm run lint --workspace @workshop-pos/mobile` — pass.
+- `bash scripts/check.sh` on the frozen candidate — **PASS**, exit 0, 358.30 s, final line `All gates passed.` License report 1,779 locked packages; typecheck and lint clean across seven workspaces; unit **719** (mobile 217, web 141, auth 208, contracts 79, core 57, db 11, design-tokens 6); integration **335** (web 207, auth 50, db 78); Playwright Chromium **95 passed**; Next.js production build compiled. The first attempt stopped before E2E assertions because the device-run Next dev server still held port 3201; it was stopped and the same candidate reran with no code change. `scripts/ci-local.sh` is not present in this tree, so it was not run.
+
+**Gate verdicts:** designer initially **BLOCKED** on the payment hero money truth, hero hierarchy, disabled-action reason, and offline visibility; the repair was re-reviewed with **B1/M2/M3/M4 PASS** and **M1 PASS at default size**, whose remaining font-scale width risk is now addressed by `Money fit` (`adjustsFontSizeToFit` with `minimumFontScale` 0.7) on the hero values. `reviewer` **PASS WITH MINORS** (malformed legacy row downgraded to list-only, legacy `ALTER` path test added, payment-method heading role restored, generated dev-server artifacts reverted). `security-reviewer` **PASS WITH MINORS** (pre-existing ID-only `getCachedOrder` scope and no detail TTL recorded as residual). `completion-auditor` **COMPLETE WITH RECORDED RESIDUALS**, with no blocking omissions. The final `Money fit` delta was a focused follow-up to the same repair, not a new feature.
+
+**Real-device evidence (Infinix X6882, Android 14, 1080 × 2460 px at 480 dpi = 360 × 820 dp, gesture navigation; no emulator)**
+
+- Environment: disposable `workshop_pos_d1d4` database migrated, seeded, and provisioned with synthetic fixture accounts; Next.js dev server on `127.0.0.1:3201` via `adb reverse tcp:3000 tcp:3201`; Metro on `adb reverse tcp:8081 tcp:8081`. All data synthetic; no credential, PIN, token, serial/MAC, or real personal data is recorded here. Captures were kept outside the repository and are not shipped.
+- **D1:** created two PAID orders (`INV/2026/000001`, `INV/2026/000002`, Rp 277.500 each). Opened both details, returned to Pesanan, tapped `Muat ulang`: both server rows remained visible. Airplane mode: both rows remained and the cached detail opened with the full line/payment breakdown; after reconnecting and refreshing, both rows remained. Beranda showed `Transaksi 2` and `Penjualan Rp 555.000` while the server held two PAID orders.
+- **D2:** payment at 360 × 820 dp rendered all four 56 dp key rows and `Hapus semua` above the pinned bar; the action bar showed the apply action. `Uang pas` produced `Uang diterima · 277500` / `Rp 277.500`, enabled `Tambahkan pembayaran`, and applying it enabled `Bayar Rp 277.500`. A cash tender of Rp 300.000 showed `Diterima Rp 300.000` / `Kembalian Rp 22.500` after applying and the settle notice included the change.
+- **D3:** after a product-API stock adjustment from 18 to 2 on the disposable database, Stok showed `2` and Beranda rendered `Perlu tindakan 1` above the `Stok menipis` row.
+- **D4:** adding the product announced `Kampas rem depan ditambahkan. Total Rp 277.500.` with the cart bar at `Rp 277.500`.
+- **58 mm:** the bonded `RPP02N` was listed after the Android 12+ permission and a reprint returned `Struk dikirim ke printer.` with the `SALINAN` stamp. Physical paper alignment/cut/legibility is **NOT VERIFIED** (no photograph/observation of the paper in this session).
+
+**NOT VERIFIED:** physical 58 mm paper, TalkBack (founder-excluded), 80 mm printing, tablet layout, system font-scale variations, iOS. No push, deploy, production/staging access, or brief deletion was performed.
+
+**Residual risks (not fixed in this task):** `getCachedOrder` remains ID-only rather than outlet-scoped (pre-existing; the detail route is reachable from the app scheme, and a failed purge during outlet loss could leave a previous outlet's detail readable on the same device); the cached detail has no age cap or rewrite on server-side void/anonymization (matches the documented purge-on-switch/sign-out model); the legacy Pesanan empty-state copy is still not state-aware while online (outside the brief's owned paths).
+
 ---
 
 ## 8. Approved kickoff decisions
@@ -1204,7 +1248,7 @@ Recorded 2026-11-26 from the product owner. These close the corresponding open q
 4. WP1–WP9 are merged to `main` (WP9 PR #10, `98b17e0`); FR-071 branding wiring is merged as PR #11 (`a7dab6e`); no merge action remains.
 5. The buyer must run the hardware pilot on a real Android device and its 58/80 mm printers, repeat TalkBack/touch-target checks, re-measure production-sized RTO, exercise an off-host restore, and attach a monitoring/alert route. No emulator result is accepted.
 6. The buyer must repeat the checklist on a clean host and complete the account/domain/credential transfer, signed manifest, and tag. Those items are deliberately not marked complete here.
-7. P0 web Meja parity is implemented on `feat/meja-v6-web-parity` (§7.41) and the unused WP3 CSS block/`--auth-*` aliases are already removed (§7.42). Mobile legacy-screen Meja parity is implemented on `feat/meja-mobile-legacy` (§7.43). The Meja v6 real-device pilot ran on 2026-12-01 (§7.44) and found blocking defects **D1** (an opened order detail removes that order from the cached Pesanan list and Beranda summary) and **D2** (payment keypad/apply control clipped at 360 dp), plus recorded defects D3/D4. Open the combined sensitive fix task (`.brief/fix-meja-v6-device-defects.md`), then re-run the affected device legs; TalkBack and 80 mm remain **NOT VERIFIED** by founder decision/hardware availability.
+7. P0 web Meja parity is implemented on `feat/meja-v6-web-parity` (§7.41) and the unused WP3 CSS block/`--auth-*` aliases are already removed (§7.42). Mobile legacy-screen Meja parity is implemented on `feat/meja-mobile-legacy` (§7.43). The Meja v6 real-device pilot ran on 2026-12-01 (§7.44) and found blocking defects **D1** (an opened order detail removed that order from the cached Pesanan list and Beranda summary) and **D2** (payment keypad/apply control clipped at 360 dp), plus recorded defects D3/D4. The combined sensitive fix task is implemented and re-checked on the Infinix X6882 at 360 × 820 dp (§7.45): D1–D4 pass their regression tests and the device legs; physical 58 mm paper, TalkBack, 80 mm, tablet, and font-scale variations remain **NOT VERIFIED**.
 
 ---
 
