@@ -1087,6 +1087,97 @@ A designer re-review of the audit/settings 403 repair found one copy-accuracy re
 
 **NOT VERIFIED:** real Android device visual render, TalkBack, and 80 mm printing remain **NOT VERIFIED** by founder decision and hardware availability. No screenshot, emulator, or hardware output is claimed. Tablet visual render is likewise unverified.
 
+### 7.44 Meja v6 real-device pilot — Infinix X6882, 58 mm, two blocking defects (D1, D2) and two recorded defects (D3, D4) (2026-12-01, worktree `test-meja-v6-device-pilot`)
+
+**Task class:** `sensitive` verification-only (real-device auth/PIN, offline sale, payment/receipt money, customer/vehicle data on screen, Bluetooth printing). Brief `.brief/meja-v6-real-device-pilot.md`. Only these three documents changed (this section plus §9 item 7, `docs/ops/handover-evidence.md` §WP9D, and `docs/ui/a11y-audit.md` §5.1). No application, test, schema, migration, contract, dependency, CI, hook, Compose, ADR/PRD/policy/work-package, or brief file changed; `scripts/check.sh` and the test suites were not run because no code changed.
+
+**Candidate and environment**
+
+| Item | Observed |
+|---|---|
+| Commit | `ff6753b7dbc2430c3aa986721ff85d4a5a420b97` (`feat(mobile): migrate legacy screens to Meja v6 language (#32)`) |
+| Device | Infinix X6882, Android 14 (SDK 34), 1080 × 2460 px at 480 dpi (360 × 820 dp); `adb devices -l` state `device`; no emulator/AVD booted |
+| Build/install | `npx expo run:android --device <serial> --no-install` from `apps/mobile` with `EXPO_PUBLIC_API_URL=http://127.0.0.1:3000`; prebuild generated the gitignored `android/` tree; debug APK `app-debug.apk` installed over app 0.1.0 (versionCode 1) |
+| APK size | **84,578,381 bytes** (`stat` on `apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk`, 2026-12-01 15:29) |
+| Server/data | Next.js dev server on `127.0.0.1:3201` reached by the device through `adb reverse tcp:3000 tcp:3201`; disposable `workshop_pos_v6pilot` database (migrate + seed + synthetic account provisioning); one extra synthetic outlet created to exercise the outlet switcher. Synthetic fixtures only; no credential, PIN, token, or real personal data in the repository (the out-of-repo evidence bundle held a disposable dev-session cookie that was deleted after the run) |
+| Cold start | Method: `adb shell pm clear com.example.workshoppos` → `am force-stop` → `am start -W -n com.example.workshoppos/.MainActivity`. First run after app-data clear: `LaunchState: COLD`, **TotalTime 3841 ms**, WaitTime 3859 ms (session output; not persisted); first interactive screen was the login form. A later process cold start with the session retained measured **TotalTime 1622 ms**, WaitTime 1631 ms (`LaunchState: COLD`); a warm launch measured 165 ms (session output; not persisted). The second `am start -W` output is retained in the seller-workstation evidence bundle. This is a **debug build loading its JS bundle from Metro**, not a release APK, so these are dev-build values, not production cold-start targets |
+| Dev-only noise | One collapsed LogBox warning (`ROUTE_NAMES_CHANGED ... development-only warning`) appeared after the first login; a JS reload cleared it. It is a development-build diagnostic, not a production claim |
+
+**Flow matrix.** Convention: a surface is `FAIL` when a blocking defect (D1/D2) is reproduced there; `PASS with defects` when only a recorded non-blocking defect (D3/D4) applies.
+
+| Flow | Result | Observed detail |
+|---|---|---|
+| Launch / login | **PASS** | Login form rendered; synthetic Owner credentials accepted; PIN enrollment (enter + confirm) completed; Beranda opened with the Owner role |
+| PIN lock / wrong PIN / unlock | **PASS** | Backgrounding and relaunching showed `Perangkat terkunci`; a wrong 6-digit PIN produced `PIN salah. Sisa 4 percobaan sebelum jeda.`; the correct PIN unlocked to Beranda |
+| Logout / sign-out | **NOT EXERCISED** | Verification stopped at the defect below before the sign-out leg |
+| Five tabs (Owner) | **PASS** | Beranda, Pesanan, Jual (center), Stok, Lainnya rendered in the bottom bar; each opened |
+| Mechanic tab variant | **NOT VERIFIED** | The role-dependent four-tab layout (no Jual) was not signed in during this run |
+| Beranda summary / menu | **FAIL (D1; D3 recorded)** | Empty-outlet state showed explicit `Rp 0` / `0` plus “Tidak ada tindakan”; after sales, summary showed `Rp 277.500` / `1` while the server held two paid orders (D1). `Perlu tindakan 0` sat above a `Perlu tindakan` section containing `Stok menipis` (D3). Menu grid showed Pelanggan and vehicles |
+| Jual product grid | **PASS (single-product data)** | `BRK-001 Kampas rem depan`, `Stok 20/19`, `Rp 250.000`, Spare part/Jasa filters, customer/vehicle selectors. The seed has one product and one service, so multi-tile density and long product names were **NOT VERIFIED** |
+| Phone cart bar / sheet | **PASS** | Cart bar `Jual · Keranjang · 1 item`, `Rp 277.500`; sheet showed line, stepper, Hapus, subtotal 250.000, PPN 11% 27.500, total 277.500, `Lanjut bayar` |
+| Offline state | **PASS** | Airplane mode: chip `Offline`, banner “Transaksi tetap bisa dibuat…”, stock label `Stok sementara 19` |
+| Empty state | **PASS** | Outlet without catalog: Beranda `Rp 0`/`0` with an explicit no-action message; vehicle history `Belum ada riwayat`; the post-defect Pesanan empty state is a D1 symptom, not an empty server, and its “Muat ulang saat online…” copy is not state-aware (D1) |
+| Error state | **PARTIAL** | Printer picker with Bluetooth off showed the explicit Bahasa error `Bluetooth mati. Nyalakan Bluetooth lalu coba lagi…` plus `Muat ulang`; the state was read from the accessibility hierarchy, not captured in a screenshot. A server/network catalog error was not exercised before the stop |
+| Payment hero / keypad / change | **FAIL (D2)** | The hero/arithmetic are correct (Sisa tagihan 277.500; tender 300.000 → Kembalian **22.500**; `Tagihan sudah tertutup` after applying), but the 4×3 keypad is vertically clipped at 360 dp and `Tambahkan pembayaran` renders below the fold with no scroll affordance, so the tender cannot be applied without discovering a hidden scroll; `Uang pas` also sets the amount without applying it |
+| Sale commit / receipt | **PASS** | `INV/2026/000001`; receipt band total 277.500, change 22.500; 58 mm · 32 kolom preview with 32-dash rules, right-aligned `Rp 250.000`/`Rp 27.500`/`Rp 277.500`, `Tunai diterima Rp 300.000`, `Kembali Rp 22.500`; server confirmed one PAID order, total 277500, and stock 20→19 |
+| Receipt share | **PASS** | Android share sheet offered `struk-INV-2026-000001.txt` |
+| Receipt PDF | **PASS** | `Simpan PDF` produced a 13,313-byte PDF; extracted text shows `OUTLET PUSAT`, 32-dash rules, `SALINAN`, `INV/2026/000001`, totals 250.000/27.500/277.500, `Tunai diterima Rp 300.000`, `Kembali Rp 22.500` |
+| 58 mm printer | **APP-REPORTED PASS only** | Bonded `RPP02N` appeared as the only listed printer after the Android 12+ Bluetooth permission was granted; two jobs (online reprint, offline local receipt) returned `Struk dikirim ke printer.` Physical paper alignment/cut/legibility was **NOT VERIFIED** (no photograph/observation of the paper in this session) |
+| Offline local receipt | **PASS** | Header `Struk lokal`; stamp `SALINAN LOKAL — BELUM TERSINKRON`; local reference; 32-column wrap of `B1234XYZ Honda Beat 110`; exact-cash total 277.500; app-reported print success |
+| Pesanan list / detail | **FAIL (D1)** — initial render and detail PASS | Local queue (2, Tersinkron) and server rows rendered; detail showed status, subtotal, PPN, total, paid, sisa 0, line and cash payment. After opening details, the cached list rows became detail-shaped and disappeared from the server list (D1) |
+| Stock conflict / override | **PASS** | Server stock forced 19→0 while one offline unit was queued; sync surfaced `Stok tidak mencukupi: lokal 1, server 0`, blocking, total 277.500, refund-on-void 277.500; Owner override with a ≥10-character reason produced `INV/2026/000002` and ledger `SALE_DECREMENT 0→-1 override=true` |
+| Stok tab | **PASS** | `Stok server · 01 Des 2026 15.58 WIB`, product `BRK-001`, stock `19`, `Server`, Semua/Menipis filters, `0 menipis` before the override |
+| Pelanggan | **PASS** | `Budi Santoso`, phone masked `0812••••7890 · 1 kendaraan` |
+| Kendaraan & detail | **PASS** | `B1234XYZ`, `Honda Beat 110 · Budi Santoso`; detail showed `Honda Beat 110 · 2021`, customer, `0` visits, `Rp 0`, empty-history copy |
+| Customer/vehicle pickers | **PASS** | Customer picker offered general customer and Budi with masked phone; vehicle picker offered `Tanpa kendaraan` and `B1234XYZ · Honda Beat 110 · Budi Santoso`; both selections returned to Jual |
+| Outlet switch | **PASS (switch), unavailable path NOT EXERCISED** | Two synthetic outlets listed; switching to `Outlet Pusat` returned `Outlet diganti ke Outlet Pusat. Data lokal dimuat ulang.` and the new outlet data loaded. Inactive-outlet and offline-switch refusals were not exercised before the stop |
+| Sync pending | **PASS** | Offline sale queued; reconnect auto-synced; queue cleared; server order count incremented once (no duplicate) |
+| Tablet layout | **NOT VERIFIED** | No tablet available; no emulator substitute |
+| TalkBack | **NOT VERIFIED** | Excluded by the founder; no session run and no accessibility sign-off |
+| 80 mm printing/preview | **NOT VERIFIED** | No 80 mm hardware; no claim |
+
+**Parity note (recorded, not fixed):** `apps/mobile/app/pesanan/[id].tsx` and `apps/mobile/app/pelanggan/index.tsx` still import the legacy `chrome.Header`/`chrome.Money`/`forms` primitives and `theme.color.bg.canvas`. They rendered correctly in this run, but they are not on the Meja v6 primitives listed in §7.43; the pilot does not claim every observed screen is Meja. Designer follow-up only.
+
+**DEFECT D1 (blocking) — opening an order detail removes that order from the cached list and the home summary**
+
+- **Symptom:** After an order’s detail screen is opened, the order disappears from the Pesanan “Pesanan server” list and from the Beranda sales/transaction summary, even though the server still returns it. With both test orders opened, Pesanan showed `Belum ada pesanan tersimpan / Muat ulang saat online…` while the device was **Online** and `GET /api/v1/orders` returned `total: 2`.
+- **Reproduction (observed, in this timeline):**
+  1. 15:58 — the first online sale `INV/2026/000001` was created; its detail was opened at 16:02, when it was the only paid order, and the list still showed it then.
+  2. 16:04 — the local offline sale was recorded; the server `INV/2026/000002` was created at 16:06:47 after the conflict override, so the server then held **two** PAID orders.
+  3. 16:10 — after unlock, Beranda showed `Transaksi 1` while the server had two; the Pesanan server section showed only `INV/2026/000002`, because `INV/2026/000001` had been detail-cached at step 1.
+  4. 16:12 — opening `INV/2026/000002` detail and pulling to refresh left Pesanan’s server list **empty** (`Belum ada pesanan tersimpan`) while Online.
+  5. Device cache inspection: both `cached_orders` rows are `detail=1` with detail-shaped payloads; a list refresh cannot overwrite them.
+- **Root-cause evidence (code read, not patched):** `cacheOrderDetail` writes the detail payload into `cached_orders.payload` and sets `detail=1` (`apps/mobile/src/db/repository.ts`); `cacheOrders` only updates rows `WHERE cached_orders.detail = 0`, so a detail-cached row is never restored to a list payload. `listCachedOrders` returns every row, and `orderListItemSchema.safeParse` silently drops detail-shaped rows (missing `lineCount`, `customerName`, `vehiclePlate`, `technicianName`) in Beranda and Pesanan.
+- **Evidence (seller-workstation bundle, outside the repository):** `29-pesanan-detail.png` (detail opened when one order existed), `50-after-unlock.png` (`Transaksi 1` while the server had two), `51-pesanan-after-detail.png` (only `INV/2026/000002` left in the server list), `52-pesanan-refreshed.png` (empty server list while Online), `device3.db` (`detail=1` on both rows) and `server-orders.json` (`total: 2`). The bundle held a disposable local session cookie (deleted after the run) and a printer screenshot; neither is shipped or reproduced in the repository.
+- **Impact:** silent under-count of paid sales and a vanishing device order list after any detail view; a cashier can believe there are no server orders. The empty copy (“Muat ulang saat online…”) also renders beside an `Online` chip, so the D1 fix must make that copy state-aware. Fix belongs in a separate **sensitive** task (cache payload separation or list projection), with a regression test that opens a detail, reloads, and asserts the list row survives. Brief: `.brief/fix-meja-v6-device-defects.md` (primary checkout).
+
+**DEFECT D2 (blocking, 360 dp payment layout) — keypad and the apply-tender control do not fit**
+
+- **Symptom:** at 360 × 820 dp the payment screen shows only ~36 of the 56 dp bottom keypad row; the key faces are cut at the viewport boundary, `Tambahkan pembayaran` (and the limit message) are entirely below the fold, and there is no scroll indicator or pinned apply action. The visible note says “Tambahkan pembayaran sampai sisa tagihan Rp 0.” while the control it names is off-screen.
+- **Consequence:** tapping `Uang pas` sets `Uang diterima Rp 277.500` / `Kembalian Rp 0`, but `Sisa tagihan` stays 277.500 and `Bayar` stays disabled until the hidden button is applied. `docs/ui/cross-platform-redesign.md` §5.3 requires “keypad fully visible at 360”.
+- **Evidence:** `16-payment.png`, `17-payment-tender.png`, `18-payment-exact.png`, `19-payment-change.png`, `20-receipt.png`; the applied-tender state was only reached after an upward swipe.
+- **Extra evidence:** `bayar.tsx` sets `limitMessage` through `onLimit` and never clears it, so `Maksimal 12 digit.` can persist after the value drops below the limit. Include that in the D2 fix.
+- **Triage:** separate sensitive fix task; do not patch here.
+
+**DEFECT D3 (Beranda action KPI contradicts the action list)**
+
+- **Symptom:** `50-after-unlock.png` shows `Perlu tindakan 0` in the summary strip and then a `Perlu tindakan` section containing `Stok menipis` (1 product), at the same time. The summary KPI is `actionCount = queueCount` only (`apps/mobile/app/(tabs)/index.tsx`), while the section lists conflicts, pending sync, and low stock. The spec hierarchy also puts action items first; the implementation renders the four summary cells first, pushing the action section below the first viewport at 360 dp.
+- **Evidence:** `10-beranda.png` (consistent zero case), `50-after-unlock.png` (contradiction).
+- **Triage:** separate sensitive fix task; do not patch here.
+
+**DEFECT D4 (money copy) — add-to-cart total excludes PPN**
+
+- The add-to-cart line reads `Kampas rem depan ditambahkan. Total Rp 250.000.` while the cart total is `Rp 277.500`. `apps/mobile/app/(tabs)/jual.tsx` computes `pricing.total + item.price`, mixing a taxed total with an untaxed price. This is visible money copy and the same string is the live-region announcement, not a cosmetic note. Evidence: `14-cart-bar.png`, `36-offline.png`.
+- **Triage:** include in the same sensitive fix task.
+
+**Harness note (cause not established):** six rapid ADB taps on the lock keypad advanced one dot while taps spaced ≥1.1 s worked. `NumericKeypad.press` derives the next value from the rendered `value` prop (no functional updater/ref), so cadence sensitivity is a component property; whether it is a product input bug is **not established**. The D2/D4 fix task should test rapid input on the payment and lock keypads.
+
+**NOT VERIFIED:** logout/sign-out, network/catalog error state, inactive-outlet and offline outlet-switch refusals, physical 58 mm paper output (alignment, cut, legibility), TalkBack, 80 mm, tablet layout, iOS. No production, staging, push, deploy, or brief deletion was performed. No application/test/schema/CI change.
+
+**Next gate:** open a separate sensitive fix task for D1–D4 (brief `.brief/fix-meja-v6-device-defects.md` in the primary checkout); re-run the pilot’s payment/Beranda/Pesanan legs on the fixed candidate and photograph the 58 mm paper. D1 and D2 are blocking; D3 and D4 are recorded non-blocking defects; none are cosmetic notes.
+
+---
+
 ## 8. Approved kickoff decisions
 
 Recorded 2026-11-26 from the product owner. These close the corresponding open questions for implementation; they do not replace legal or tax counsel.
@@ -1113,7 +1204,7 @@ Recorded 2026-11-26 from the product owner. These close the corresponding open q
 4. WP1–WP9 are merged to `main` (WP9 PR #10, `98b17e0`); FR-071 branding wiring is merged as PR #11 (`a7dab6e`); no merge action remains.
 5. The buyer must run the hardware pilot on a real Android device and its 58/80 mm printers, repeat TalkBack/touch-target checks, re-measure production-sized RTO, exercise an off-host restore, and attach a monitoring/alert route. No emulator result is accepted.
 6. The buyer must repeat the checklist on a clean host and complete the account/domain/credential transfer, signed manifest, and tag. Those items are deliberately not marked complete here.
-7. P0 web Meja parity is implemented on `feat/meja-v6-web-parity` (§7.41) and the unused WP3 CSS block/`--auth-*` aliases are already removed (§7.42). Mobile legacy-screen Meja parity is implemented on `feat/meja-mobile-legacy` (§7.43). Remaining product work: run a real-device/TalkBack/80 mm pilot when hardware is available. Those surfaces remain **NOT VERIFIED**.
+7. P0 web Meja parity is implemented on `feat/meja-v6-web-parity` (§7.41) and the unused WP3 CSS block/`--auth-*` aliases are already removed (§7.42). Mobile legacy-screen Meja parity is implemented on `feat/meja-mobile-legacy` (§7.43). The Meja v6 real-device pilot ran on 2026-12-01 (§7.44) and found blocking defects **D1** (an opened order detail removes that order from the cached Pesanan list and Beranda summary) and **D2** (payment keypad/apply control clipped at 360 dp), plus recorded defects D3/D4. Open the combined sensitive fix task (`.brief/fix-meja-v6-device-defects.md`), then re-run the affected device legs; TalkBack and 80 mm remain **NOT VERIFIED** by founder decision/hardware availability.
 
 ---
 
