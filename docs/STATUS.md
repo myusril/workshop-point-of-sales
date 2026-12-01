@@ -1110,9 +1110,10 @@ A designer re-review of the audit/settings 403 repair found one copy-accuracy re
 | Launch / login | **PASS** | Login form rendered; synthetic Owner credentials accepted; PIN enrollment (enter + confirm) completed; Beranda opened with the Owner role |
 | PIN lock / wrong PIN / unlock | **PASS** | Backgrounding and relaunching showed `Perangkat terkunci`; a wrong 6-digit PIN produced `PIN salah. Sisa 4 percobaan sebelum jeda.`; the correct PIN unlocked to Beranda |
 | Logout / sign-out | **NOT EXERCISED** | Verification stopped at the defect below before the sign-out leg |
-| Five tabs | **PASS** | Beranda, Pesanan, Jual (center), Stok, Lainnya rendered in the bottom bar; each opened |
+| Five tabs (Owner) | **PASS** | Beranda, Pesanan, Jual (center), Stok, Lainnya rendered in the bottom bar; each opened |
+| Mechanic tab variant | **NOT VERIFIED** | The role-dependent four-tab layout (no Jual) was not signed in during this run |
 | Beranda summary / menu | **FAIL (D1; D3 recorded)** | Empty-outlet state showed explicit `Rp 0` / `0` plus “Tidak ada tindakan”; after sales, summary showed `Rp 277.500` / `1` while the server held two paid orders (D1). `Perlu tindakan 0` sat above a `Perlu tindakan` section containing `Stok menipis` (D3). Menu grid showed Pelanggan and vehicles |
-| Jual product grid | **PASS** | `BRK-001 Kampas rem depan`, `Stok 20/19`, `Rp 250.000`, Spare part/Jasa filters, customer/vehicle selectors |
+| Jual product grid | **PASS (single-product data)** | `BRK-001 Kampas rem depan`, `Stok 20/19`, `Rp 250.000`, Spare part/Jasa filters, customer/vehicle selectors. The seed has one product and one service, so multi-tile density and long product names were **NOT VERIFIED** |
 | Phone cart bar / sheet | **PASS** | Cart bar `Jual · Keranjang · 1 item`, `Rp 277.500`; sheet showed line, stepper, Hapus, subtotal 250.000, PPN 11% 27.500, total 277.500, `Lanjut bayar` |
 | Offline state | **PASS** | Airplane mode: chip `Offline`, banner “Transaksi tetap bisa dibuat…”, stock label `Stok sementara 19` |
 | Empty state | **PASS** | Outlet without catalog: Beranda `Rp 0`/`0` with an explicit no-action message; vehicle history `Belum ada riwayat`; the post-defect Pesanan empty state is a D1 symptom, not an empty server, and its “Muat ulang saat online…” copy is not state-aware (D1) |
@@ -1134,6 +1135,8 @@ A designer re-review of the audit/settings 403 repair found one copy-accuracy re
 | Tablet layout | **NOT VERIFIED** | No tablet available; no emulator substitute |
 | TalkBack | **NOT VERIFIED** | Excluded by the founder; no session run and no accessibility sign-off |
 | 80 mm printing/preview | **NOT VERIFIED** | No 80 mm hardware; no claim |
+
+**Parity note (recorded, not fixed):** `apps/mobile/app/pesanan/[id].tsx` and `apps/mobile/app/pelanggan/index.tsx` still import the legacy `chrome.Header`/`chrome.Money`/`forms` primitives and `theme.color.bg.canvas`. They rendered correctly in this run, but they are not on the Meja v6 primitives listed in §7.43; the pilot does not claim every observed screen is Meja. Designer follow-up only.
 
 **DEFECT D1 (blocking) — opening an order detail removes that order from the cached list and the home summary**
 
