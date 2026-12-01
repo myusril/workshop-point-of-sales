@@ -1036,7 +1036,9 @@ The first full Playwright run (83 passed, 5 failed) overlapped the integration s
 
 ### 7.42 P0 web parity frozen aggregate gate (2026-12-01)
 
-**Command:** `bash scripts/check.sh` on the frozen candidate (no edit between the completion audit and this run). **Result:** `All gates passed.` (385.96 s; exit 0). The build tail emitted every API and page route, including `/audit`, `/settings`, `/users`, `/outlets`, `/inventory/transfers`, and `/login`.
+**Command:** `bash scripts/check.sh` on the frozen candidate (no edit between the completion audit and this run). **Result:** `All gates passed.` (344.59 s; exit 0; final run after the designer copy correction described below). The build tail emitted every API and page route, including `/audit`, `/settings`, `/users`, `/outlets`, `/inventory/transfers`, and `/login`.
+
+A designer re-review of the audit/settings 403 repair found one copy-accuracy residual: the audit-denial hint claimed every page attempt was logged, while the page guard is `can()` + `forbidden()` and writes no audit row. The sentence was removed (recovery guidance only), `settings` copy was already accurate, and the focused `reports-audit-settings` + `web-parity` rerun passed **16/16**. The final gate above ran after that edit.
 
 | Gate evidence | Observed |
 |---|---|

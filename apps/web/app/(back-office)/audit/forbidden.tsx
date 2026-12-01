@@ -23,7 +23,7 @@ export default function AuditForbidden() {
         <PermissionDenied
           title="Hanya Pemilik yang dapat membaca log audit."
           message="Peran Anda tidak dapat melihat tindakan sensitif, pelakunya, atau nilai sebelum dan sesudah."
-          hint="Minta Pemilik meninjau log audit atau menambah akses Anda. Setiap percobaan akses tetap dicatat."
+          hint="Minta Pemilik meninjau log audit atau menambah akses Anda."
         />
       </div>
     </main>
