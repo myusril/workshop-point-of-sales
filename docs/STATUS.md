@@ -1006,7 +1006,7 @@ The first full Playwright run (83 passed, 5 failed) overlapped the integration s
 | Beranda | Page header with product wordmark + signed-in context, access facts (role/scope/active outlet), permission-filtered workbench tiles, explicit no-active-outlet warning. No invented metrics. | `web-parity.spec.ts` at 320/390/768/1024/1440; axe 0 |
 | Login | 380 px Meja card, token fields, required labels, lockout/error/loading states preserved. | `auth.spec.ts`, `branding.spec.ts`, login width+axe pass |
 | Pengguna | `DataTable` list, root-controlled Radix edit/deactivate dialogs, per-row unlock status, role/status chips, Outlet-only rename; owner protections and 403 page unchanged. | `users.spec.ts` (create/edit/deactivate/unlock/403); DOM/axe |
-| Outlet | `DataTable` list, one root-controlled edit dialog, status chips, empty/error states, create form on Meja fields. | `outlets.spec.ts` (create/edit/switch/403); DOM/axe |
+| Outlet | `DataTable` list, one root-controlled edit dialog, status chips, empty/error states, create form on Meja fields. Backdrop clicks do not discard edits, matching the prior native dialog; Escape still closes. | `outlets.spec.ts` (create/edit/switch/403/focus return); DOM/axe |
 | Audit | Shared `DataTable`; action-led identity, before/after diff disclosure, explicit filtered-empty copy; read-only path unchanged. | `reports-audit-settings.dom.test.tsx`; axe |
 | Permission denied | Dedicated `forbidden.tsx` for audit and settings (plus the existing users/outlets/inventory/orders boundaries): real 403 plus Meja `PageHeader` + `PermissionDenied` Bahasa copy, never Next's English fallback. | `reports-audit-settings.spec.ts` asserts 403 + Indonesian title for Cashier; users/outlets 403 specs unchanged |
 | Catalog/customers/vehicles/inventory/transfers | Existing ruled tables now switch to stacked records below 768; long values wrap instead of clipping; PII masking, row actions, and dialogs unchanged. | width sweep + `customers-vehicles.dom.test.tsx` split-view action count |
@@ -1032,11 +1032,11 @@ The first full Playwright run (83 passed, 5 failed) overlapped the integration s
 - **80 mm printing/preview:** NOT VERIFIED; no thermal hardware and no claim.
 - **Real usability testing:** none; axe and viewport measurement are automated evidence.
 
-**Residual risk:** the WP3 CSS block remains in `globals.css` but has no product consumer after this migration; removing it is a follow-up cleanup, not a behavior change. Orders keeps its own stacked list, so any future order-list redesign must update both the feature list and its `stacked={false}` contract.
+**Residual risk:** responsive tables render an inactive duplicate of already-authorized row DOM (`display:none`) to preserve table semantics; no new field or access is introduced. Orders keeps its own stacked list, so any future order-list redesign must update both the feature list and its `stacked={false}` contract. The unused WP3 CSS layer and `--auth-*` aliases were removed in the same change; no dead legacy rules remain.
 
 ### 7.42 P0 web parity frozen aggregate gate (2026-12-01)
 
-**Command:** `bash scripts/check.sh` on the frozen candidate (no edit between the completion audit and this run). **Result:** `All gates passed.` (344.59 s; exit 0; final run after the designer copy correction described below). The build tail emitted every API and page route, including `/audit`, `/settings`, `/users`, `/outlets`, `/inventory/transfers`, and `/login`.
+**Command:** `bash scripts/check.sh` on the frozen candidate. **Result:** `All gates passed.` (362.16 s; exit 0; final run after the designer copy correction, dead-WP3-CSS removal, and dialog backdrop-dismissal guard). The completion audit covered the same candidate **before** those presentation-only corrections; the designer and QA re-confirmed the corrected 403 copy and test coverage afterward. The build tail emitted every API and page route, including `/audit`, `/settings`, `/users`, `/outlets`, `/inventory/transfers`, and `/login`.
 
 A designer re-review of the audit/settings 403 repair found one copy-accuracy residual: the audit-denial hint claimed every page attempt was logged, while the page guard is `can()` + `forbidden()` and writes no audit row. The sentence was removed (recovery guidance only), `settings` copy was already accurate, and the focused `reports-audit-settings` + `web-parity` rerun passed **16/16**. The final gate above ran after that edit.
 
@@ -1048,6 +1048,7 @@ A designer re-review of the audit/settings 403 repair found one copy-accuracy re
 | Focused web E2E | 95/95 (4.5 m), including 60 axe analyses and the dialog focus-return checks |
 | Aggregate gate | `All gates passed.`; license, typecheck, lint, unit, integration, E2E, and build steps completed in the documented order |
 | Working tree after build | `apps/web/next-env.d.ts` byte-identical to HEAD; no generated artifact left in the diff |
+| Dead legacy CSS | WP3 `.wp3-*` rules and `--auth-*` aliases removed; no product TSX or CSS consumer, and the pre-token hex palette is gone from `globals.css` |
 
 **Gate verdicts:** designer PASS after the audit/settings 403 repair; reviewer PASS after the focus-return, dialog-body, and unlock-remount repairs (focused re-review confirmed all three); security-reviewer PASS with no blockers; completion-auditor `complete` with no blocking omissions. **Not run:** `scripts/ci-local.sh` (no CI-path change). **NOT VERIFIED:** mobile app, TalkBack, 80 mm printing, real-device and real-usability behavior. No push, deploy, production access, or brief deletion.
 

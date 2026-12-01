@@ -412,6 +412,9 @@ export function UsersTable({ users, outlets }: UsersTableProps) {
       >
         <DialogContent
           aria-describedby={`${fieldId}-edit-lead`}
+          onInteractOutside={(event) => {
+            event.preventDefault();
+          }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             editTriggerRef.current?.focus();
@@ -594,6 +597,9 @@ export function UsersTable({ users, outlets }: UsersTableProps) {
         <DialogContent
           destructive
           aria-describedby={`${fieldId}-deactivate-consequence`}
+          onInteractOutside={(event) => {
+            event.preventDefault();
+          }}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             deactivateCancelRef.current?.focus();

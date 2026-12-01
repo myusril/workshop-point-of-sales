@@ -194,6 +194,9 @@ export function OutletsTable({ outlets }: OutletsTableProps) {
       >
         <DialogContent
           aria-describedby={`${fieldId}-edit-lead`}
+          onInteractOutside={(event) => {
+            event.preventDefault();
+          }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             editTriggerRef.current?.focus();
