@@ -1052,6 +1052,41 @@ A designer re-review of the audit/settings 403 repair found one copy-accuracy re
 
 **Gate verdicts:** designer PASS after the audit/settings 403 repair; reviewer PASS after the focus-return, dialog-body, and unlock-remount repairs (focused re-review confirmed all three); security-reviewer PASS with no blockers; completion-auditor `complete` with no blocking omissions. **Not run:** `scripts/ci-local.sh` (no CI-path change). **NOT VERIFIED:** mobile app, TalkBack, 80 mm printing, real-device and real-usability behavior. No push, deploy, production access, or brief deletion.
 
+### 7.43 Meja v6 mobile legacy-screen parity (2026-12-01, branch `feat/meja-mobile-legacy`)
+
+**Scope:** the remaining non-Meja mobile surfaces now use the same `apps/mobile/src/ui` primitives, tokens, typography, status pills, sheets, and money/plate styles as the five tabs, sale, payment, and receipt. No API route, contract, schema, migration, seed, auth server, outlet scoping, money/stock/payment domain, P6 transfer, P7 report/export, web UI, dependency, CI, hook, Compose, ADR, PRD, decision policy, work-package, or brief file changed. No real device or emulator was used.
+
+**Screens migrated:** `masuk`, `pin-baru`, `kunci`, `keluar`, `konflik/[clientKey]`, `kendaraan/index`, `kendaraan/[id]`, `pilih-pelanggan`, `pilih-kendaraan`, `sinkron/index`, `PrinterPicker`, `PrintFailureSheet`.
+
+**Primitives added:** `LoadingState` (visible transient-operation label plus spinner) and `RecordRow`/`DetailRow` (48 dp rule rows, selection rail plus check, label/value line) in `src/ui`. **Dead legacy primitives removed:** `forms.Screen` and `forms.ErrorState`, which had no remaining consumer after the migration. Shared token-based controls (`Button`, `TextLink`, `Field`, `Notice`, `Card`) remain because the §7.39-approved tabs still consume them; the legacy `chrome.Header`/`chrome.Money`, `forms.LoadingState`/`EmptyState`/`ErrorState`/`Badge`/`SectionTitle`, and `forms.Screen` are no longer used by any migrated screen.
+
+**Behavior preservation evidence (focused Jest/RNTL):**
+| Surface | Preserved behavior asserted |
+|---|---|
+| Masuk | Empty-submit refusal, trimmed identifier, role-home redirect, `NetworkError` copy, server field errors, session notice. |
+| PIN/lock | Disabled-until-six-digits with reason, enter/confirm mismatch reset, secure-store failure, auto-submit at six digits, wrong-PIN message, locked-out `forgetDevice` + password route, pending-queue and sync-error notes. |
+| Keluar | Queue-loss warning, reason gate, explicit `signOut({ discardUnsynced: true })`, failure stays on screen, sync-first and stay actions. |
+| Konflik | Cashier override denial, Admin override after minimum reason, offline refusal, void confirmation with refund amount, resolved/voided notice and receipt link, leave confirmation. |
+| Kendaraan | Outlet-scoped read, loading/empty/error/offline/unavailable states, no-result vs empty-cache copy, retry, row navigation, cached history render, stale-refresh notice, uncached refresh failure with retry, uncached-offline empty state. |
+| Pickers | Masked phone only, selection state, customer/vehicle writes (vehicle also selects its owner), general-customer/no-vehicle actions, no-result vs empty vs read-failure states, outlet-less denial, cached-search label, retry. |
+| Sinkron | Offline disablement, conflict/retry routing, idempotent retry calls, foreign/preserved outlet counts, global error with rows intact, manual-refresh connection gate. |
+| Printer | Loading/empty/error/busy exclusivity, busy row semantics, focus title, and bottom-inset footer preserved after the visual migration; failure sheet keeps retry/PDF/share/close and offline fallback copy. |
+
+**Verification observed**
+| Command | Result |
+|---|---|
+| `npm run test:unit --workspace @workshop-pos/mobile` | 209/209 passed, 29 suites (63 new tests: 62 in seven new focused files plus the printer busy-state case) |
+| `npm run typecheck --workspace @workshop-pos/mobile` | green |
+| `npm run lint --workspace @workshop-pos/mobile` | green |
+| `npm run test:integration` | 335/335 passed (web 207, auth 50, db 78; 9 + 1 + 8 files) |
+| `bash scripts/check.sh` | **PASS** — `All gates passed.` in 382.04 s on the frozen candidate after the completion audit. License `PASS: no disallowed runtime licenses`; typecheck and lint green; unit 711 (mobile 209 in 29 suites, web 141 in 15 files, auth 208 in 4, contracts 79 in 6, core 57 in 6, db 11 in 2, design-tokens 6 in 1); integration 335 (web 207 in 9 files, auth 50 in 1, db 78 in 8); Playwright Chromium 95/95 (4.7 m); production build emitted all API and page routes |
+
+**Gate verdicts:** **designer PASS** after one repair round (long-content shrink/wrap, no-result vs empty vs offline vs outlet-denied copy, cached-vs-uncached history failure with retry, and sheet bottom insets; all four blockers closed on re-review). **reviewer PASS** with no blockers; two P3 notes repaired (printer row busy semantics, picker outlet-less truthfulness) and the reviewed tree re-checked. **security-reviewer PASS** with no blockers; notes are pre-existing defense-in-depth items or cosmetic and are listed under residual risk. **completion-auditor `complete`** with no blocking omissions; it independently cross-checked the 209/63/29 counts, the removed dead primitives, boundary discipline, and the corrected §9 note. **Frozen aggregate gate:** `All gates passed.` (382.04 s). **Not run:** `scripts/ci-local.sh` (no CI-path change).
+
+**Residual risk (non-blocking):** the pre-existing `getQueueItem(db, clientKey)` fallback is not outlet-filtered, so a deep link can render a preserved foreign-outlet conflict; the server still re-scopes and enforces RBAC on resolution. `getVehicleHistory` reads by vehicle id only as defense-in-depth; the screen refuses to load without an active outlet and outlet-scoped caches are cleared on switch/sign-out. The Bluetooth address appears as a printer subtitle and TalkBack hint (hardware identifier, not personal data). The destructive-exit count trusts the route parameter for copy only; the actual purge and reason gate are unchanged. Server error text is rendered as-is today and contains no identifier echo. A pre-existing gitleaks `generic-api-key` match on an `idempotencyKey` test string in `apps/web/tests/inventory-transfers.integration.test.ts` is outside this change set and was not modified; the changed mobile tree scans with zero findings.
+
+**NOT VERIFIED:** real Android device visual render, TalkBack, and 80 mm printing remain **NOT VERIFIED** by founder decision and hardware availability. No screenshot, emulator, or hardware output is claimed. Tablet visual render is likewise unverified.
+
 ## 8. Approved kickoff decisions
 
 Recorded 2026-11-26 from the product owner. These close the corresponding open questions for implementation; they do not replace legal or tax counsel.
@@ -1078,7 +1113,7 @@ Recorded 2026-11-26 from the product owner. These close the corresponding open q
 4. WP1–WP9 are merged to `main` (WP9 PR #10, `98b17e0`); FR-071 branding wiring is merged as PR #11 (`a7dab6e`); no merge action remains.
 5. The buyer must run the hardware pilot on a real Android device and its 58/80 mm printers, repeat TalkBack/touch-target checks, re-measure production-sized RTO, exercise an off-host restore, and attach a monitoring/alert route. No emulator result is accepted.
 6. The buyer must repeat the checklist on a clean host and complete the account/domain/credential transfer, signed manifest, and tag. Those items are deliberately not marked complete here.
-7. P0 web Meja parity is implemented on `feat/meja-v6-web-parity` (§7.41): every back-office module plus login now shares the shell, tokens, stacked records, and state language. Remaining product work: remove the unused WP3 CSS block, then run a real-device/TalkBack/80 mm pilot when hardware is available. Those surfaces remain **NOT VERIFIED**.
+7. P0 web Meja parity is implemented on `feat/meja-v6-web-parity` (§7.41) and the unused WP3 CSS block/`--auth-*` aliases are already removed (§7.42). Mobile legacy-screen Meja parity is implemented on `feat/meja-mobile-legacy` (§7.43). Remaining product work: run a real-device/TalkBack/80 mm pilot when hardware is available. Those surfaces remain **NOT VERIFIED**.
 
 ---
 

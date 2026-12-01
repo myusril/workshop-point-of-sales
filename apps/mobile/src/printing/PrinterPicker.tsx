@@ -8,10 +8,13 @@ import {
   Text,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Notice } from "@/src/components/forms";
 import { Button } from "@/src/components/ui";
-import { EmptyState, LoadingState, Notice } from "@/src/components/forms";
 import type { PrinterDevice } from "@/src/printing/bluetooth-transport";
+import { EmptyState, LoadingState, RecordRow } from "@/src/ui";
+import { elevationStyle } from "@/src/ui/elevation";
 import { useTheme } from "@/src/theme/ThemeProvider";
 
 /**
@@ -43,6 +46,7 @@ export function PrinterPicker({
   onRefresh: () => void;
 }) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const titleRef = useRef<ComponentRef<typeof Text>>(null);
 
   useEffect(() => {
@@ -78,28 +82,44 @@ export function PrinterPicker({
           accessibilityViewIsModal
           accessibilityLabel="Pilih printer"
           style={{
-            backgroundColor: theme.color.bg.surface,
+            backgroundColor: theme.color.surface.sheet,
             borderTopLeftRadius: theme.radius.xl,
             borderTopRightRadius: theme.radius.xl,
-            padding: theme.spacing[16],
-            gap: theme.spacing[12],
+            borderWidth: 1,
+            borderColor: theme.color.border.default,
+            paddingTop: theme.spacing[8],
             maxHeight: "85%",
+            ...elevationStyle(theme, "3"),
           }}
         >
+          <View style={{ alignItems: "center" }}>
+            <View
+              style={{
+                width: 40,
+                height: 4,
+                borderRadius: theme.radius.xs,
+                backgroundColor: theme.color.border.default,
+              }}
+            />
+          </View>
           <ScrollView
             style={{ flexShrink: 1 }}
-            contentContainerStyle={{ gap: theme.spacing[12] }}
+            contentContainerStyle={{
+              padding: theme.spacing[16],
+              paddingTop: theme.spacing[8],
+              gap: theme.spacing[12],
+            }}
             keyboardShouldPersistTaps="handled"
           >
             <View style={{ gap: theme.spacing[4] }}>
               <Text
                 ref={titleRef}
                 accessibilityRole="header"
-                style={[theme.type("title.sm"), { color: theme.color.text.primary }]}
+                style={[theme.type("section"), { color: theme.color.text.primary }]}
               >
                 Pilih printer
               </Text>
-              <Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>
+              <Text style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}>
                 Printer harus sudah dipasangkan di Pengaturan Bluetooth Android. Hanya perangkat
                 kelas printer yang ditampilkan. Ukuran kertas 58 mm atau 80 mm mengikuti
                 pengaturan outlet.
@@ -118,42 +138,35 @@ export function PrinterPicker({
             ) : null}
 
             {!loading && !error && printers.length > 0 ? (
-              <View style={{ gap: theme.spacing[8] }}>
+              <View>
                 {printers.map((printer) => (
-                  <Pressable
+                  <RecordRow
                     key={printer.address}
-                    accessibilityRole="button"
+                    title={printer.name}
+                    subtitle={printer.address}
                     accessibilityLabel={`Cetak ke ${printer.name}`}
                     accessibilityHint={printer.address}
-                    accessibilityState={{ disabled: refreshing, busy: refreshing }}
                     disabled={refreshing}
+                    busy={refreshing}
+                    showChevron
                     onPress={() => onSelect(printer)}
-                    style={({ pressed }) => ({
-                      minHeight: theme.size.targetMobile,
-                      paddingHorizontal: theme.spacing[12],
-                      paddingVertical: theme.spacing[8],
-                      borderRadius: theme.radius.sm,
-                      borderWidth: theme.border.width.default,
-                      borderColor: theme.color.border.strong,
-                      backgroundColor: pressed ? theme.color.bg.hover : theme.color.bg.surface,
-                      justifyContent: "center",
-                      gap: theme.spacing[4],
-                      opacity: refreshing ? 0.55 : 1,
-                    })}
-                  >
-                    <Text style={[theme.type("body.strong"), { color: theme.color.text.primary }]}>
-                      {printer.name}
-                    </Text>
-                    <Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>
-                      {printer.address}
-                    </Text>
-                  </Pressable>
+                  />
                 ))}
               </View>
             ) : null}
           </ScrollView>
 
-          <View style={{ flexDirection: "row", gap: theme.spacing[8] }}>
+          <View
+            style={{
+              flexDirection: "row",
+              gap: theme.spacing[8],
+              paddingHorizontal: theme.spacing[16],
+              paddingTop: theme.spacing[12],
+              paddingBottom: Math.max(theme.spacing[16], insets.bottom),
+              borderTopWidth: 1,
+              borderTopColor: theme.color.border.subtle,
+            }}
+          >
             <Button
               label={refreshLabel}
               variant="secondary"

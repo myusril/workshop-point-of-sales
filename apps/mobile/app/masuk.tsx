@@ -1,14 +1,19 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ApiError, NetworkError } from "@/src/api/client";
 import { useAuth } from "@/src/providers/AuthProvider";
 import { Button } from "@/src/components/ui";
-import { Field, Notice, Screen } from "@/src/components/forms";
+import { Field, Notice } from "@/src/components/forms";
+import { Screen } from "@/src/ui";
 import { useTheme } from "@/src/theme/ThemeProvider";
 
+/**
+ * Sign-in (Meja v6): product wordmark, the two credentials, and one primary
+ * action. The offline-first explanation stays visible; there is no marketing
+ * hero and no credential is ever written to a log.
+ */
 export default function MasukScreen() {
   const theme = useTheme();
   const router = useRouter();
@@ -47,13 +52,20 @@ export default function MasukScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: theme.color.bg.canvas }}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={{ flex: 1 }}
-      >
-        <Screen scroll>
-          <View style={{ gap: theme.spacing[4], marginTop: theme.spacing[40] }}>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      style={{ flex: 1, backgroundColor: theme.color.surface.canvas }}
+    >
+      <Screen edges={["top", "bottom"]} style={{ justifyContent: "center" }}>
+        <View
+          style={{
+            width: "100%",
+            maxWidth: 480,
+            alignSelf: "center",
+            gap: theme.spacing[16],
+          }}
+        >
+          <View style={{ gap: theme.spacing[4] }}>
             <Text style={[theme.type("display"), { color: theme.color.text.primary }]}>
               Workshop POS
             </Text>
@@ -86,12 +98,12 @@ export default function MasukScreen() {
             onPress={() => void submit()}
             loading={submitting}
           />
-          <Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>
+          <Text style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}>
             Aplikasi memerlukan koneksi untuk masuk pertama kali. Setelah itu penjualan tetap
             bisa dilakukan saat offline.
           </Text>
-        </Screen>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+        </View>
+      </Screen>
+    </KeyboardAvoidingView>
   );
 }

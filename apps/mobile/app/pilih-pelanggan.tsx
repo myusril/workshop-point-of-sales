@@ -1,48 +1,91 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAuth } from "@/src/providers/AuthProvider";
 import { getRuntime } from "@/src/providers/runtime";
 import { useSale } from "@/src/providers/SaleProvider";
-import { Header } from "@/src/components/chrome";
-import { EmptyState, LoadingState } from "@/src/components/forms";
-import { TextLink } from "@/src/components/ui";
+import { useSync } from "@/src/providers/SyncProvider";
+import { Notice } from "@/src/components/forms";
+import { Button, TextLink } from "@/src/components/ui";
 import { listCustomers, type CachedCustomer } from "@/src/db/repository";
+import {
+  EmptyState,
+  ErrorState,
+  FrameHeader,
+  RecordRow,
+  Screen,
+  Skeleton,
+} from "@/src/ui";
 import { useTheme } from "@/src/theme/ThemeProvider";
 
+/**
+ * Customer picker (Meja v6). Payloads carry only the masked phone; the full
+ * number stays on the single-record edit read and never reaches this list.
+ */
 export default function PilihPelangganScreen() {
   const theme = useTheme();
   const router = useRouter();
   const runtime = getRuntime();
-  const { session } = useAuth();
+  const { activeOutletId, outletUnavailable } = useAuth();
   const { customer, setCustomer } = useSale();
+  const { online } = useSync();
   const [query, setQuery] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [rows, setRows] = useState<CachedCustomer[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
-    const outletId = session?.activeOutletId;
-    if (!outletId) return;
+    const outletId = activeOutletId;
+    if (!outletId || outletUnavailable) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setRows([]);
+      setLoadError(null);
+      setLoaded(true);
+      return;
+    }
     let cancelled = false;
     void listCustomers(runtime.db, outletId, query)
       .then((items) => {
-        if (!cancelled) setRows(items);
+        if (cancelled) return;
+        setRows(items);
+        setLoadError(null);
       })
-      .catch(() => undefined)
+      .catch(() => {
+        if (cancelled) return;
+        setRows([]);
+        setLoadError("Daftar pelanggan tidak dapat dibaca dari perangkat.");
+      })
       .finally(() => {
         if (!cancelled) setLoaded(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [query, runtime, session?.activeOutletId]);
+  }, [activeOutletId, outletUnavailable, query, reloadToken, runtime]);
+
+  const unavailable = outletUnavailable || !activeOutletId;
 
   return (
-    <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: theme.color.bg.canvas }}>
-      <Header title="Pilih pelanggan" onBack={() => router.back()} />
-      <View style={{ padding: theme.spacing[16], gap: theme.spacing[12], flex: 1 }}>
+    <SafeAreaView
+      edges={["top", "bottom"]}
+      style={{ flex: 1, backgroundColor: theme.color.surface.canvas }}
+    >
+      <FrameHeader title="Pilih pelanggan" onBack={() => router.back()} />
+      <Screen edges={[]} style={{ paddingBottom: theme.spacing[24] }}>
+        {unavailable ? (
+          <>
+            <Notice
+              tone="warning"
+              title="Outlet aktif tidak tersedia"
+              message="Daftar pelanggan tidak dimuat. Pilih outlet aktif untuk melanjutkan."
+            />
+            <TextLink label="Pilih outlet di Lainnya" onPress={() => router.push("/lainnya")} />
+          </>
+        ) : (
+          <>
         <TextInput
           accessibilityLabel="Cari pelanggan"
           placeholder="Cari nama pelanggan"
@@ -53,10 +96,10 @@ export default function PilihPelangganScreen() {
             theme.type("body.lg"),
             {
               minHeight: theme.size.targetMobile,
-              borderRadius: theme.radius.md,
+              borderRadius: theme.radius.sm,
               borderWidth: 1,
               borderColor: theme.color.border.strong,
-              backgroundColor: theme.color.bg.surface,
+              backgroundColor: theme.color.surface.sheet,
               paddingHorizontal: theme.spacing[12],
               color: theme.color.text.primary,
             },
@@ -69,50 +112,71 @@ export default function PilihPelangganScreen() {
             router.back();
           }}
         />
-        <ScrollView contentContainerStyle={{ gap: theme.spacing[8], paddingBottom: theme.spacing[24] }}>
-          {!loaded ? (
-            <LoadingState label="Memuat pelanggan…" />
-          ) : rows.length === 0 ? (
+        {!online ? (
+          <Notice
+            tone="neutral"
+            message="Mencari dari data tersimpan di perangkat. Data terbaru memerlukan koneksi."
+          />
+        ) : null}
+        {!loaded ? (
+          <Skeleton lines={4} height={theme.size.rowMobile} label="Memuat pelanggan…" />
+        ) : loadError ? (
+          <ErrorState
+            body={loadError}
+            action={
+              <Button
+                label="Coba lagi"
+                variant="secondary"
+                onPress={() => {
+                  setLoaded(false);
+                  setReloadToken((value) => value + 1);
+                }}
+              />
+            }
+          />
+        ) : rows.length === 0 ? (
+          query.trim().length > 0 ? (
             <EmptyState
-              title="Belum ada pelanggan"
-              body="Pelanggan yang tersimpan di server akan muncul setelah data dimuat saat online. Menambah pelanggan memerlukan koneksi."
+              title="Tidak ditemukan"
+              body={`Tidak ada pelanggan yang cocok dengan "${query.trim()}". Coba kata lain.`}
+              action={
+                <Button
+                  label="Hapus pencarian"
+                  variant="secondary"
+                  onPress={() => setQuery("")}
+                />
+              }
             />
           ) : (
-            rows.map((item) => (
-              <Pressable
+            <EmptyState
+              title="Belum ada pelanggan"
+              body={
+                online
+                  ? "Belum ada pelanggan tersimpan. Pelanggan baru didaftarkan lewat aplikasi web."
+                  : "Data pelanggan dimuat saat online."
+              }
+            />
+          )
+        ) : (
+          <View>
+            {rows.map((item) => (
+              <RecordRow
                 key={item.id}
-                accessibilityRole="button"
+                title={item.name}
+                subtitle={`${item.phoneMasked} · ${item.vehicleCount} kendaraan`}
                 accessibilityLabel={`Pilih ${item.name}, ${item.phoneMasked}`}
-                accessibilityState={{ selected: customer?.id === item.id }}
+                selected={customer?.id === item.id}
                 onPress={() => {
                   setCustomer({ id: item.id, name: item.name });
                   router.back();
                 }}
-                style={{
-                  minHeight: theme.size.rowMobile,
-                  borderRadius: theme.radius.md,
-                  borderWidth: 1,
-                  borderColor:
-                    customer?.id === item.id
-                      ? theme.color.accent.default
-                      : theme.color.border.subtle,
-                  backgroundColor: theme.color.bg.surface,
-                  padding: theme.spacing[12],
-                  justifyContent: "center",
-                  gap: 2,
-                }}
-              >
-                <Text style={[theme.type("body.strong"), { color: theme.color.text.primary }]}>
-                  {item.name}
-                </Text>
-                <Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>
-                  {item.phoneMasked} · {item.vehicleCount} kendaraan
-                </Text>
-              </Pressable>
-            ))
-          )}
-        </ScrollView>
-      </View>
+              />
+            ))}
+          </View>
+        )}
+          </>
+        )}
+      </Screen>
     </SafeAreaView>
   );
 }

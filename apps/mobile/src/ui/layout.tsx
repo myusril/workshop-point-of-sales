@@ -1,6 +1,7 @@
 import { AlertTriangle, ChevronLeft, Inbox } from "lucide-react-native";
 import type { ReactElement, ReactNode } from "react";
 import {
+  ActivityIndicator,
   Pressable,
   ScrollView,
   Text,
@@ -223,6 +224,32 @@ export function Skeleton({
           }}
         />
       ))}
+    </View>
+  );
+}
+
+/**
+ * Transient operation feedback (printer discovery, printing). List content
+ * uses `Skeleton`; this states the current action in visible text instead of a
+ * bare spinner so the reason for the wait is always readable.
+ */
+export function LoadingState({ label = "Memuat…" }: { label?: string }) {
+  const theme = useTheme();
+  return (
+    <View
+      accessibilityLabel={label}
+      accessibilityLiveRegion="polite"
+      accessibilityState={{ busy: true }}
+      style={{
+        minHeight: theme.size.rowMobile,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingVertical: theme.spacing[16],
+        gap: theme.spacing[8],
+      }}
+    >
+      <ActivityIndicator color={theme.color.accent.default} />
+      <Text style={[theme.type("body"), { color: theme.color.text.secondary }]}>{label}</Text>
     </View>
   );
 }

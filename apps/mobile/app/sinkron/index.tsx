@@ -1,16 +1,23 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { getRuntime } from "@/src/providers/runtime";
 import { useSync } from "@/src/providers/SyncProvider";
-import { Header, Money } from "@/src/components/chrome";
-import { Badge, EmptyState, Notice, SectionTitle } from "@/src/components/forms";
+import { Notice } from "@/src/components/forms";
 import { Button, Card, TextLink } from "@/src/components/ui";
 import { makeItemDue, makeQueueDue, requeueItem } from "@/src/db/repository";
 import { outboxStatusLabel } from "@/src/domain/status";
 import { formatWibTimestamp } from "@/src/format";
+import {
+  EmptyState,
+  FrameHeader,
+  Money,
+  Screen,
+  SectionHeader,
+  StatusPill,
+} from "@/src/ui";
 import { useTheme } from "@/src/theme/ThemeProvider";
 
 /**
@@ -67,13 +74,16 @@ export default function SinkronScreen() {
   }
 
   return (
-    <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: theme.color.bg.canvas }}>
-      <Header
+    <SafeAreaView
+      edges={["top", "bottom"]}
+      style={{ flex: 1, backgroundColor: theme.color.surface.canvas }}
+    >
+      <FrameHeader
         title="Sinkronisasi"
         subtitle={online ? "Online" : "Offline"}
         onBack={() => router.back()}
       />
-      <ScrollView contentContainerStyle={{ padding: theme.spacing[16], gap: theme.spacing[12] }}>
+      <Screen edges={[]} style={{ paddingBottom: theme.spacing[24] }}>
         {!online && !outletUnavailable ? (
           <Notice
             tone="warning"
@@ -89,8 +99,8 @@ export default function SinkronScreen() {
         ) : null}
         {message ? <Notice tone="neutral" message={message} /> : null}
 
+        <SectionHeader>Sisa pekerjaan</SectionHeader>
         <Card>
-          <SectionTitle>Sisa pekerjaan</SectionTitle>
           <Text style={[theme.type("body"), { color: theme.color.text.secondary }]}>
             {outletUnavailable
               ? preservedPending > 0
@@ -101,7 +111,7 @@ export default function SinkronScreen() {
                 : `${pendingTotal + foreignPending} transaksi menunggu · ${conflicts} perlu tinjauan · ${failed} gagal permanen · ${foreignPending} dari outlet lain.`}
           </Text>
           {lastSummary ? (
-            <Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>
+            <Text style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}>
               Percobaan terakhir: {lastSummary.applied} tersinkron, {lastSummary.conflicts} konflik,{" "}
               {lastSummary.retries} dicoba ulang, {lastSummary.failed} gagal.
             </Text>
@@ -113,7 +123,7 @@ export default function SinkronScreen() {
             disabled={!online || outletUnavailable}
           />
           {outletUnavailable ? (
-            <Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>
+            <Text style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}>
               Sinkronisasi memerlukan outlet aktif. Pilih outlet di Lainnya.
             </Text>
           ) : null}
@@ -135,7 +145,7 @@ export default function SinkronScreen() {
           />
         </Card>
 
-        <SectionTitle>Antrean</SectionTitle>
+        <SectionHeader>Antrean</SectionHeader>
         {outletUnavailable ? (
           <>
             <EmptyState
@@ -156,33 +166,59 @@ export default function SinkronScreen() {
         ) : (
           rows.map((row) => {
             const status = outboxStatusLabel(row.state);
-            const tone = theme.lifecycle(status.tone);
             return (
-              <Card key={row.clientKey}>
-                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                  <Text style={[theme.type("body.strong"), { color: theme.color.text.primary }]}>
+              <View
+                key={row.clientKey}
+                style={{
+                  paddingVertical: theme.spacing[12],
+                  borderBottomWidth: 1,
+                  borderBottomColor: theme.color.border.subtle,
+                  gap: theme.spacing[4],
+                }}
+              >
+                <View
+                  style={{
+                    flexDirection: "row",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: theme.spacing[8],
+                  }}
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      theme.type("body.strong"),
+                      { color: theme.color.text.primary, flexShrink: 1 },
+                    ]}
+                  >
                     {row.serverOrderNumber ?? row.display.localNumber}
                   </Text>
-                  <Badge label={status.label} fg={tone.fg} bg={tone.bg} border={tone.border} />
+                  <StatusPill label={status.label} tone={status.tone} compact />
                 </View>
                 <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                  <Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      theme.type("caption.sm"),
+                      { color: theme.color.text.muted, flexShrink: 1 },
+                    ]}
+                  >
                     {formatWibTimestamp(row.deviceRecordedAt)} · percobaan {row.attemptCount}
                   </Text>
                   <Money value={BigInt(row.display.total)} size="body.strong" />
                 </View>
                 {row.state === "RETRY" && row.nextAttemptAt ? (
-                  <Text style={[theme.type("caption"), { color: theme.color.status.warning.fg }]}>
+                  <Text style={[theme.type("caption.sm"), { color: theme.color.status.warning.fg }]}>
                     Berikutnya: {formatWibTimestamp(row.nextAttemptAt)}
                   </Text>
                 ) : null}
                 {row.lastError ? (
-                  <Text style={[theme.type("caption"), { color: theme.color.status.danger.fg }]}>
+                  <Text style={[theme.type("caption.sm"), { color: theme.color.status.danger.fg }]}>
                     {row.lastError}
                   </Text>
                 ) : null}
                 {row.conflict ? (
-                  <Text style={[theme.type("caption"), { color: theme.color.status.danger.fg }]}>
+                  <Text style={[theme.type("caption.sm"), { color: theme.color.status.danger.fg }]}>
                     {row.conflict.message}
                   </Text>
                 ) : null}
@@ -211,11 +247,11 @@ export default function SinkronScreen() {
                     style={{ flex: 1 }}
                   />
                 </View>
-              </Card>
+              </View>
             );
           })
         )}
-      </ScrollView>
+      </Screen>
     </SafeAreaView>
   );
 }
