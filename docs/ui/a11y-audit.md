@@ -124,6 +124,21 @@ Dark-mode tokens were not re-measured in this run; the shipped web app is light-
 
 No emulator or AVD was created or used.
 
+### 5.1 Real-device pilot addendum (2026-12-01, non-TalkBack only)
+
+Measured on the attached Infinix X6882, Android 14, 360 × 820 dp, during the Meja v6 pilot (`docs/STATUS.md` §7.44). This addendum records visual/touch observations only; **it is not a TalkBack or accessibility sign-off**.
+
+| Check | Observed |
+| --- | --- |
+| Primary action target | Login submit node measured 168 px tall at 480 dpi = **56 dp**; the control text fits and the button is a single line at 360 dp |
+| Narrow-screen clipping | No horizontal clipping observed on the visited login, Beranda, Jual/cart/sheet, payment, receipt, Pesanan/detail, conflict, Stok, Pelanggan, Kendaraan, or picker screens; an accidental 12-digit tender value rendered in full inside the hero without horizontal truncation. **Vertical clipping exists on the payment screen** (keypad bottom row and `Tambahkan pembayaran` below the fold), recorded as defect D2 in `docs/STATUS.md` §7.44 |
+| Receipt preview | Device preview read `58 mm · 32 kolom`; 32-dash rules and right-aligned amounts were visible, and the same text was extracted from the generated PDF. Physical paper legibility is **NOT VERIFIED** |
+| Printer picker | Android 12+ Bluetooth permission prompt appeared before the list; with Bluetooth off, the picker showed a distinct Bahasa error and `Muat ulang` (read from the accessibility hierarchy; no screenshot retained). No screen reader was active |
+| TalkBack | **NOT VERIFIED** — excluded by the founder; no labels/roles/focus/announcement/48 dp attestation is claimed from this run |
+| 48 dp across all controls | **NOT MEASURED** — only the login primary control was measured; the rest remain static/RNTL evidence |
+
+The pilot also found a data-visibility defect (D1: cached order rows disappear after opening a detail) with no accessibility claim; it is recorded in `docs/STATUS.md` §7.44.
+
 ---
 
 ## 6. Not verified / limits

@@ -246,6 +246,33 @@ Fix run in Orca worktree `fix-printer-h1-h7-58mm`; brief `.brief/fix-h1-h7-print
 
 ---
 
+## WP9D — Meja v6 real-device pilot on 58 mm hardware (2026-12-01)
+
+Verification-only run in Orca worktree `test-meja-v6-device-pilot`; brief `.brief/meja-v6-real-device-pilot.md`. Evidence screenshots, device database copies, the generated PDF, and API responses live in a seller-workstation bundle outside the repository (not shipped). No credential, PIN, session token, device serial/MAC, or real personal data is reproduced here.
+
+| Item | Observed |
+| --- | --- |
+| Candidate | `ff6753b7dbc2430c3aa986721ff85d4a5a420b97` (`feat(mobile): migrate legacy screens to Meja v6 language (#32)`); debug APK built from `apps/mobile` and installed over app 0.1.0 (versionCode 1) |
+| Device | Infinix X6882, Android 14/SDK 34, 1080 × 2460 px at 480 dpi (360 × 820 dp); `adb devices -l` state `device`; no emulator/AVD created or used |
+| Build | `npx expo run:android --device <serial> --no-install`, `EXPO_PUBLIC_API_URL=http://127.0.0.1:3000`; prebuild output in the gitignored `apps/mobile/android/` tree; APK `app-debug.apk` **84,578,381 bytes** |
+| Cold start | `pm clear` → force-stop → `am start -W`: `LaunchState: COLD`, **TotalTime 3841 ms**, WaitTime 3859 ms (first-run session output, not persisted); first interactive screen login. A later process cold start with the session retained: **1622 ms** (WaitTime 1631 ms, output retained in the bundle); warm launch 165 ms (session output; not persisted). Debug build loads JS from Metro; not a release cold-start claim |
+| Environment | Local Next.js dev server on `127.0.0.1:3201` via `adb reverse tcp:3000 tcp:3201`; disposable `workshop_pos_v6pilot` database migrated, seeded, and provisioned with synthetic fixture accounts; one extra synthetic outlet added for the switcher; synthetic customer/vehicle/product only |
+| Auth/session | Login PASS; PIN enrollment PASS; lock screen on background PASS; wrong PIN produced `PIN salah. Sisa 4 percobaan sebelum jeda.`; correct PIN unlocked PASS. Sign-out leg **NOT EXERCISED** (stopped at the defect) |
+| Meja shell | Five tabs (Beranda, Pesanan, Jual center, Stok, Lainnya) render and open; Beranda summary/menu, Jual grid/cart bar/sheet, Stok, Pelanggan, Kendaraan, pickers, and outlet switch observed |
+| Sale/payment | Online sale `INV/2026/000001`: 250.000 + PPN 27.500 = 277.500; cash 300.000, change 22.500; server order PAID 277500; stock 20→19 |
+| Offline/sync | Offline chip/banner and `Stok sementara` PASS; offline exact-cash sale queued with `SALINAN LOKAL — BELUM TERSINKRON`; reconnect auto-synced once (no duplicate); forced server stock 0 then sync surfaced the blocking conflict, Owner override with reason produced `INV/2026/000002` and ledger `SALE_DECREMENT 0→-1 override=true` |
+| Receipt/share/PDF | 58 mm · 32 kolom preview; share sheet offered `struk-INV-2026-000001.txt`; PDF 13,313 bytes with `SALINAN` and correct totals/change (text extracted) |
+| 58 mm print | Bonded `RPP02N` listed after the Android 12+ Bluetooth permission; online reprint and offline local receipt both returned `Struk dikirim ke printer.` **Physical paper alignment/cut/legibility NOT VERIFIED** (no photograph/observation this run) |
+| **Defect D1 (blocking)** | Opening an order detail overwrites the cached list payload with the detail shape and sets `detail=1`; `cacheOrders` cannot repair it (`WHERE detail = 0`). Timeline: the first order was created at 15:58 and its detail opened at 16:02 while it was the only paid order; the local sale was recorded at 16:04 and server `INV/2026/000002` at 16:06:47; at 16:10 Beranda showed `Transaksi 1` of 2 and the Pesanan server list held only the second order; at 16:12, after opening the second detail and refreshing, the server list was empty while Online and `GET /api/v1/orders` returned `total: 2`. Device DB showed both rows `detail=1` with detail-shaped payload. Evidence: `29-pesanan-detail.png`, `50-after-unlock.png`, `51-pesanan-after-detail.png`, `52-pesanan-refreshed.png`, `device3.db`, `server-orders.json`. Not patched; separate sensitive fix task required (brief `.brief/fix-meja-v6-device-defects.md`) |
+| **Defect D2 (blocking, payment at 360 dp)** | Keypad clipped vertically (~36 of 56 dp on the bottom row) and `Tambahkan pembayaran` off-screen with no scroll affordance; `Uang pas` fills the amount but the tender is only applied by that hidden control, so `Bayar` stays disabled until an undisclosed upward swipe. Spec §5.3 requires the keypad fully visible at 360. Evidence: `16-payment.png` through `20-receipt.png`. The stale `Maksimal 12 digit.` notice is part of the same fix. Not patched |
+| **Defect D3 (Beranda contradiction)** | `Perlu tindakan 0` in the summary strip while the `Perlu tindakan` section lists `Stok menipis`; the KPI counts only the sync queue. Evidence: `50-after-unlock.png` (and `10-beranda.png` for the consistent zero case). Not patched |
+| **Defect D4 (money copy)** | Add-to-cart line understates the total by PPN (`Rp 250.000` vs cart `Rp 277.500`); the same string is the live-region announcement. Evidence: `14-cart-bar.png`, `36-offline.png`. Not patched |
+| Harness note | Rapid ADB taps on the lock keypad were under-registered; taps spaced ≥1.1 s worked. The cause is not established: `NumericKeypad.press` derives the next value from the rendered `value` prop, so the combined fix task must test rapid input. Nothing is recorded as a product defect today |
+| Automated checks | **Not run** — no code, test, schema, contract, dependency, or CI change; `scripts/check.sh` deliberately skipped |
+| NOT VERIFIED | Logout/sign-out, network/catalog error state, inactive-outlet and offline outlet-switch refusals, physical 58 mm paper, TalkBack (founder-excluded), 80 mm (no hardware), tablet layout, iOS |
+
+---
+
 ## Independent review dispositions
 
 | Reviewer | Finding | Disposition |
