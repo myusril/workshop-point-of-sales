@@ -1136,7 +1136,7 @@ A designer re-review of the audit/settings 403 repair found one copy-accuracy re
 | TalkBack | **NOT VERIFIED** | Excluded by the founder; no session run and no accessibility sign-off |
 | 80 mm printing/preview | **NOT VERIFIED** | No 80 mm hardware; no claim |
 
-**Parity note (recorded, not fixed):** `apps/mobile/app/pesanan/[id].tsx` and `apps/mobile/app/pelanggan/index.tsx` still import the legacy `chrome.Header`/`chrome.Money`/`forms` primitives and `theme.color.bg.canvas`. They rendered correctly in this run, but they are not on the Meja v6 primitives listed in §7.43; the pilot does not claim every observed screen is Meja. Designer follow-up only.
+**Parity note (recorded, not fixed):** `apps/mobile/app/pesanan/[id].tsx` and `apps/mobile/app/pelanggan/index.tsx` still import the legacy `chrome.Header`/`chrome.Money`/`forms` primitives and `theme.color.bg.canvas`. They rendered correctly in this run, but they are not on the Meja v6 primitives listed in §7.43; the pilot does not claim every observed screen is Meja. Designer follow-up only. **Closed by §7.46.**
 
 **DEFECT D1 (blocking) — opening an order detail removes that order from the cached list and the home summary**
 
@@ -1222,6 +1222,48 @@ A designer re-review of the audit/settings 403 repair found one copy-accuracy re
 
 ---
 
+### 7.46 Meja v6 order-detail and customer-list parity closure (2026-12-01, worktree `fix-meja-order-customer-parity`)
+
+**Task class:** `sensitive` (order-detail and customer-list PII, outlet context, shared mobile primitives). Brief `.brief/meja-v6-mobile-order-customer-parity.md`. Production changes are limited to `apps/mobile/app/pesanan/[id].tsx`, `apps/mobile/app/pelanggan/index.tsx`, `apps/mobile/src/ui/notice.tsx` + `src/ui/index.ts`, `apps/mobile/tests/order-customer-parity.test.tsx`, and this documentation. No API, contract, schema, migration, seed, auth server, money/stock/payment domain, printer transport, web, P6/P7, dependency, CI, hook, Compose, ADR/PRD/decision-policy/work-package, or brief change. D1–D4 cache/payment/Beranda/cart fixes from §7.45 were not touched.
+
+**Parity closure**
+
+| Surface | Change | Preserved |
+|---|---|---|
+| `app/pesanan/[id].tsx` | Removed `chrome.Header`/`chrome.Money` and `forms.Badge`/`Divider`/`EmptyState`/`Notice`/`SectionTitle`; now composes `Screen`, `FrameHeader`, `SectionHeader`, `StatusPill`, `Money`, `Plate`, `DetailRow`, `Skeleton`, `EmptyState`, `ErrorState`, and the new `src/ui` `Notice`; background is `surface.canvas`. The status is one text-bearing pill instead of a duplicate title+badge. Identity is a two-line customer name plus a separate mono plate and brand/model caption. Money rows use `Money fit` inside `DetailRow`'s shrinking value cell. | Fetch/cache effect, schema parsing, `endpoints.orderDetail`, `cacheOrderDetail(activeOutletId)`, status, customer/vehicle/technician, subtotal/conditional discount/PPN/total/paid/balance, lines, payments, empty-payments state, cached list-summary fallback, and retry are unchanged. Timeline/refunds/receipt links were never rendered by this screen and were not added or removed. |
+| `app/pelanggan/index.tsx` | Same `Screen`/`FrameHeader`/`Skeleton`/`EmptyState`/`ErrorState`/`Notice` language; token-styled non-pressable rows (no invented detail route); four distinct read states. | Only `phoneMasked` renders; `listCustomers(db, activeOutletId, query)` stays outlet-scoped; the read is skipped when the outlet is missing or unavailable; late results are cancelled; rows were non-pressable and stayed non-pressable. |
+| `src/ui/notice.tsx` | Token-driven inline notice (tone/title/message/action, `polite` live region, `assertive` for danger), exported from `src/ui/index.ts`. Both screens needed the same banner. | Visually identical to the legacy token-based `forms.Notice`; legacy consumers remain until their own brief migrates them. |
+| `tests/order-customer-parity.test.tsx` | 15 RNTL tests across both screens and the shared notice. | Covers 12-digit money, 64-character customer/line names, masked phone, outlet scope and the unavailable-read guard, no-result vs empty vs read-failure vs offline, retry, cached summary during loading and after a failed refresh, no-cache error retry, offline empty state, order without customer/vehicle/payment. |
+
+**Automated evidence (run in this worktree, after the repair round)**
+
+| Command | Observed |
+|---|---|
+| `npx jest tests/order-customer-parity.test.tsx --runInBand` | **15/15 passed** (1 suite) |
+| `npm run typecheck --workspace @workshop-pos/mobile` | green |
+| `npm run lint --workspace @workshop-pos/mobile` | green |
+| `npm run test:unit --workspace @workshop-pos/mobile` | **34 suites, 233 tests passed** |
+| `env -u NODE_ENV bash scripts/check.sh` (frozen candidate) | **PASS** — `All gates passed.` in 325.95 s; license report, repo-wide typecheck and lint, unit tests, integration tests, Playwright Chromium E2E, and the Next.js production build completed in the documented order |
+
+Two earlier attempts in this session were not product failures: the interactive shell exported `NODE_ENV=development`, which makes `next build` abort while prerendering `/_global-error` (the build passes with that invalid external value unset; the repository command is unchanged), and one clean-env attempt hit the pre-existing time-bound flake in `apps/web/tests/reports.integration.test.ts` that filters audit rows by `createdAt >= startedAt` (it passed 29/29 in isolation, then the full gate passed). No repository change was made for either. `scripts/ci-local.sh` is not present in this tree and was not run (no CI-path change).
+
+The two branch-order regressions found in review are locked by tests: a list-only cache stays visible while the online read is in flight and on failure (with the stale-refresh notice and retry), and the read guard is asserted with `listCustomers` not called.
+
+**Real-device evidence (Infinix X6882, Android 14, 1080 × 2460 px at 480 dpi = 360 × 820 dp; no emulator)**
+
+- Environment: `adb devices` state `device`; debug build loading its JS bundle from Metro on `127.0.0.1:8081`; Next.js dev server on `127.0.0.1:3201` through `adb reverse tcp:3000 tcp:3201`; disposable `workshop_pos_d1d4` database seeded with two PAID synthetic orders and one masked-phone customer; synthetic credential only, never written to the repository. Captures stayed outside the repository.
+- Order detail (final bundle): `Dibayar` status pill, customer line, `Subtotal Rp 250.000`, `PPN 11% Rp 27.500`, `Total Rp 277.500`, `Dibayar Rp 277.500`, `Sisa Rp 0`, one spare-part line, one cash payment; Meja frame header, sections, and rules. Both fixture orders are `Pelanggan umum` with no vehicle, so the new plate/brand row is not exercised on the device.
+- Customer list (final bundle): `Budi Santoso` with `0812••••7890 · 1 kendaraan`; no full phone shown. Airplane mode flipped the screen to the explicit cached-list notice (`Menampilkan pelanggan tersimpan. Pelanggan baru didaftarkan lewat aplikasi web.`); the no-result search state (`Tidak ditemukan` + reset) and the restored-online state were exercised earlier in the same session on this branch.
+- Offline order detail: the cached body, line/payment breakdown, and offline notice rendered without the server; reconnecting removed the notice.
+
+**Gate verdicts:** **designer PASS** after the repair round: B1 (cached summary hidden by the `loading`/`error` branch order) and B2 (offline notice claimed a mobile add/edit capability) closed on focused re-review; identity/plate, technician, skeleton, and search-input minors applied. **reviewer PASS** after the blocker re-review: the summary branch and its new tests lock the regression, and the reviewed tree was re-checked. **security-reviewer PASS** with no blockers: masked-only customer PII, unchanged order-detail PII, outlet-scoped read with an unavailable guard and cancellation, no new network/auth/secret/sink/dependency, and `safeParse` retained. **completion-auditor `complete`** with no blocking omissions, after independently re-running the focused 15/15 and mobile 34-suite/233-test counts and cross-checking D1–D4 separation, the pilot's not-pass status, and the NOT VERIFIED list. The only gate scan noise is the pre-existing gitleaks finding in `apps/web/tests/inventory-transfers.integration.test.ts` (PR #25, outside this diff).
+
+**Residual risk (non-blocking):** two `Notice` implementations coexist until the remaining legacy screens are migrated (`src/components/**` is outside the brief's owned paths); `getCachedOrder` remains ID-only and not outlet-scoped (pre-existing, bounded by purge-on-switch/sign-out); customer rows are not synchronously cleared on an outlet switch while a local read is in flight (pre-existing, masked data only); these offline notices carry no cache timestamp because the reads expose none; the local search echoes unbounded typed text (pre-existing local-only text, never logged or sent); `payment.referenceNote` is staff-typed free text (pre-existing and unchanged); customer creation/edit remains web-only.
+
+**NOT VERIFIED:** TalkBack (founder-excluded), physical 58 mm paper, 80 mm printing, tablet layout, system font-scale variations, dark mode, iOS, on-device 12-digit money and 60+ character names (asserted in RNTL only; device fixtures were six-digit and short), the order-with-vehicle plate row on device, and the loading/error/empty-payment/outlet-unavailable states on screen (asserted in RNTL). D1–D4 remain fixed by the separate §7.45 task; the overall Meja pilot remains **not a pass**.
+
+---
+
 ## 8. Approved kickoff decisions
 
 Recorded 2026-11-26 from the product owner. These close the corresponding open questions for implementation; they do not replace legal or tax counsel.
@@ -1248,7 +1290,7 @@ Recorded 2026-11-26 from the product owner. These close the corresponding open q
 4. WP1–WP9 are merged to `main` (WP9 PR #10, `98b17e0`); FR-071 branding wiring is merged as PR #11 (`a7dab6e`); no merge action remains.
 5. The buyer must run the hardware pilot on a real Android device and its 58/80 mm printers, repeat TalkBack/touch-target checks, re-measure production-sized RTO, exercise an off-host restore, and attach a monitoring/alert route. No emulator result is accepted.
 6. The buyer must repeat the checklist on a clean host and complete the account/domain/credential transfer, signed manifest, and tag. Those items are deliberately not marked complete here.
-7. P0 web Meja parity is implemented on `feat/meja-v6-web-parity` (§7.41) and the unused WP3 CSS block/`--auth-*` aliases are already removed (§7.42). Mobile legacy-screen Meja parity is implemented on `feat/meja-mobile-legacy` (§7.43). The Meja v6 real-device pilot ran on 2026-12-01 (§7.44) and found blocking defects **D1** (an opened order detail removed that order from the cached Pesanan list and Beranda summary) and **D2** (payment keypad/apply control clipped at 360 dp), plus recorded defects D3/D4. The combined sensitive fix task is implemented and re-checked on the Infinix X6882 at 360 × 820 dp (§7.45): D1–D4 pass their regression tests and the device legs; physical 58 mm paper, TalkBack, 80 mm, tablet, and font-scale variations remain **NOT VERIFIED**.
+7. P0 web Meja parity is implemented on `feat/meja-v6-web-parity` (§7.41) and the unused WP3 CSS block/`--auth-*` aliases are already removed (§7.42). Mobile legacy-screen Meja parity is implemented on `feat/meja-mobile-legacy` (§7.43). The Meja v6 real-device pilot ran on 2026-12-01 (§7.44) and found blocking defects **D1** (an opened order detail removed that order from the cached Pesanan list and Beranda summary) and **D2** (payment keypad/apply control clipped at 360 dp), plus recorded defects D3/D4. The combined sensitive fix task is implemented and re-checked on the Infinix X6882 at 360 × 820 dp (§7.45): D1–D4 pass their regression tests and the device legs; physical 58 mm paper, TalkBack, 80 mm, tablet, and font-scale variations remain **NOT VERIFIED**. The remaining mobile order-detail/customer parity gap from §7.44 is closed on `fix/meja-order-customer-parity` (§7.46); the pilot as a whole is still **not a pass** until the physical 58 mm/TalkBack/80 mm/tablet/font-scale surfaces are verified.
 
 ---
 
