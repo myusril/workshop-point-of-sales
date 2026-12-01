@@ -150,7 +150,7 @@ Measured on the attached Infinix X6882, Android 14, 360 × 820 dp, during the D1
 | Payment keypad at 360 dp | All four 56 dp key rows and `Hapus semua` rendered above the pinned action bar; no vertical clipping in the default payment state after the compact hero and pinned apply action |
 | Pinned action bar | `Batal` + the apply-tender/`Bayar` action remained visible; `Masukkan jumlah` was disabled with a visible label reason until digits were entered; `Uang pas` enabled `Tambahkan pembayaran`, and applying it enabled `Bayar Rp 277.500` |
 | Payment money truth | After applying a Rp 300.000 cash tender for a Rp 277.500 bill, the hero showed `Diterima Rp 300.000` / `Kembalian Rp 22.500`; the tender row and settle notice agreed |
-| Persistent offline status | `Offline` rendered in the payment job strip; the detailed offline explanation remains in the scroll body only |
+| Persistent offline status | `Offline` rendered in the payment job strip; the detailed offline explanation is not repeated elsewhere on this screen |
 | Beranda KPI/action list | `Perlu tindakan 1` rendered above the `Stok menipis` row |
 | Add-to-cart live region | `Kampas rem depan ditambahkan. Total Rp 277.500.` matched the cart bar |
 | Target sizes | 56 dp keypad/method/primary actions and 48 dp secondary controls remain from the shared tokens; not independently measured under TalkBack |

@@ -143,6 +143,16 @@ export default function JualScreen() {
   }, []);
 
   useEffect(() => {
+    if (cart.lines.length === 0) {
+      pendingAdd.current = null;
+      // A checkout or the last removal empties the cart; the previous
+      // add-to-cart live-region copy must not outlive the cart it described.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setAnnouncement(null);
+    }
+  }, [cart.lines.length]);
+
+  useEffect(() => {
     const name = pendingAdd.current;
     if (!name) return;
     if (!pricing) {

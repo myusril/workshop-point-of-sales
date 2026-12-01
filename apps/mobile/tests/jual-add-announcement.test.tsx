@@ -1,3 +1,4 @@
+import { PortalHost } from "@rn-primitives/portal";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { Dimensions } from "react-native";
@@ -89,6 +90,7 @@ function wrap(children: ReactNode) {
     >
       <ThemeProvider mode="light">
         <SaleProvider>{children}</SaleProvider>
+        <PortalHost />
       </ThemeProvider>
     </SafeAreaProvider>
   );
@@ -116,5 +118,22 @@ describe("add-to-cart announcement (D4)", () => {
     expect(
       screen.getByLabelText(/Keranjang, 1 item, total Rp 277\.500/),
     ).toBeOnTheScreen();
+  });
+
+  it("clears the announcement when the cart is emptied", async () => {
+    await render(wrap(<JualScreen />));
+
+    const tile = await screen.findByLabelText(/Tambah Kampas rem depan/);
+    await fireEvent.press(tile);
+    await waitFor(() =>
+      expect(
+        screen.getByText("Kampas rem depan ditambahkan. Total Rp 277.500."),
+      ).toBeOnTheScreen(),
+    );
+
+    await fireEvent.press(screen.getByLabelText(/Keranjang, 1 item/));
+    await fireEvent.press(await screen.findByText("Hapus"));
+
+    await waitFor(() => expect(screen.queryByText(/ditambahkan\. Total/)).toBeNull());
   });
 });
