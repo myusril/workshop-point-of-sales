@@ -141,6 +141,7 @@ export function OrdersTable({ items }: OrdersTableProps) {
           getRowKey={(item) => item.id}
           tableClassName="bo-table--orders"
           headerClassName="bo-table__head--dark"
+          stacked={false}
         />
       </div>
     </>

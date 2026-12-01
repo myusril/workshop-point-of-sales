@@ -8,7 +8,7 @@ import {
   type UserSummary,
 } from "@workshop-pos/contracts";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { NETWORK_ERROR_MESSAGE, readApiError, type FormErrorState } from "@/components/auth/api-error";
 import {
@@ -17,6 +17,21 @@ import {
   OUTLET_SCOPED_ROLES,
   ROLE_LABELS,
 } from "@/components/auth/labels";
+import { DataTable, type DataTableColumn } from "@/components/back-office/data-table";
+import { Field } from "@/components/back-office/field";
+import { StatusChip } from "@/components/back-office/status-chip";
+import { StatusToast } from "@/components/back-office/status-toast";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 interface UsersTableProps {
   users: UserSummary[];
@@ -45,55 +60,156 @@ function editStateFor(user: UserSummary, activeOutletIds: string[]): EditState {
   };
 }
 
-function UserRow({
+/**
+ * One row-level unlock control. It keeps its own pending/error state so a
+ * failed unlock reports on the row that asked, while edit and deactivation
+ * share a single controlled dialog at the table root.
+ */
+function UnlockAction({
   user,
-  outlets,
-  outletNames,
-  activeOutletIds,
+  onFeedback,
 }: {
   user: UserSummary;
-  outlets: Outlet[];
-  outletNames: Map<string, string>;
-  activeOutletIds: string[];
+  onFeedback: (message: string) => void;
 }) {
   const router = useRouter();
   const fieldId = useId();
-  const editDialogRef = useRef<HTMLDialogElement>(null);
-  const deactivateDialogRef = useRef<HTMLDialogElement>(null);
-  const deactivateCancelRef = useRef<HTMLButtonElement>(null);
+  const [unlockPending, setUnlockPending] = useState(false);
+  const [unlockError, setUnlockError] = useState<string | null>(null);
 
-  const [edit, setEdit] = useState<EditState>(() => editStateFor(user, activeOutletIds));
+  async function unlockAccount() {
+    if (unlockPending) return;
+
+    setUnlockPending(true);
+    setUnlockError(null);
+
+    try {
+      const response = await fetch(`/api/v1/users/${user.id}/unlock`, { method: "POST" });
+
+      if (!response.ok) {
+        setUnlockError((await readApiError(response)).message);
+        return;
+      }
+
+      const parsed = unlockUserResponseSchema.safeParse(await response.json());
+      if (!parsed.success) {
+        setUnlockError("Respons server tidak dikenali. Muat ulang halaman lalu coba lagi.");
+        return;
+      }
+
+      // Both values are success: the account has no active lock either way.
+      onFeedback("Akun berhasil dibuka.");
+      router.refresh();
+    } catch {
+      setUnlockError(NETWORK_ERROR_MESSAGE);
+    } finally {
+      setUnlockPending(false);
+    }
+  }
+
+  return (
+    <div className="bo-row-action-group">
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        onClick={() => {
+          void unlockAccount();
+        }}
+        disabled={unlockPending}
+        aria-label={`Buka kunci ${user.name}`}
+        aria-describedby={unlockPending ? `${fieldId}-unlock-pending` : undefined}
+      >
+        {unlockPending ? "Membuka…" : "Buka kunci"}
+      </Button>
+      {unlockPending ? (
+        <p className="bo-form-hint bo-form-hint--inline" id={`${fieldId}-unlock-pending`} role="status">
+          Membuka kunci akun…
+        </p>
+      ) : null}
+      {unlockError ? (
+        <p className="bo-alert bo-alert--danger" role="alert">
+          {unlockError}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function UsersTable({ users, outlets }: UsersTableProps) {
+  const router = useRouter();
+  const fieldId = useId();
+  const editSummaryRef = useRef<HTMLDivElement>(null);
+  const deactivateSummaryRef = useRef<HTMLDivElement>(null);
+  const deactivateCancelRef = useRef<HTMLButtonElement>(null);
+  const editTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const deactivateTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const outletNames = useMemo(
+    () => new Map(outlets.map((outlet) => [outlet.id, outlet.name])),
+    [outlets],
+  );
+  const activeOutletIds = useMemo(
+    () => outlets.filter((outlet) => outlet.isActive).map((outlet) => outlet.id),
+    [outlets],
+  );
+
+  const [editing, setEditing] = useState<UserSummary | null>(null);
+  const [edit, setEdit] = useState<EditState>({
+    name: "",
+    email: "",
+    username: "",
+    phone: "",
+    role: "",
+    outletIds: [],
+  });
   const [editPending, setEditPending] = useState(false);
   const [editError, setEditError] = useState<FormErrorState | null>(null);
 
+  const [deactivating, setDeactivating] = useState<UserSummary | null>(null);
   const [reason, setReason] = useState("");
   const [deactivatePending, setDeactivatePending] = useState(false);
   const [deactivateError, setDeactivateError] = useState<FormErrorState | null>(null);
 
-  const [unlockPending, setUnlockPending] = useState(false);
-  const [unlockError, setUnlockError] = useState<string | null>(null);
-
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  const isOwner = user.role === "OWNER";
+  const isOwner = editing?.role === "OWNER";
   const editNeedsOutlet = edit.role !== "" && OUTLET_SCOPED_ROLES[edit.role];
   const reasonTooShort = reason.trim().length < DEACTIVATE_REASON_MIN;
 
-  const assignedOutlets = isOwner || user.role === "ADMIN"
-    ? "Semua outlet"
-    : user.outletIds.map((id) => outletNames.get(id) ?? "Outlet tidak dikenal").join(", ") || "Belum ditugaskan";
+  useEffect(() => {
+    if (editError) editSummaryRef.current?.focus();
+  }, [editError]);
 
-  function openEdit() {
-    setEdit(editStateFor(user, activeOutletIds));
+  useEffect(() => {
+    if (deactivateError) deactivateSummaryRef.current?.focus();
+  }, [deactivateError]);
+
+  const openEdit = useCallback(
+    (user: UserSummary) => {
+      setEdit(editStateFor(user, activeOutletIds));
+      setEditError(null);
+      setEditing(user);
+    },
+    [activeOutletIds],
+  );
+
+  function closeEdit() {
+    if (editPending) return;
+    setEditing(null);
     setEditError(null);
-    editDialogRef.current?.showModal();
   }
 
-  function openDeactivate() {
+  const openDeactivate = useCallback((user: UserSummary) => {
     setReason("");
     setDeactivateError(null);
-    deactivateDialogRef.current?.showModal();
-    deactivateCancelRef.current?.focus();
+    setDeactivating(user);
+  }, []);
+
+  function closeDeactivate() {
+    if (deactivatePending) return;
+    setDeactivating(null);
+    setDeactivateError(null);
   }
 
   function toggleEditOutlet(outletId: string) {
@@ -107,7 +223,7 @@ function UserRow({
 
   async function saveEdit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (editPending) return;
+    if (editPending || !editing) return;
 
     setEditError(null);
 
@@ -116,7 +232,7 @@ function UserRow({
       return;
     }
 
-    if (!isOwner && edit.role !== "" && OUTLET_SCOPED_ROLES[edit.role] && edit.outletIds.length === 0) {
+    if (editNeedsOutlet && edit.outletIds.length === 0) {
       setEditError({
         message: "Periksa kembali isian Anda.",
         fieldErrors: { outletIds: ["Kasir dan mekanik harus ditugaskan ke minimal satu outlet."] },
@@ -139,7 +255,7 @@ function UserRow({
     setEditPending(true);
 
     try {
-      const response = await fetch(`/api/v1/users/${user.id}`, {
+      const response = await fetch(`/api/v1/users/${editing.id}`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
@@ -150,7 +266,7 @@ function UserRow({
         return;
       }
 
-      editDialogRef.current?.close();
+      setEditing(null);
       setFeedback("Pengguna diperbarui.");
       router.refresh();
     } catch {
@@ -162,13 +278,13 @@ function UserRow({
 
   async function confirmDeactivate(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (deactivatePending || reasonTooShort) return;
+    if (deactivatePending || reasonTooShort || !deactivating) return;
 
     setDeactivatePending(true);
     setDeactivateError(null);
 
     try {
-      const response = await fetch(`/api/v1/users/${user.id}/deactivate`, {
+      const response = await fetch(`/api/v1/users/${deactivating.id}/deactivate`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ reason: reason.trim() }),
@@ -179,7 +295,7 @@ function UserRow({
         return;
       }
 
-      deactivateDialogRef.current?.close();
+      setDeactivating(null);
       setFeedback("Akses dicabut. Sesi aktif telah diakhiri.");
       router.refresh();
     } catch {
@@ -189,209 +305,210 @@ function UserRow({
     }
   }
 
-  async function unlockAccount() {
-    if (unlockPending) return;
-
-    setUnlockPending(true);
-    setUnlockError(null);
-    setFeedback(null);
-
-    try {
-      const response = await fetch(`/api/v1/users/${user.id}/unlock`, { method: "POST" });
-
-      if (!response.ok) {
-        setUnlockError((await readApiError(response)).message);
-        return;
-      }
-
-      const parsed = unlockUserResponseSchema.safeParse(await response.json());
-      if (!parsed.success) {
-        setUnlockError("Respons server tidak dikenali. Muat ulang halaman lalu coba lagi.");
-        return;
-      }
-
-      // Both values are success: the account has no active lock either way.
-      setFeedback("Akun berhasil dibuka.");
-      router.refresh();
-    } catch {
-      setUnlockError(NETWORK_ERROR_MESSAGE);
-    } finally {
-      setUnlockPending(false);
-    }
-  }
-
   const editFieldError = (key: string): string | undefined => editError?.fieldErrors[key]?.[0];
   const editSummary = editError
     ? Array.from(new Set([editError.message, ...Object.values(editError.fieldErrors).flat()]))
     : [];
 
-  return (
-    <tr>
-      <td>
-        <div className="wp3-table__name">{user.name}</div>
-        <div className="wp3-table__detail wp3-cell-long">{user.email}</div>
-        {user.username ? <div className="wp3-table__detail">@{user.username}</div> : null}
-      </td>
-      <td>
-        <span className="wp3-role">{ROLE_LABELS[user.role]}</span>
-      </td>
-      <td>
-        <span className="wp3-cell-long">{assignedOutlets}</span>
-      </td>
-      <td>
-        <span className={`wp3-status ${user.isActive ? "wp3-status--active" : "wp3-status--inactive"}`}>
-          {user.isActive ? "Aktif" : "Nonaktif"}
+  const columns = useMemo<DataTableColumn<UserSummary>[]>(
+    () => [
+    {
+      id: "user",
+      header: "Pengguna",
+      cell: (user) => (
+        <div className="bo-cell-name">
+          <span className="bo-cell-name__primary">{user.name}</span>
+          <span className="bo-cell-sub bo-cell-wrap">{user.email}</span>
+          {user.username ? <span className="bo-cell-sub">@{user.username}</span> : null}
+        </div>
+      ),
+    },
+    {
+      id: "role",
+      header: "Peran",
+      cell: (user) => <StatusChip tone={user.role === "OWNER" ? "info" : "neutral"}>{ROLE_LABELS[user.role]}</StatusChip>,
+    },
+    {
+      id: "outlets",
+      header: "Outlet",
+      cell: (user) => (
+        <span className="bo-cell-wrap">
+          {user.role === "OWNER" || user.role === "ADMIN"
+            ? "Semua outlet"
+            : user.outletIds.map((id) => outletNames.get(id) ?? "Outlet tidak dikenal").join(", ") ||
+              "Belum ditugaskan"}
         </span>
-      </td>
-      <td className="wp3-table__nowrap">{formatDate(user.createdAt)}</td>
-      <td>
-        <div className="wp3-table__actions">
-          <button
+      ),
+    },
+    {
+      id: "status",
+      header: "Status",
+      cell: (user) => (
+        <StatusChip tone={user.isActive ? "success" : "neutral"}>
+          {user.isActive ? "Aktif" : "Nonaktif"}
+        </StatusChip>
+      ),
+    },
+    {
+      id: "createdAt",
+      header: "Dibuat",
+      cell: (user) => <span className="bo-nowrap">{formatDate(user.createdAt)}</span>,
+    },
+    {
+      id: "actions",
+      header: "Aksi",
+      sticky: true,
+      className: "bo-cell-actions",
+      cell: (user) => (
+        <div className="bo-row-actions">
+          <Button
             type="button"
-            className="wp3-btn"
-            onClick={openEdit}
+            variant="secondary"
+            size="sm"
+            onClick={(event) => {
+              editTriggerRef.current = event.currentTarget;
+              openEdit(user);
+            }}
             aria-label={`Ubah ${user.name}`}
           >
             Ubah
-          </button>
-          {!isOwner ? (
-            <button
+          </Button>
+          {user.role !== "OWNER" ? <UnlockAction user={user} onFeedback={setFeedback} /> : null}
+          {user.isActive && user.role !== "OWNER" ? (
+            <Button
               type="button"
-              className="wp3-btn"
-              onClick={() => {
-                void unlockAccount();
+              variant="danger"
+              size="sm"
+              onClick={(event) => {
+                deactivateTriggerRef.current = event.currentTarget;
+                openDeactivate(user);
               }}
-              disabled={unlockPending}
-              aria-label={`Buka kunci ${user.name}`}
-              aria-describedby={unlockPending ? `${fieldId}-unlock-pending` : undefined}
-            >
-              {unlockPending ? "Membuka…" : "Buka kunci"}
-            </button>
-          ) : null}
-          {user.isActive && !isOwner ? (
-            <button
-              type="button"
-              className="wp3-btn wp3-btn--danger"
-              onClick={openDeactivate}
               aria-label={`Nonaktifkan ${user.name}`}
             >
               Nonaktifkan
-            </button>
+            </Button>
           ) : null}
         </div>
-        {unlockPending ? (
-          <p className="wp3-reason" id={`${fieldId}-unlock-pending`} role="status">
-            Membuka kunci akun…
-          </p>
-        ) : null}
-        {unlockError ? (
-          <p className="wp3-alert wp3-alert--danger" role="alert">
-            {unlockError}
-          </p>
-        ) : null}
-        {feedback ? (
-          <p className="wp3-alert wp3-alert--success" role="status">
-            {feedback}
-          </p>
-        ) : null}
+      ),
+    },
+    ],
+    [outletNames, openEdit, openDeactivate],
+  );
 
-        <dialog className="wp3-dialog" ref={editDialogRef} aria-labelledby={`${fieldId}-edit-title`}>
-          <div className="wp3-dialog__header">
-            <h2 className="wp3-dialog__title" id={`${fieldId}-edit-title`}>
-              Ubah {user.name}
-            </h2>
-            <p className="wp3-dialog__lead">
+  return (
+    <>
+      <DataTable
+        caption="Daftar pengguna bengkel"
+        columns={columns}
+        data={users}
+        getRowKey={(user) => user.id}
+      />
+
+      <Dialog
+        open={editing !== null}
+        onOpenChange={(open) => {
+          if (!open) closeEdit();
+        }}
+      >
+        <DialogContent
+          aria-describedby={`${fieldId}-edit-lead`}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            editTriggerRef.current?.focus();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>Ubah {editing?.name ?? "pengguna"}</DialogTitle>
+            <DialogDescription id={`${fieldId}-edit-lead`}>
               Perubahan peran dan outlet berlaku pada permintaan pengguna berikutnya.
               {isOwner ? " Peran Pemilik tidak dapat diubah." : ""}
-            </p>
-          </div>
+            </DialogDescription>
+          </DialogHeader>
           <form onSubmit={saveEdit} noValidate>
-            <div className="wp3-dialog__body">
+            <div className="bo-dialog__body">
               {editError ? (
-                <div className="wp3-alert wp3-alert--danger" role="alert">
-                  {editSummary.map((message) => (
-                    <p key={message}>{message}</p>
-                  ))}
+                <div
+                  className="bo-alert bo-alert--danger"
+                  role="alert"
+                  ref={editSummaryRef}
+                  tabIndex={-1}
+                  aria-labelledby={`${fieldId}-edit-error-title`}
+                >
+                  <p id={`${fieldId}-edit-error-title`}>
+                    <strong>Pengguna belum tersimpan.</strong> Perbaiki isian berikut.
+                  </p>
+                  <ul>
+                    {editSummary.map((message) => (
+                      <li key={message}>{message}</li>
+                    ))}
+                  </ul>
                 </div>
               ) : null}
 
-              <div className="wp3-field">
-                <label className="wp3-label" htmlFor={`${fieldId}-edit-name`}>
-                  Nama
-                </label>
-                <input
-                  className="wp3-input"
+              <Field label="Nama" htmlFor={`${fieldId}-edit-name`} required error={editFieldError("name")}>
+                <Input
                   id={`${fieldId}-edit-name`}
                   value={edit.name}
                   onChange={(event) => setEdit((current) => ({ ...current, name: event.target.value }))}
                   aria-invalid={editFieldError("name") ? true : undefined}
+                  aria-describedby={editFieldError("name") ? `${fieldId}-edit-name-error` : undefined}
                   required
                 />
-                {editFieldError("name") ? <p className="wp3-field-error">{editFieldError("name")}</p> : null}
-              </div>
+              </Field>
 
-              <div className="wp3-field">
-                <label className="wp3-label" htmlFor={`${fieldId}-edit-email`}>
-                  Email
-                </label>
-                <input
-                  className="wp3-input"
+              <Field label="Email" htmlFor={`${fieldId}-edit-email`} required error={editFieldError("email")}>
+                <Input
                   id={`${fieldId}-edit-email`}
                   type="email"
                   value={edit.email}
                   onChange={(event) => setEdit((current) => ({ ...current, email: event.target.value }))}
                   aria-invalid={editFieldError("email") ? true : undefined}
+                  aria-describedby={editFieldError("email") ? `${fieldId}-edit-email-error` : undefined}
                   required
                 />
-                {editFieldError("email") ? <p className="wp3-field-error">{editFieldError("email")}</p> : null}
-              </div>
+              </Field>
 
-              <div className="wp3-field">
-                <label className="wp3-label" htmlFor={`${fieldId}-edit-username`}>
-                  Nama pengguna (opsional)
-                </label>
-                <input
-                  className="wp3-input"
+              <Field
+                label="Nama pengguna (opsional)"
+                htmlFor={`${fieldId}-edit-username`}
+                error={editFieldError("username")}
+              >
+                <Input
                   id={`${fieldId}-edit-username`}
                   value={edit.username}
-                  onChange={(event) => setEdit((current) => ({ ...current, username: event.target.value }))}
+                  onChange={(event) =>
+                    setEdit((current) => ({ ...current, username: event.target.value }))
+                  }
                   autoCapitalize="none"
                   spellCheck={false}
                   aria-invalid={editFieldError("username") ? true : undefined}
+                  aria-describedby={
+                    editFieldError("username") ? `${fieldId}-edit-username-error` : undefined
+                  }
                 />
-                {editFieldError("username") ? (
-                  <p className="wp3-field-error">{editFieldError("username")}</p>
-                ) : null}
-              </div>
+              </Field>
 
-              <div className="wp3-field">
-                <label className="wp3-label" htmlFor={`${fieldId}-edit-phone`}>
-                  Nomor HP
-                </label>
-                <input
-                  className="wp3-input"
+              <Field label="Nomor HP" htmlFor={`${fieldId}-edit-phone`} required error={editFieldError("phone")}>
+                <Input
                   id={`${fieldId}-edit-phone`}
                   type="tel"
                   value={edit.phone}
                   onChange={(event) => setEdit((current) => ({ ...current, phone: event.target.value }))}
                   aria-invalid={editFieldError("phone") ? true : undefined}
+                  aria-describedby={editFieldError("phone") ? `${fieldId}-edit-phone-error` : undefined}
                   required
                 />
-                {editFieldError("phone") ? <p className="wp3-field-error">{editFieldError("phone")}</p> : null}
-              </div>
+              </Field>
 
               {isOwner ? (
-                <p className="wp3-reason">
+                <p className="bo-form-hint bo-form-hint--inline">
                   Akun Pemilik tidak dapat diubah perannya dan tidak dapat dinonaktifkan dari layar ini.
                 </p>
               ) : (
                 <>
-                  <div className="wp3-field">
-                    <label className="wp3-label" htmlFor={`${fieldId}-edit-role`}>
-                      Peran
-                    </label>
+                  <Field label="Peran" htmlFor={`${fieldId}-edit-role`} required error={editFieldError("role")}>
                     <select
-                      className="wp3-select"
+                      className="bo-select"
                       id={`${fieldId}-edit-role`}
                       value={edit.role}
                       onChange={(event) =>
@@ -401,6 +518,7 @@ function UserRow({
                         }))
                       }
                       aria-invalid={editFieldError("role") ? true : undefined}
+                      aria-describedby={editFieldError("role") ? `${fieldId}-edit-role-error` : undefined}
                       required
                     >
                       <option value="">Pilih peran</option>
@@ -410,28 +528,29 @@ function UserRow({
                         </option>
                       ))}
                     </select>
-                    {editFieldError("role") ? <p className="wp3-field-error">{editFieldError("role")}</p> : null}
-                    {edit.role === "ADMIN" ? (
-                      <p className="wp3-reason">Admin melihat semua outlet dan dapat mengubah data operasional.</p>
-                    ) : null}
-                  </div>
+                  </Field>
+                  {edit.role === "ADMIN" ? (
+                    <p className="bo-form-hint bo-form-hint--inline">
+                      Admin melihat semua outlet dan dapat mengubah data operasional.
+                    </p>
+                  ) : null}
 
                   <fieldset
-                    className="wp3-fieldset"
+                    className="bo-fieldset"
                     aria-describedby={`${fieldId}-edit-outlet-help${
                       editFieldError("outletIds") ? ` ${fieldId}-edit-outlet-error` : ""
                     }`}
                   >
-                    <legend className="wp3-label">Outlet</legend>
-                    <p className="wp3-reason" id={`${fieldId}-edit-outlet-help`}>
+                    <legend className="bo-field__label">Outlet</legend>
+                    <p className="bo-form-hint bo-form-hint--inline" id={`${fieldId}-edit-outlet-help`}>
                       {editNeedsOutlet
                         ? "Kasir dan mekanik harus ditugaskan ke minimal satu outlet aktif."
                         : "Pilih outlet yang dapat diakses pengguna."}{" "}
                       Outlet nonaktif tidak dapat ditugaskan.
                     </p>
-                    <div className="wp3-checkbox-list">
+                    <div className="bo-checkbox-list">
                       {outlets.map((outlet) => (
-                        <label className="wp3-checkbox" key={outlet.id}>
+                        <label className="bo-checkbox" key={outlet.id}>
                           <input
                             type="checkbox"
                             checked={edit.outletIds.includes(outlet.id)}
@@ -446,7 +565,7 @@ function UserRow({
                       ))}
                     </div>
                     {editFieldError("outletIds") ? (
-                      <p className="wp3-field-error" id={`${fieldId}-edit-outlet-error`}>
+                      <p className="bo-field__error" id={`${fieldId}-edit-outlet-error`}>
                         {editFieldError("outletIds")}
                       </p>
                     ) : null}
@@ -454,119 +573,103 @@ function UserRow({
                 </>
               )}
             </div>
-            <div className="wp3-dialog__footer">
-              <button
-                type="button"
-                className="wp3-btn"
-                onClick={() => editDialogRef.current?.close()}
-                disabled={editPending}
-              >
+            <DialogFooter>
+              <Button type="button" variant="secondary" onClick={closeEdit} disabled={editPending}>
                 Batal
-              </button>
-              <button className="wp3-btn wp3-btn--primary" type="submit" disabled={editPending}>
+              </Button>
+              <Button variant="primary" type="submit" disabled={editPending}>
                 {editPending ? "Menyimpan…" : "Simpan perubahan"}
-              </button>
-            </div>
+              </Button>
+            </DialogFooter>
           </form>
-        </dialog>
+        </DialogContent>
+      </Dialog>
 
-        <dialog
-          className="wp3-dialog"
-          ref={deactivateDialogRef}
-          aria-labelledby={`${fieldId}-deactivate-title`}
+      <Dialog
+        open={deactivating !== null}
+        onOpenChange={(open) => {
+          if (!open) closeDeactivate();
+        }}
+      >
+        <DialogContent
+          destructive
           aria-describedby={`${fieldId}-deactivate-consequence`}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            deactivateCancelRef.current?.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            deactivateTriggerRef.current?.focus();
+          }}
         >
-          <div className="wp3-dialog__header">
-            <h2 className="wp3-dialog__title" id={`${fieldId}-deactivate-title`}>
-              Nonaktifkan {user.name}?
-            </h2>
-            <p className="wp3-dialog__lead" id={`${fieldId}-deactivate-consequence`}>
-              Sesi aktif akan diakhiri dan pengguna tidak dapat masuk lagi. Riwayat transaksi dan catatan audit
-              tetap tersimpan. Tindakan ini tidak dapat dibatalkan dari layar ini.
-            </p>
-          </div>
+          <DialogHeader>
+            <DialogTitle>Nonaktifkan {deactivating?.name ?? "pengguna"}?</DialogTitle>
+            <DialogDescription id={`${fieldId}-deactivate-consequence`}>
+              Sesi aktif akan diakhiri dan pengguna tidak dapat masuk lagi. Riwayat transaksi dan catatan
+              audit tetap tersimpan. Tindakan ini tidak dapat dibatalkan dari layar ini.
+            </DialogDescription>
+          </DialogHeader>
           <form onSubmit={confirmDeactivate} noValidate>
-            <div className="wp3-dialog__body">
+            <div className="bo-dialog__body">
               {deactivateError ? (
-                <div className="wp3-alert wp3-alert--danger" role="alert">
+                <div
+                  className="bo-alert bo-alert--danger"
+                  role="alert"
+                  ref={deactivateSummaryRef}
+                  tabIndex={-1}
+                >
                   {deactivateError.message}
                 </div>
               ) : null}
 
-              <div className="wp3-field">
-                <label className="wp3-label" htmlFor={`${fieldId}-deactivate-reason`}>
-                  Alasan penonaktifan
-                </label>
-                <textarea
-                  className="wp3-input"
+              <Field
+                label="Alasan penonaktifan"
+                htmlFor={`${fieldId}-deactivate-reason`}
+                required
+                hint={`Alasan minimal ${DEACTIVATE_REASON_MIN} karakter dan tercatat di log audit.`}
+              >
+                <Textarea
                   id={`${fieldId}-deactivate-reason`}
                   rows={3}
                   value={reason}
                   onChange={(event) => setReason(event.target.value)}
-                  aria-describedby={`${fieldId}-deactivate-reason-help`}
+                  aria-describedby={`${fieldId}-deactivate-reason-hint`}
                   required
                 />
-                <p className="wp3-reason" id={`${fieldId}-deactivate-reason-help`}>
-                  Alasan minimal {DEACTIVATE_REASON_MIN} karakter dan tercatat di log audit.
-                </p>
-              </div>
+              </Field>
             </div>
-            <div className="wp3-dialog__footer">
-              <button
+            <DialogFooter>
+              <Button
                 type="button"
-                className="wp3-btn"
+                variant="secondary"
                 ref={deactivateCancelRef}
-                onClick={() => deactivateDialogRef.current?.close()}
+                onClick={closeDeactivate}
                 disabled={deactivatePending}
               >
                 Batal
-              </button>
-              <button
-                className="wp3-btn wp3-btn--danger"
+              </Button>
+              <Button
+                variant="danger"
                 type="submit"
                 disabled={deactivatePending || reasonTooShort}
-                aria-describedby={`${fieldId}-deactivate-reason-help`}
+                aria-describedby={`${fieldId}-deactivate-reason-hint`}
               >
                 {deactivatePending ? "Menonaktifkan…" : "Nonaktifkan pengguna"}
-              </button>
-            </div>
+              </Button>
+            </DialogFooter>
           </form>
-        </dialog>
-      </td>
-    </tr>
-  );
-}
+        </DialogContent>
+      </Dialog>
 
-export function UsersTable({ users, outlets }: UsersTableProps) {
-  const outletNames = new Map(outlets.map((outlet) => [outlet.id, outlet.name]));
-  const activeOutletIds = outlets.filter((outlet) => outlet.isActive).map((outlet) => outlet.id);
-
-  return (
-    <div className="wp3-table-scroll">
-      <table className="wp3-table">
-        <caption className="wp3-visually-hidden">Daftar pengguna bengkel</caption>
-        <thead>
-          <tr>
-            <th scope="col">Pengguna</th>
-            <th scope="col">Peran</th>
-            <th scope="col">Outlet</th>
-            <th scope="col">Status</th>
-            <th scope="col">Dibuat</th>
-            <th scope="col" aria-label="Tindakan" />
-          </tr>
-        </thead>
-        <tbody>
-          {users.map((user) => (
-            <UserRow
-              key={user.id}
-              user={user}
-              outlets={outlets}
-              outletNames={outletNames}
-              activeOutletIds={activeOutletIds}
-            />
-          ))}
-        </tbody>
-      </table>
-    </div>
+      {feedback ? (
+        <StatusToast
+          message={feedback}
+          onDismiss={() => {
+            setFeedback(null);
+          }}
+        />
+      ) : null}
+    </>
   );
 }

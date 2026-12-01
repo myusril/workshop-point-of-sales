@@ -11,7 +11,10 @@ import {
   readApiError,
   type FormErrorState,
 } from "@/components/auth/api-error";
+import { Field } from "@/components/back-office/field";
 import { ProductBrand } from "@/components/product-brand";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 interface LoginFormProps {
   branding: Branding;
@@ -107,22 +110,22 @@ export function LoginForm({ branding, nextPath, notice }: LoginFormProps) {
   }
 
   return (
-    <main className="wp3-login-shell">
-      <div className="wp3-login-card">
-        <p className="wp3-brand">
+    <main className="bo-login-shell">
+      <div className="bo-login-card">
+        <p className="bo-login-brand">
           <ProductBrand productName={branding.productName} logoPath={branding.logoPath} />
         </p>
-        <h1 className="wp3-login-title">Masuk</h1>
-        <p className="wp3-login-lead">Gunakan akun staf bengkel Anda untuk membuka back-office.</p>
+        <h1 className="bo-login-title">Masuk</h1>
+        <p className="bo-login-lead">Gunakan akun staf bengkel Anda untuk membuka back-office.</p>
 
         {notice ? (
-          <p className="wp3-alert wp3-alert--info wp3-login-message" role="status">
+          <p className="bo-alert bo-alert--info bo-login-message" role="status">
             {notice}
           </p>
         ) : null}
 
         {locked ? (
-          <p className="wp3-alert wp3-alert--warning wp3-login-message" id="login-lockout" role="alert">
+          <p className="bo-alert bo-alert--warning bo-login-message" id="login-lockout" role="alert">
             <strong>
               {error?.code === "RATE_LIMITED"
                 ? "Terlalu banyak percobaan dari jaringan ini."
@@ -134,7 +137,7 @@ export function LoginForm({ branding, nextPath, notice }: LoginFormProps) {
 
         {error && lockoutEndsAt === null ? (
           <div
-            className="wp3-alert wp3-alert--danger wp3-login-message"
+            className="bo-alert bo-alert--danger bo-login-message"
             id="login-error-summary"
             role="alert"
             ref={summaryRef}
@@ -146,13 +149,9 @@ export function LoginForm({ branding, nextPath, notice }: LoginFormProps) {
           </div>
         ) : null}
 
-        <form className="wp3-login-form" onSubmit={submit} aria-busy={pending} noValidate>
-          <div className="wp3-field">
-            <label className="wp3-label" htmlFor={identifierId}>
-              Email, nama pengguna, atau nomor HP
-            </label>
-            <input
-              className="wp3-input"
+        <form className="bo-login-form" onSubmit={submit} aria-busy={pending} noValidate>
+          <Field label="Email, nama pengguna, atau nomor HP" htmlFor={identifierId} required>
+            <Input
               id={identifierId}
               name="identifier"
               type="text"
@@ -166,18 +165,14 @@ export function LoginForm({ branding, nextPath, notice }: LoginFormProps) {
               required
             />
             {identifierError ? (
-              <p className="wp3-field-error" id={`${identifierId}-error`}>
+              <p className="bo-field__error" id={`${identifierId}-error`}>
                 {identifierError}
               </p>
             ) : null}
-          </div>
+          </Field>
 
-          <div className="wp3-field">
-            <label className="wp3-label" htmlFor={passwordId}>
-              Kata sandi
-            </label>
-            <input
-              className="wp3-input"
+          <Field label="Kata sandi" htmlFor={passwordId} required>
+            <Input
               id={passwordId}
               name="password"
               type="password"
@@ -189,31 +184,32 @@ export function LoginForm({ branding, nextPath, notice }: LoginFormProps) {
               required
             />
             {passwordError ? (
-              <p className="wp3-field-error" id={`${passwordId}-error`}>
+              <p className="bo-field__error" id={`${passwordId}-error`}>
                 {passwordError}
               </p>
             ) : null}
-          </div>
+          </Field>
 
           {pending ? (
-            <p className="wp3-reason" id="login-submit-reason" role="status">
+            <p className="bo-form-hint bo-form-hint--inline" id="login-submit-reason" role="status">
               Sedang memeriksa kredensial…
             </p>
           ) : null}
 
-          <button
-            className="wp3-btn wp3-btn--primary wp3-btn--block"
+          <Button
+            className="w-full"
             type="submit"
+            variant="primary"
             disabled={pending || locked}
             aria-describedby={
               pending ? "login-submit-reason" : locked ? "login-lockout" : undefined
             }
           >
             {pending ? "Memeriksa…" : "Masuk"}
-          </button>
+          </Button>
         </form>
 
-        <p className="wp3-login-footer">
+        <p className="bo-login-footer">
           Akses hanya untuk staf terdaftar. Hubungi Pemilik bila Anda belum memiliki akun.
         </p>
       </div>

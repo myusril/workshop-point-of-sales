@@ -105,6 +105,7 @@ export function CatalogTable({ items, canManageCatalog, sort, dir, sortLinks, em
         header: (
           <SortHeader label="Nama" href={sortLinks.name} active={sort === "name"} dir={dir} />
         ),
+        mobileLabel: "Nama",
         cell: (item) => (
           <div className="bo-cell-name">
             <span className="bo-cell-name__primary">{item.name}</span>
@@ -120,6 +121,7 @@ export function CatalogTable({ items, canManageCatalog, sort, dir, sortLinks, em
         header: (
           <SortHeader label="SKU / kode" href={sortLinks.sku} active={sort === "sku"} dir={dir} />
         ),
+        mobileLabel: "SKU / kode",
         cell: (item) => (
           <span className="bo-cell-mono">{item.itemType === "PRODUCT" ? item.sku : item.code}</span>
         ),
@@ -138,6 +140,7 @@ export function CatalogTable({ items, canManageCatalog, sort, dir, sortLinks, em
         header: (
           <SortHeader label="Harga" href={sortLinks.price} active={sort === "price"} dir={dir} />
         ),
+        mobileLabel: "Harga",
         cell: (item) => <span className="bo-nowrap">{formatIdr(item.price)}</span>,
       },
       {
@@ -147,6 +150,7 @@ export function CatalogTable({ items, canManageCatalog, sort, dir, sortLinks, em
         header: (
           <SortHeader label="Stok" href={sortLinks.stock} active={sort === "stock"} dir={dir} />
         ),
+        mobileLabel: "Stok",
         cell: (item) => {
           if (item.itemType !== "PRODUCT") return <span aria-hidden="true">—</span>;
           return (

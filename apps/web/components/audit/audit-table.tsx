@@ -1,6 +1,11 @@
+"use client";
+
 import type { AuditEntry } from "@workshop-pos/contracts";
+import Link from "next/link";
 
 import { auditActionLabel } from "@/components/audit/audit-labels";
+import { DataTable, type DataTableColumn } from "@/components/back-office/data-table";
+import { EmptyState } from "@/components/back-office/state-block";
 import {
   Table,
   TableBody,
@@ -64,51 +69,87 @@ function DiffTable({ entry }: { entry: AuditEntry }) {
   );
 }
 
-export function AuditTable({ items }: { items: readonly AuditEntry[] }) {
-  if (items.length === 0) {
-    return (
-      <p className="bo-muted">
-        Tidak ada entri audit untuk filter ini. Coba perluas rentang tanggal atau hapus filter.
-      </p>
-    );
-  }
+const AUDIT_COLUMNS: DataTableColumn<AuditEntry>[] = [
+  {
+    id: "action",
+    header: "Aksi",
+    mobilePrimary: true,
+    cell: (entry) => (
+      <div className="bo-cell-name">
+        <span className="bo-cell-name__primary">{auditActionLabel(entry.action)}</span>
+        <span className="bo-cell-sub bo-cell-mono">{entry.action}</span>
+      </div>
+    ),
+  },
+  {
+    id: "createdAt",
+    header: "Waktu",
+    cell: (entry) => (
+      <time className="bo-nowrap" dateTime={entry.createdAt}>
+        {formatWibDateTime(entry.createdAt)}
+      </time>
+    ),
+  },
+  {
+    id: "actor",
+    header: "Pelaku",
+    className: "bo-cell-actor",
+    cell: (entry) => <span className="bo-cell-wrap">{entry.actorName ?? entry.actorId ?? "Sistem"}</span>,
+  },
+  {
+    id: "target",
+    header: "Target",
+    cell: (entry) => (
+      <span className="bo-cell-wrap">
+        {entry.entityType} · <span className="bo-cell-mono">{entry.entityId}</span>
+      </span>
+    ),
+  },
+  {
+    id: "outlet",
+    header: "Outlet",
+    cell: (entry) => <span className="bo-cell-wrap">{entry.outletName ?? "—"}</span>,
+  },
+  {
+    id: "reason",
+    header: "Alasan",
+    className: "bo-cell-reason",
+    cell: (entry) => <span className="bo-cell-wrap">{entry.reason ?? "—"}</span>,
+  },
+  {
+    id: "changes",
+    header: "Perubahan",
+    cell: (entry) => (
+      <details>
+        <summary className="bo-disclosure cursor-pointer text-accent-ink">Lihat perubahan</summary>
+        <DiffTable entry={entry} />
+      </details>
+    ),
+  },
+];
 
+export function AuditTable({ items }: { items: readonly AuditEntry[] }) {
   return (
-    <Table containerLabel="Log audit">
-      <TableCaption>Log audit tindakan sensitif, terbaru lebih dulu.</TableCaption>
-      <TableHeader>
-        <TableRow className="hover:bg-transparent">
-          <TableHead scope="col">Waktu</TableHead>
-          <TableHead scope="col">Pelaku</TableHead>
-          <TableHead scope="col">Aksi</TableHead>
-          <TableHead scope="col">Target</TableHead>
-          <TableHead scope="col">Outlet</TableHead>
-          <TableHead scope="col">Alasan</TableHead>
-          <TableHead scope="col">Perubahan</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {items.map((entry) => (
-          <TableRow key={entry.id}>
-            <TableCell>
-              <time dateTime={entry.createdAt}>{formatWibDateTime(entry.createdAt)}</time>
-            </TableCell>
-            <TableCell>{entry.actorName ?? entry.actorId ?? "Sistem"}</TableCell>
-            <TableCell>{auditActionLabel(entry.action)}</TableCell>
-            <TableCell>
-              {entry.entityType} · {entry.entityId}
-            </TableCell>
-            <TableCell>{entry.outletName ?? "—"}</TableCell>
-            <TableCell>{entry.reason ?? "—"}</TableCell>
-            <TableCell>
-              <details>
-                <summary>Lihat perubahan</summary>
-                <DiffTable entry={entry} />
-              </details>
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <DataTable
+      caption="Log audit tindakan sensitif, terbaru lebih dulu"
+      columns={AUDIT_COLUMNS}
+      data={[...items]}
+      getRowKey={(entry) => entry.id}
+      empty={
+        <div className="bo-panel__body">
+          <EmptyState
+            title="Tidak ada entri audit untuk filter ini."
+            actions={
+              <Link className="bo-back-link" href="/audit">
+                Hapus semua filter
+              </Link>
+            }
+          >
+            Log audit berhasil dibaca tetapi tidak ada tindakan yang cocok. Perluas rentang tanggal atau
+            hapus filter.
+          </EmptyState>
+        </div>
+      }
+    />
   );
 }

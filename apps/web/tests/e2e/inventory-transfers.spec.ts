@@ -192,6 +192,9 @@ test.describe("manual stock transfer", () => {
     await expect(page.getByText("Dari outlet")).toBeVisible();
 
     // The source outlet ledger shows its own leg and links to the document.
+    // Ledger row assertions use the ruled table at desktop width; the stacked
+    // record variant is covered by the web-parity width sweep.
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/inventory");
     const ledger = page.getByRole("region", { name: "Buku besar stok" });
     const sourceRow = ledger.getByRole("row").filter({ hasText: code });

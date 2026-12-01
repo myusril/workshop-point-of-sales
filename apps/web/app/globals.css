@@ -2156,6 +2156,12 @@ body {
   flex: none;
 }
 
+.bo-row-action-group {
+  display: grid;
+  gap: var(--wpos-space-4);
+  min-width: 0;
+}
+
 .bo-icon-button {
   display: inline-flex;
   align-items: center;
@@ -3001,4 +3007,326 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Access facts are words and outlet names, not counters: keep them legible
+   at 16 px, allow wrapping, and never truncate the scope. */
+.bo-summary--facts dd {
+  font-size: var(--wpos-text-body-lg-size);
+  font-weight: 600;
+  line-height: var(--wpos-text-body-lg-line-height);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* --- Meja v6 web parity: stacked records, tiles, login ------------------- */
+
+/*
+ * Below 768 px every DataTable also renders a stacked record list. The table
+ * and the list are separate DOM branches on purpose: restyling table display
+ * roles to grid/block removes table semantics from the accessibility tree.
+ */
+.bo-table-view {
+  display: none;
+}
+
+.bo-records {
+  display: grid;
+  gap: var(--wpos-space-12);
+  margin: 0;
+  padding: var(--wpos-space-16);
+  list-style: none;
+}
+
+.bo-record {
+  display: grid;
+  gap: var(--wpos-space-8);
+  min-width: 0;
+  padding: var(--wpos-space-12) var(--wpos-space-16);
+  background: var(--wpos-color-bg-surface);
+  border: 1px solid var(--wpos-color-border-default);
+  border-radius: var(--wpos-radius-sm);
+}
+
+.bo-record__identity {
+  min-width: 0;
+  font-size: var(--wpos-text-body-lg-size);
+  line-height: var(--wpos-text-body-lg-line-height);
+  overflow-wrap: anywhere;
+}
+
+.bo-record__fields {
+  display: grid;
+  gap: var(--wpos-space-4);
+  min-width: 0;
+  margin: 0;
+}
+
+.bo-record__field {
+  display: flex;
+  gap: var(--wpos-space-12);
+  align-items: baseline;
+  justify-content: space-between;
+  min-width: 0;
+  padding-block: var(--wpos-space-2);
+}
+
+.bo-record__label {
+  flex: 0 0 auto;
+  color: var(--wpos-color-text-muted);
+  font-size: var(--wpos-text-caption-size);
+  line-height: var(--wpos-text-caption-line-height);
+}
+
+.bo-record__value {
+  min-width: 0;
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* Table cells may opt into `nowrap` for density; a stacked record must wrap
+   instead of clipping. Numeric values keep their tabular no-wrap rule above. */
+.bo-record__value .bo-nowrap,
+.bo-record__value .bo-cell-mono {
+  white-space: normal;
+}
+
+.bo-record__value--numeric {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Disclosure summaries are controls: keep a 44 px target inside table rows
+   and stacked records without turning the row into a button. */
+.bo-disclosure {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--wpos-target-web);
+}
+
+.bo-record__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wpos-space-8);
+  justify-content: flex-end;
+  min-width: 0;
+  padding-top: var(--wpos-space-4);
+  border-top: 1px solid var(--wpos-color-border-subtle);
+}
+
+.bo-record__actions .bo-row-actions {
+  flex-wrap: wrap;
+}
+
+.bo-record__actions .bo-btn-quiet {
+  min-height: var(--wpos-target-web);
+}
+
+@media (min-width: 768px) {
+  .bo-table-view {
+    display: block;
+  }
+
+  .bo-records {
+    display: none;
+  }
+}
+
+/* --- Home workbench tiles ------------------------------------------------ */
+
+.bo-tile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--wpos-space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .bo-tile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .bo-tile-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.bo-tile {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: var(--wpos-space-8);
+  min-width: 0;
+  min-height: 112px;
+  padding: var(--wpos-space-16);
+  color: var(--wpos-color-text-primary);
+  text-decoration: none;
+  background: var(--wpos-color-bg-surface);
+  border: 1px solid var(--wpos-color-border-default);
+  border-radius: var(--wpos-radius-md);
+}
+
+.bo-tile:hover {
+  background: var(--wpos-color-bg-hover);
+  border-color: var(--wpos-color-border-strong);
+}
+
+.bo-tile__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--wpos-size-empty-icon-square);
+  height: var(--wpos-size-empty-icon-square);
+  color: var(--wpos-color-accent-text);
+  background: var(--wpos-color-accent-subtle);
+  border-radius: var(--wpos-radius-sm);
+}
+
+.bo-tile__icon svg {
+  width: var(--wpos-size-icon-md);
+  height: var(--wpos-size-icon-md);
+}
+
+.bo-tile__label {
+  font-size: var(--wpos-text-body-lg-size);
+  font-weight: 600;
+  line-height: var(--wpos-text-body-lg-line-height);
+  overflow-wrap: anywhere;
+}
+
+.bo-tile__description {
+  color: var(--wpos-color-text-secondary);
+  font-size: var(--wpos-text-body-size);
+  line-height: var(--wpos-text-body-line-height);
+  overflow-wrap: anywhere;
+}
+
+/* --- Login --------------------------------------------------------------- */
+
+.bo-login-shell {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: var(--wpos-space-24);
+  background: var(--wpos-color-bg-canvas);
+}
+
+.bo-login-card {
+  width: min(380px, 100%);
+  max-width: 100%;
+  padding: var(--wpos-space-32);
+  background: var(--wpos-color-bg-surface);
+  border: 1px solid var(--wpos-color-border-default);
+  border-radius: var(--wpos-radius-md);
+}
+
+@media (max-width: 389px) {
+  .bo-login-shell {
+    padding: var(--wpos-space-16);
+  }
+
+  .bo-login-card {
+    padding: var(--wpos-space-20);
+  }
+}
+
+.bo-login-brand {
+  display: flex;
+  gap: var(--wpos-space-8);
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  color: var(--wpos-color-text-primary);
+  font-size: var(--wpos-text-body-size);
+  font-weight: 600;
+  line-height: var(--wpos-text-body-line-height);
+}
+
+.bo-login-title {
+  margin: var(--wpos-space-20) 0 0;
+  color: var(--wpos-color-text-primary);
+  font-size: var(--wpos-text-title-page-size);
+  font-weight: var(--wpos-text-title-page-weight);
+  letter-spacing: var(--wpos-text-title-page-letter-spacing);
+  line-height: var(--wpos-text-title-page-line-height);
+}
+
+.bo-login-lead {
+  max-width: 46ch;
+  margin: var(--wpos-space-8) 0 0;
+  color: var(--wpos-color-text-secondary);
+  font-size: var(--wpos-text-body-size);
+  line-height: var(--wpos-text-body-line-height);
+}
+
+.bo-login-form {
+  display: grid;
+  gap: var(--wpos-space-20);
+  margin-top: var(--wpos-space-24);
+}
+
+.bo-login-message {
+  margin: var(--wpos-space-20) 0 0;
+}
+
+.bo-login-footer {
+  margin: var(--wpos-space-24) 0 0;
+  padding-top: var(--wpos-space-20);
+  color: var(--wpos-color-text-muted);
+  font-size: var(--wpos-text-caption-size);
+  line-height: var(--wpos-text-caption-line-height);
+  border-top: 1px solid var(--wpos-color-border-subtle);
+}
+
+/* --- Fieldset and checkbox groups ---------------------------------------- */
+
+.bo-fieldset {
+  margin: var(--wpos-space-16) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.bo-fieldset > legend {
+  margin-bottom: var(--wpos-space-8);
+  padding: 0;
+}
+
+.bo-checkbox-list {
+  display: grid;
+  gap: var(--wpos-space-2);
+  max-height: 264px;
+  margin-top: var(--wpos-space-8);
+  overflow-y: auto;
+  border: 1px solid var(--wpos-color-border-default);
+  border-radius: var(--wpos-radius-sm);
+}
+
+.bo-checkbox {
+  display: flex;
+  gap: var(--wpos-space-12);
+  align-items: center;
+  min-height: var(--wpos-target-web);
+  padding: var(--wpos-space-8) var(--wpos-space-12);
+  font-size: var(--wpos-text-label-size);
+  line-height: var(--wpos-text-label-line-height);
+  cursor: pointer;
+}
+
+.bo-checkbox:hover {
+  background: var(--wpos-color-bg-hover);
+}
+
+.bo-checkbox input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--wpos-color-accent-default);
+}
+
+.bo-checkbox span {
+  overflow-wrap: anywhere;
 }

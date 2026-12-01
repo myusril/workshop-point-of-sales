@@ -11,7 +11,11 @@ import { forbidden } from "next/navigation";
 import { Suspense } from "react";
 
 import { ROLE_LABELS } from "@/components/auth/labels";
+import { PageHeader } from "@/components/back-office/page-header";
 import { PageSkeleton } from "@/components/back-office/PageSkeleton";
+import { EmptyState, ErrorState } from "@/components/back-office/state-block";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { getAuthRuntime, getSessionPayload, requirePageAuthContext } from "@/lib/auth/server";
 
 import { UserCreateForm } from "./user-create-form";
@@ -57,7 +61,6 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
 
   // A direct URL outside the role's permissions renders forbidden.tsx in this
   // segment with an HTTP 403 status, never a 200 page that only looks denied.
-  // Nothing below may stream before this check runs.
   if (!can(session.user.role, "manage_users")) forbidden();
 
   const parsedQuery = listUsersQuerySchema.safeParse({
@@ -69,17 +72,13 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
   const query = parsedQuery.success ? parsedQuery.data : DEFAULT_QUERY;
 
   return (
-    <main className="wp3-page">
-      <header className="wp3-page__header">
-        <div>
-          <h1 className="wp3-page__title">Pengguna</h1>
-          <p className="wp3-page__lead">
-            Kelola akun staf, peran, dan penugasan outlet. Setiap perubahan akses dicatat di log audit.
-          </p>
-        </div>
-      </header>
+    <main className="bo-page">
+      <PageHeader
+        title="Pengguna"
+        description="Kelola akun staf, peran, dan penugasan outlet. Setiap perubahan akses dicatat di log audit."
+      />
 
-      <div className="wp3-page__body">
+      <div className="bo-stack">
         {/* Suspense sits after the permission check: a denied role still gets
             a real 403 instead of a streamed 200. */}
         <Suspense
@@ -126,23 +125,24 @@ async function UsersData({ authContext, query }: UsersDataProps) {
 
   if (loadError || !users) {
     return (
-      <section
-        className="wp3-state"
-        role="alert"
-        aria-labelledby="users-error-title"
-        data-testid="users-load-error"
-      >
-        <h2 className="wp3-state__title" id="users-error-title">
-          Data pengguna gagal dimuat.
-        </h2>
-        <p className="wp3-state__body">
-          {loadError ?? "Data pengguna gagal dimuat. Periksa koneksi, lalu coba lagi."} Daftar dan jumlah
-          pengguna tidak ditampilkan agar tidak menyesatkan.
-        </p>
-        <div className="wp3-state__actions">
-          <Link className="wp3-btn" href={currentHref}>
-            Coba lagi
-          </Link>
+      <section className="bo-panel" aria-labelledby="users-error-title">
+        <div className="bo-panel__header">
+          <h2 className="bo-panel__title" id="users-error-title">
+            Daftar pengguna
+          </h2>
+        </div>
+        <div className="bo-panel__body">
+          <ErrorState
+            title="Data pengguna gagal dimuat."
+            actions={
+              <Link className={buttonVariants({ variant: "secondary" })} href={currentHref}>
+                Coba lagi
+              </Link>
+            }
+          >
+            {loadError ?? "Data pengguna gagal dimuat. Periksa koneksi, lalu coba lagi."} Daftar dan
+            jumlah pengguna tidak ditampilkan agar tidak menyesatkan.
+          </ErrorState>
         </div>
       </section>
     );
@@ -150,21 +150,20 @@ async function UsersData({ authContext, query }: UsersDataProps) {
 
   return (
     <>
-      <section className="wp3-panel" aria-labelledby="users-list-title">
-        <div className="wp3-panel__header">
-          <h2 className="wp3-panel__title" id="users-list-title">
+      <section className="bo-panel" aria-labelledby="users-list-title">
+        <div className="bo-panel__header">
+          <h2 className="bo-panel__title" id="users-list-title">
             Daftar pengguna
           </h2>
-          <span className="wp3-panel__meta">{users.total} pengguna</span>
+          <span className="bo-panel__meta">{users.total} pengguna</span>
         </div>
 
-        <form className="wp3-filterbar" method="get" action="/users" role="search">
-          <div className="wp3-field">
-            <label className="wp3-label" htmlFor="users-search">
+        <form className="bo-filterbar" method="get" action="/users" role="search">
+          <div className="bo-filterbar__field">
+            <label className="bo-field__label" htmlFor="users-search">
               Cari
             </label>
-            <input
-              className="wp3-input"
+            <Input
               id="users-search"
               name="search"
               type="search"
@@ -172,11 +171,11 @@ async function UsersData({ authContext, query }: UsersDataProps) {
               placeholder="Nama, email, atau nomor HP"
             />
           </div>
-          <div className="wp3-field">
-            <label className="wp3-label" htmlFor="users-role">
+          <div className="bo-filterbar__field">
+            <label className="bo-field__label" htmlFor="users-role">
               Peran
             </label>
-            <select className="wp3-select" id="users-role" name="role" defaultValue={query.role ?? ""}>
+            <select className="bo-select" id="users-role" name="role" defaultValue={query.role ?? ""}>
               <option value="">Semua peran</option>
               {Object.entries(ROLE_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -185,22 +184,22 @@ async function UsersData({ authContext, query }: UsersDataProps) {
               ))}
             </select>
           </div>
-          <div className="wp3-field">
-            <label className="wp3-label" htmlFor="users-status">
+          <div className="bo-filterbar__field">
+            <label className="bo-field__label" htmlFor="users-status">
               Status
             </label>
-            <select className="wp3-select" id="users-status" name="status" defaultValue={query.status ?? ""}>
+            <select className="bo-select" id="users-status" name="status" defaultValue={query.status ?? ""}>
               <option value="">Semua status</option>
               <option value="active">Aktif</option>
               <option value="inactive">Nonaktif</option>
             </select>
           </div>
-          <div className="wp3-filterbar__actions">
-            <button className="wp3-btn" type="submit">
+          <div className="bo-filterbar__actions">
+            <Button type="submit" variant="secondary">
               Terapkan filter
-            </button>
+            </Button>
             {hasFilters ? (
-              <Link className="wp3-btn wp3-btn--quiet" href="/users">
+              <Link className={buttonVariants({ variant: "ghost" })} href="/users">
                 Hapus filter
               </Link>
             ) : null}
@@ -208,56 +207,54 @@ async function UsersData({ authContext, query }: UsersDataProps) {
         </form>
 
         {users.items.length === 0 ? (
-          <div className="wp3-state wp3-panel__body" data-testid="users-empty">
+          <div className="bo-panel__body" data-testid="users-empty">
             {users.total > 0 ? (
-              <>
-                <h3 className="wp3-state__title">Halaman ini tidak berisi pengguna.</h3>
-                <p className="wp3-state__body">
-                  Daftar berisi {users.total} pengguna. Kembali ke halaman pertama untuk melihatnya.
-                </p>
-                <div className="wp3-state__actions">
-                  <Link className="wp3-btn" href="/users">
+              <EmptyState
+                title="Halaman ini tidak berisi pengguna."
+                actions={
+                  <Link className={buttonVariants({ variant: "secondary" })} href="/users">
                     Ke halaman pertama
                   </Link>
-                </div>
-              </>
+                }
+              >
+                Daftar berisi {users.total} pengguna. Kembali ke halaman pertama untuk melihatnya.
+              </EmptyState>
+            ) : hasFilters ? (
+              <EmptyState
+                title="Tidak ada pengguna yang cocok."
+                actions={
+                  <Link className={buttonVariants({ variant: "secondary" })} href="/users">
+                    Hapus filter
+                  </Link>
+                }
+              >
+                Tidak ada hasil untuk filter yang dipilih
+                {query.search ? `, termasuk "${query.search}"` : ""}. Hapus filter atau coba kata lain.
+              </EmptyState>
             ) : (
-              <>
-                <h3 className="wp3-state__title">
-                  {hasFilters ? "Tidak ada pengguna yang cocok." : "Belum ada pengguna selain Anda."}
-                </h3>
-                <p className="wp3-state__body">
-                  {hasFilters
-                    ? `Tidak ada hasil untuk filter yang dipilih${
-                        query.search ? `, termasuk "${query.search}"` : ""
-                      }. Hapus filter atau coba kata lain.`
-                    : "Tambahkan kasir, mekanik, atau admin pertama dan tugaskan ke outlet."}
-                </p>
-                <div className="wp3-state__actions">
-                  {hasFilters ? (
-                    <Link className="wp3-btn" href="/users">
-                      Hapus filter
-                    </Link>
-                  ) : (
-                    <a className="wp3-btn wp3-btn--primary" href="#tambah-pengguna">
-                      Tambah pengguna
-                    </a>
-                  )}
-                </div>
-              </>
+              <EmptyState
+                title="Belum ada pengguna selain Anda."
+                actions={
+                  <Link className={buttonVariants({ variant: "primary" })} href="#tambah-pengguna">
+                    Tambah pengguna
+                  </Link>
+                }
+              >
+                Tambahkan kasir, mekanik, atau admin pertama dan tugaskan ke outlet.
+              </EmptyState>
             )}
           </div>
         ) : (
           <>
             <UsersTable users={users.items} outlets={outlets} />
-            <div className="wp3-pagination">
-              <span className="wp3-pagination__summary">
+            <div className="bo-pagination">
+              <span className="bo-pagination__summary">
                 Menampilkan {firstRow}–{lastRow} dari {users.total} pengguna
               </span>
-              <div className="wp3-pagination__controls">
+              <div className="bo-pagination__controls">
                 {users.page > 1 ? (
                   <Link
-                    className="wp3-btn"
+                    className={buttonVariants({ variant: "secondary", size: "sm" })}
                     href={buildUsersHref({
                       search: query.search,
                       role: query.role,
@@ -268,9 +265,12 @@ async function UsersData({ authContext, query }: UsersDataProps) {
                     Sebelumnya
                   </Link>
                 ) : null}
+                <span className="bo-pagination__position">
+                  Halaman {users.page} dari {totalPages}
+                </span>
                 {users.page < totalPages ? (
                   <Link
-                    className="wp3-btn"
+                    className={buttonVariants({ variant: "secondary", size: "sm" })}
                     href={buildUsersHref({
                       search: query.search,
                       role: query.role,

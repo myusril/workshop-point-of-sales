@@ -34,7 +34,7 @@ describe("PageSkeleton", () => {
       <PageSkeleton label="Memuat outlet…" testId="outlets-loading" />,
     );
 
-    expect(usersHtml).toContain('class="wp3-filterbar"');
-    expect(outletsHtml).not.toContain('class="wp3-filterbar"');
+    expect(usersHtml).toContain('class="bo-filterbar"');
+    expect(outletsHtml).not.toContain('class="bo-filterbar"');
   });
 });

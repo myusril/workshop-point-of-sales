@@ -34,7 +34,7 @@ test.describe("owner manages outlets", () => {
 
     const row = page.getByRole("row", { name: new RegExp(outletName) });
     await expect(row).toBeVisible();
-    await expect(row.locator(".wp3-status")).toHaveText("Aktif");
+    await expect(row.locator(".bo-chip")).toHaveText("Aktif");
 
     await row.getByRole("button", { name: `Ubah ${outletName}` }).click();
     const editDialog = page.getByRole("dialog", { name: `Ubah ${outletName}` });
@@ -131,6 +131,18 @@ test.describe("owner manages outlets", () => {
     } finally {
       await cashierContext.close();
     }
+  });
+
+  test("closing the edit dialog returns focus to its row trigger", async ({ page }) => {
+    await page.goto("/outlets");
+    const row = page.getByRole("row", { name: /Outlet Pusat/ });
+    await expect(row).toBeVisible();
+    const trigger = row.getByRole("button", { name: "Ubah Outlet Pusat" });
+    await trigger.click();
+    await expect(page.getByRole("dialog", { name: "Ubah Outlet Pusat" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: "Ubah Outlet Pusat" })).toBeHidden();
+    await expect(trigger).toBeFocused();
   });
 
   test("single-outlet cashier sees no outlet switcher", async ({ browser }) => {

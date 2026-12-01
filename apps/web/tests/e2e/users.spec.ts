@@ -22,8 +22,8 @@ test.describe("owner manages staff", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Pengguna" })).toBeVisible();
 
     const createPanel = page.locator("#tambah-pengguna");
-    await createPanel.getByLabel("Nama", { exact: true }).fill(staff.name);
-    await createPanel.getByLabel("Email", { exact: true }).fill(staff.email);
+    await createPanel.getByLabel("Nama Wajib", { exact: true }).fill(staff.name);
+    await createPanel.getByLabel("Email Wajib", { exact: true }).fill(staff.email);
     await createPanel.getByLabel("Nama pengguna (opsional)").fill(staff.username);
     await createPanel.getByLabel("Nomor HP").fill(staff.phone);
     await createPanel.getByLabel("Kata sandi sementara").fill(staff.password);
@@ -39,8 +39,8 @@ test.describe("owner manages staff", () => {
 
     const row = page.getByRole("row", { name: new RegExp(staff.name) });
     await expect(row).toBeVisible();
-    await expect(row.locator(".wp3-role")).toHaveText("Kasir");
-    await expect(row.locator(".wp3-status")).toHaveText("Aktif");
+    await expect(row.locator(".bo-chip").first()).toHaveText("Kasir");
+    await expect(row.locator(".bo-chip").last()).toHaveText("Aktif");
 
     await row.getByRole("button", { name: `Ubah ${staff.name}` }).click();
     const editDialog = page.getByRole("dialog", { name: `Ubah ${staff.name}` });
@@ -51,7 +51,7 @@ test.describe("owner manages staff", () => {
     await expect(
       page.getByRole("status").filter({ hasText: "Pengguna diperbarui." }),
     ).toBeVisible();
-    await expect(row.locator(".wp3-role")).toHaveText("Admin");
+    await expect(row.locator(".bo-chip").first()).toHaveText("Admin");
 
     await row.getByRole("button", { name: `Nonaktifkan ${staff.name}` }).click();
     const deactivateDialog = page.getByRole("dialog", { name: `Nonaktifkan ${staff.name}?` });
@@ -69,7 +69,7 @@ test.describe("owner manages staff", () => {
     await expect(
       page.getByRole("status").filter({ hasText: "Akses dicabut. Sesi aktif telah diakhiri." }),
     ).toBeVisible();
-    await expect(row.locator(".wp3-status")).toHaveText("Nonaktif");
+    await expect(row.locator(".bo-chip").last()).toHaveText("Nonaktif");
     await expect(row.getByRole("button", { name: `Nonaktifkan ${staff.name}` })).toHaveCount(0);
   });
 
@@ -183,6 +183,34 @@ test.describe("owner manages staff", () => {
       data: { identifier: staff.username, password: staff.password, surface: "web" },
     });
     expect(loginResponse.status()).toBe(200);
+  });
+
+  test("closing edit and deactivate dialogs returns focus to the row trigger", async ({
+    page,
+    context,
+  }) => {
+    const staff = newStaffInput("CASHIER");
+    await createStaffViaApi(context, staff);
+
+    await page.goto("/users");
+    await page.getByLabel("Cari").fill(staff.name);
+    await page.getByRole("button", { name: "Terapkan filter" }).click();
+    const row = page.getByRole("row", { name: new RegExp(staff.name) });
+    await expect(row).toBeVisible();
+
+    const editTrigger = row.getByRole("button", { name: `Ubah ${staff.name}` });
+    await editTrigger.click();
+    await expect(page.getByRole("dialog", { name: `Ubah ${staff.name}` })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: `Ubah ${staff.name}` })).toBeHidden();
+    await expect(editTrigger).toBeFocused();
+
+    const deactivateTrigger = row.getByRole("button", { name: `Nonaktifkan ${staff.name}` });
+    await deactivateTrigger.click();
+    await expect(page.getByRole("dialog", { name: `Nonaktifkan ${staff.name}?` })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: `Nonaktifkan ${staff.name}?` })).toBeHidden();
+    await expect(deactivateTrigger).toBeFocused();
   });
 
   test("staff screen has no horizontal overflow at 320px", async ({ page }) => {

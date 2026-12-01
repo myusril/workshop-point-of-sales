@@ -5,7 +5,10 @@ import Link from "next/link";
 import { forbidden } from "next/navigation";
 import { Suspense } from "react";
 
+import { PageHeader } from "@/components/back-office/page-header";
 import { PageSkeleton } from "@/components/back-office/PageSkeleton";
+import { EmptyState, ErrorState } from "@/components/back-office/state-block";
+import { buttonVariants } from "@/components/ui/button";
 import { getAuthRuntime, getSessionPayload, requirePageAuthContext } from "@/lib/auth/server";
 
 import { OutletCreateForm } from "./outlet-create-form";
@@ -28,17 +31,13 @@ export default async function OutletsPage() {
   if (!can(session.user.role, "manage_outlets")) forbidden();
 
   return (
-    <main className="wp3-page">
-      <header className="wp3-page__header">
-        <div>
-          <h1 className="wp3-page__title">Outlet</h1>
-          <p className="wp3-page__lead">
-            Kelola outlet bengkel. Penugasan staf dan transaksi mengikuti outlet yang aktif.
-          </p>
-        </div>
-      </header>
+    <main className="bo-page">
+      <PageHeader
+        title="Outlet"
+        description="Kelola outlet bengkel. Penugasan staf dan transaksi mengikuti outlet yang aktif."
+      />
 
-      <div className="wp3-page__body">
+      <div className="bo-stack">
         {/* Suspense sits after the permission check: a denied role still gets
             a real 403 instead of a streamed 200. */}
         <Suspense fallback={<PageSkeleton label="Memuat outlet…" testId="outlets-loading" />}>
@@ -64,23 +63,24 @@ async function OutletsData({ authContext }: { authContext: AuthContext }) {
 
   if (loadError || !outlets) {
     return (
-      <section
-        className="wp3-state"
-        role="alert"
-        aria-labelledby="outlets-error-title"
-        data-testid="outlets-load-error"
-      >
-        <h2 className="wp3-state__title" id="outlets-error-title">
-          Data outlet gagal dimuat.
-        </h2>
-        <p className="wp3-state__body">
-          {loadError ?? "Data outlet gagal dimuat."} Daftar outlet tidak ditampilkan agar tidak
-          menyesatkan.
-        </p>
-        <div className="wp3-state__actions">
-          <Link className="wp3-btn" href="/outlets">
-            Coba lagi
-          </Link>
+      <section className="bo-panel" aria-labelledby="outlets-error-title">
+        <div className="bo-panel__header">
+          <h2 className="bo-panel__title" id="outlets-error-title">
+            Daftar outlet
+          </h2>
+        </div>
+        <div className="bo-panel__body">
+          <ErrorState
+            title="Data outlet gagal dimuat."
+            actions={
+              <Link className={buttonVariants({ variant: "secondary" })} href="/outlets">
+                Coba lagi
+              </Link>
+            }
+          >
+            {loadError ?? "Data outlet gagal dimuat."} Daftar outlet tidak ditampilkan agar tidak
+            menyesatkan, dan tidak ada data yang berubah.
+          </ErrorState>
         </div>
       </section>
     );
@@ -88,25 +88,26 @@ async function OutletsData({ authContext }: { authContext: AuthContext }) {
 
   return (
     <>
-      <section className="wp3-panel" aria-labelledby="outlets-list-title">
-        <div className="wp3-panel__header">
-          <h2 className="wp3-panel__title" id="outlets-list-title">
+      <section className="bo-panel" aria-labelledby="outlets-list-title">
+        <div className="bo-panel__header">
+          <h2 className="bo-panel__title" id="outlets-list-title">
             Daftar outlet
           </h2>
-          <span className="wp3-panel__meta">{outlets.length} outlet</span>
+          <span className="bo-panel__meta">{outlets.length} outlet</span>
         </div>
 
         {outlets.length === 0 ? (
-          <div className="wp3-state wp3-panel__body" data-testid="outlets-empty">
-            <h3 className="wp3-state__title">Belum ada outlet.</h3>
-            <p className="wp3-state__body">
+          <div className="bo-panel__body">
+            <EmptyState
+              title="Belum ada outlet."
+              actions={
+                <Link className={buttonVariants({ variant: "primary" })} href="#tambah-outlet">
+                  Buat outlet
+                </Link>
+              }
+            >
               Buat outlet pertama untuk menugaskan staf dan mencatat penjualan per lokasi.
-            </p>
-            <div className="wp3-state__actions">
-              <a className="wp3-btn wp3-btn--primary" href="#tambah-outlet">
-                Buat outlet
-              </a>
-            </div>
+            </EmptyState>
           </div>
         ) : (
           <OutletsTable outlets={outlets} />
