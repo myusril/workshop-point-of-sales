@@ -326,6 +326,25 @@ Verification-only run in Orca worktree `test-meja-final-phone-web-pilot`; brief 
 
 ---
 
+## WP9G — D5 payment font-scale fix (2026-12-01)
+
+Sensitive fix in Orca worktree `fix-meja-d5-payment-fontscale`; brief `.brief/fix-d5-payment-font-scale.md`. Production change is `apps/mobile/app/jual/bayar.tsx` only, plus `apps/mobile/tests/payment-font-scale-115.test.tsx` and the three evidence docs. No money formula, API, schema, auth, stock, printer transport, web, dependency, CI, or Compose change.
+
+| Item | Observed |
+| --- | --- |
+| Root cause | At `font_scale 1.15` the three quick-amount chips wrapped to a second 56 dp row and the single payment scroll had no resting cue; the 4th keypad row/`Hapus semua` were clipped, and Transfer/QRIS (reference field) or a partial tender pushed them further down |
+| Fix | Above `font_scale 1.0`, the keypad and `Hapus semua` are pinned above the action bar; the tender/method/reference/quick-amount details scroll in their own region with a visible “Geser detail pembayaran…” cue when they overflow, and the quick amounts are three equal fitted columns. Keypad keys stay 56 dp; method control, quick targets, hero, disabled reasons, and the action bar are unchanged. `font_scale ≤ 1.0` keeps the single-scroll body |
+| Regression test | `payment-font-scale-115.test.tsx` — before: the first 3-test version failed `Expected: 0, Received: 8`; the final 6-test version on the pre-fix tree fails 4 (`payment-details` ×3, `payment-keypad` ×1), passes 2. After: 6 passed. Full mobile suite 35 suites / 239 tests, typecheck and lint clean |
+| Device | Infinix X6882, Android 14/SDK 34, 360 × 820 dp; `adb devices` state `device`; no emulator or resolution spoofing |
+| `1.15` default | **PASS** — keypad 1293–2037 px, `Hapus semua` 2061–2205 px (full 48 dp), action-bar box 2220 px; detail region fits and shows no cue |
+| `1.15` Transfer / partial tender | **PASS** — cue 1226–1293 px; keypad/`Hapus semua` stay fully visible; switching back to Tunai clears the cue. Partial tender of Rp 50.000 then `Uang pas` → `Diterima Rp 277.500`, `Kembalian Rp 0`, `Bayar Rp 277.500` enabled |
+| `1.0` | **PASS** — unchanged natural-width quick amounts, `Hapus semua` 2067–2211 px |
+| `0.85` | **PASS** — unchanged; restored afterwards (`settings get system font_scale` → `0.85`) |
+| Gate | `env -u NODE_ENV bash scripts/check.sh` — **PASS**, exit 0, 541.20 s, `All gates passed.` 1,779 locked packages, no disallowed runtime license; unit 741 (mobile 239), integration 335, Playwright 95, production build + 2/2 static pages. `scripts/ci-local.sh` absent/not required |
+| Not verified | TalkBack, 80 mm, tablet, iOS, dark mode, font scales above 1.15, hero display of very large tenders, inline error/vehicle notices at 1.15, physical printer behavior; no push/deploy/brief deletion |
+
+---
+
 ## Independent review dispositions
 
 | Reviewer | Finding | Disposition |
@@ -352,7 +371,7 @@ Verification-only run in Orca worktree `test-meja-final-phone-web-pilot`; brief 
 | Licenses/assets/notices (E1–E3, E6) | pass; transfer/deletion blocked |
 | Backup/restore (F1) | pass on the drill dataset; production-sized RTO and off-host restore not verified |
 | Alerts/deploy/accounts (F2–F4, G) | blocked / buyer-owned |
-| Accessibility (web) | pass (axe + keyboard/contrast); mobile TalkBack/48 dp NOT VERIFIED; font scale 1.15 fails **D5** (§WP9F); 58 mm printing evidenced with H1/H2/H5/H6 defects |
+| Accessibility (web) | pass (axe + keyboard/contrast); mobile TalkBack/48 dp NOT VERIFIED; font scale 1.15 **D5 fixed** (§WP9G, `docs/STATUS.md` §7.48); 58 mm printing evidenced with H1/H2/H5/H6 defects |
 | Final manifest/tag (H2–H3) | blocked — founder/buyer action |
 
 M3 is **not** claimed complete: the web sign-off and restore drill are evidenced, FR-071 branding is wired, and 58 mm direct printing is evidenced with H1/H2/H5/H6 defects (see §WP9B). Mobile TalkBack/48 dp, 80 mm printing, production-sized RTO, buyer account transfer, remote CI, and the signed manifest remain open.

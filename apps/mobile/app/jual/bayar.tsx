@@ -3,8 +3,8 @@ import type { PaymentMethod } from "@workshop-pos/contracts";
 import { useRouter } from "expo-router";
 import { Check } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { Alert, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 
 import { hasAction } from "@/src/auth/session-store";
 import { useAuth } from "@/src/providers/AuthProvider";
@@ -57,6 +57,13 @@ const METHODS: { value: PaymentMethod; label: string; hint: string }[] = [
 export default function BayarScreen() {
   const theme = useTheme();
   const router = useRouter();
+  // At 360 × 820 dp the fixed 56 dp keypad plus the scaled text stack fills
+  // 820 dp at scale 1.0. Above 1.0 the keypad and `Hapus semua` stay pinned
+  // above the action bar while the tender/method/reference details scroll in
+  // their own region with a visible cue; keys, controls, and the hero keep
+  // their approved sizes.
+  const { fontScale } = useWindowDimensions();
+  const largeText = fontScale > 1;
   const { cart, pricing, checkout, customer, vehicle, outletName } = useSale();
   const { online } = useSync();
   const { session } = useAuth();
@@ -70,9 +77,12 @@ export default function BayarScreen() {
   const [tenders, setTenders] = useState<TenderInput[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [limitMessage, setLimitMessage] = useState<string | null>(null);
+  const [detailsViewport, setDetailsViewport] = useState(0);
+  const [detailsContent, setDetailsContent] = useState(0);
   const [saving, setSaving] = useState(false);
   const payingRef = useRef(false);
   const clientKeyRef = useRef(generateClientKey());
+  const detailsRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const total = pricing?.total ?? 0n;
   const paidSoFar = useMemo(() => {
@@ -108,6 +118,15 @@ export default function BayarScreen() {
 
   const canSettle = remaining === 0n;
   const needsVehicle = cart.lines.some((line) => line.lineType === "SERVICE") && !vehicle;
+  // With a pinned keypad the tender/method/reference details keep their own
+  // scroll region; the cue appears only when that region actually overflows.
+  const detailsOverflow =
+    largeText && !canSettle && detailsContent > detailsViewport + 1;
+  useEffect(() => {
+    // In pinned mode a warning renders at the top of the scrollable details;
+    // bring it back into view when a scrolled-away cashier triggers one.
+    if (error || needsVehicle) detailsRef.current?.scrollTo({ y: 0, animated: true });
+  }, [error, needsVehicle]);
   const canPay = canSettle && !needsVehicle;
   const referenceMissing = method !== "CASH" && reference.trim().length === 0;
   const nonCashOver = method !== "CASH" && typed > remaining;
@@ -248,6 +267,189 @@ export default function BayarScreen() {
     );
   }
 
+  const tenderRows = tenderViews.map(({ tender, applied, change }, index) => (
+    <View
+      key={`${tender.method}-${index}`}
+      style={{
+        paddingVertical: theme.spacing[8],
+        borderBottomWidth: 1,
+        borderBottomColor: theme.color.border.subtle,
+        gap: theme.spacing[4],
+      }}
+    >
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+        <Text style={[theme.type("body.strong"), { color: theme.color.text.primary }]}>
+          {METHODS.find((entry) => entry.value === tender.method)?.label ?? tender.method}
+        </Text>
+        <Money value={applied} size="body.strong" />
+      </View>
+      {change > 0n ? (
+        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+          <Text style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}>
+            Uang diterima {formatIdr(tender.tendered)}
+          </Text>
+          <Text style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}>
+            Kembalian {formatIdr(change)}
+          </Text>
+        </View>
+      ) : null}
+      {tender.referenceNote ? (
+        <Text style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}>
+          Ref: {tender.referenceNote}
+        </Text>
+      ) : null}
+      {tender.method !== "CASH" ? (
+        <Text style={[theme.type("caption.sm"), { color: theme.color.status.warning.fg }]}>
+          Belum terverifikasi
+        </Text>
+      ) : null}
+      <TextLink label="Hapus pembayaran" tone="danger" onPress={() => removeTender(index)} />
+    </View>
+  ));
+
+  const errorContent =
+    error || needsVehicle ? (
+      <>
+        {error ? <Notice tone="danger" message={error} /> : null}
+        {needsVehicle ? (
+          <Notice
+            tone="danger"
+            title="Kendaraan belum dipilih"
+            message="Baris jasa memerlukan kendaraan. Pilih kendaraan pelanggan sebelum membayar."
+            action={
+              <Button
+                label="Pilih kendaraan"
+                variant="secondary"
+                onPress={() => router.push("/pilih-kendaraan")}
+              />
+            }
+          />
+        ) : null}
+      </>
+    ) : null;
+
+  const entryForm = !canSettle ? (
+    <>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "baseline",
+          justifyContent: "space-between",
+          gap: theme.spacing[8],
+        }}
+      >
+        <Text
+          accessibilityRole="header"
+          style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}
+        >
+          Metode pembayaran
+        </Text>
+        <Text style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}>
+          {selectedMethod.hint}
+        </Text>
+      </View>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: "row", gap: theme.spacing[8] }}>
+        {METHODS.map((entry) => {
+          const selected = entry.value === method;
+          return (
+            <Pressable
+              key={entry.value}
+              accessibilityRole="radio"
+              accessibilityLabel={entry.label}
+              accessibilityState={{ checked: selected }}
+              onPress={() => chooseMethod(entry.value)}
+              style={{
+                flex: 1,
+                minHeight: theme.size.primaryMobile,
+                borderRadius: theme.radius.sm,
+                borderWidth: selected ? 2 : 1,
+                borderColor: selected ? theme.color.accent.teal : theme.color.border.strong,
+                backgroundColor: selected ? theme.color.accent.subtle : theme.color.surface.sheet,
+                alignItems: "center",
+                justifyContent: "center",
+                paddingHorizontal: theme.spacing[4],
+              }}
+            >
+              <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing[4] }}>
+                {selected ? (
+                  <Check size={theme.size.iconSm} color={theme.color.accent.text} />
+                ) : null}
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    theme.type("body.strong"),
+                    { color: selected ? theme.color.accent.text : theme.color.text.secondary },
+                  ]}
+                >
+                  {entry.label}
+                </Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {method !== "CASH" ? (
+        <Field
+          label="Referensi pembayaran"
+          value={reference}
+          onChangeText={(next) => {
+            setReference(next);
+            setError(null);
+          }}
+          placeholder={
+            method === "TRANSFER" ? "Nama bank dan 4 digit terakhir" : "Nomor referensi QRIS"
+          }
+          maxLength={64}
+        />
+      ) : null}
+
+      <View
+        testID="quick-amounts"
+        style={{
+          flexDirection: "row",
+          gap: largeText ? theme.spacing[4] : theme.spacing[8],
+          flexWrap: "wrap",
+        }}
+      >
+        <QuickAmount label="Uang pas" value={remaining} onPress={pickQuickAmount} compact={largeText} />
+        <QuickAmount label="Rp 50.000" value={50_000n} onPress={pickQuickAmount} compact={largeText} />
+        <QuickAmount label="Rp 100.000" value={100_000n} onPress={pickQuickAmount} compact={largeText} />
+      </View>
+    </>
+  ) : (
+    <Notice
+      tone="success"
+      title="Tagihan sudah tertutup"
+      message={
+        appliedChange > 0n
+          ? `Total ${formatIdr(total)}. Kembalian ${formatIdr(appliedChange)}. Tekan Bayar untuk menyimpan transaksi di perangkat.`
+          : `Total ${formatIdr(total)}. Tekan Bayar untuk menyimpan transaksi di perangkat.`
+      }
+    />
+  );
+
+  const keypadBlock = !canSettle ? (
+    <>
+      <NumericKeypad
+        value={digits}
+        onChange={updateDigits}
+        onLimit={() => setLimitMessage("Maksimal 12 digit.")}
+      />
+      {limitMessage ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[
+            theme.type("caption.sm"),
+            { color: theme.color.status.warning.fg, marginTop: theme.spacing[8] },
+          ]}
+        >
+          {limitMessage}
+        </Text>
+      ) : null}
+    </>
+  ) : null;
+
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: theme.color.surface.canvas }}>
       <FrameHeader
@@ -337,186 +539,84 @@ export default function BayarScreen() {
         </View>
       </View>
 
-      <Screen
-        scroll
-        padded
-        edges={[]}
-        style={{ paddingTop: theme.spacing[8], paddingBottom: theme.spacing[8], gap: theme.spacing[8] }}
-      >
-        {tenderViews.map(({ tender, applied, change }, index) => (
-          <View
-            key={`${tender.method}-${index}`}
-            style={{
-              paddingVertical: theme.spacing[8],
-              borderBottomWidth: 1,
-              borderBottomColor: theme.color.border.subtle,
+      {largeText && !canSettle ? (
+        <>
+          <ScrollView
+            ref={detailsRef}
+            testID="payment-details"
+            style={{ flex: 1 }}
+            contentContainerStyle={{
+              paddingHorizontal: theme.spacing[16],
+              paddingTop: theme.spacing[4],
+              paddingBottom: theme.spacing[4],
               gap: theme.spacing[4],
             }}
+            keyboardShouldPersistTaps="handled"
+            onLayout={(event) =>
+              setDetailsViewport((previous) =>
+                Math.max(previous, event.nativeEvent.layout.height),
+              )
+            }
+            onContentSizeChange={(_width, height) => setDetailsContent(height)}
           >
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-              <Text style={[theme.type("body.strong"), { color: theme.color.text.primary }]}>
-                {METHODS.find((entry) => entry.value === tender.method)?.label ?? tender.method}
-              </Text>
-              <Money value={applied} size="body.strong" />
-            </View>
-            {change > 0n ? (
-              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                <Text style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}>
-                  Uang diterima {formatIdr(tender.tendered)}
-                </Text>
-                <Text style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}>
-                  Kembalian {formatIdr(change)}
-                </Text>
-              </View>
+            {errorContent ? (
+              <View style={{ gap: theme.spacing[8] }}>{errorContent}</View>
             ) : null}
-            {tender.referenceNote ? (
-              <Text style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}>
-                Ref: {tender.referenceNote}
-              </Text>
-            ) : null}
-            {tender.method !== "CASH" ? (
-              <Text style={[theme.type("caption.sm"), { color: theme.color.status.warning.fg }]}>
-                Belum terverifikasi
-              </Text>
-            ) : null}
-            <TextLink label="Hapus pembayaran" tone="danger" onPress={() => removeTender(index)} />
+            {tenderRows}
+            {entryForm}
+          </ScrollView>
+          {detailsOverflow ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[
+                theme.type("caption.sm"),
+                {
+                  color: theme.color.text.muted,
+                  textAlign: "center",
+                  paddingHorizontal: theme.spacing[16],
+                  paddingVertical: theme.spacing[2],
+                },
+              ]}
+            >
+              Geser detail pembayaran untuk metode dan nominal.
+            </Text>
+          ) : null}
+          <View
+            testID="payment-keypad"
+            style={{ paddingHorizontal: theme.spacing[16], paddingBottom: theme.spacing[4] }}
+          >
+            {keypadBlock}
           </View>
-        ))}
-
-        {!canSettle ? (
-          <>
+        </>
+      ) : (
+        <>
+          <Screen
+            scroll
+            padded
+            edges={[]}
+            style={{
+              paddingTop: largeText ? 0 : theme.spacing[8],
+              paddingBottom: largeText ? 0 : theme.spacing[8],
+              gap: largeText ? theme.spacing[4] : theme.spacing[8],
+            }}
+          >
+            {tenderRows}
+            {entryForm}
+            {keypadBlock}
+          </Screen>
+          {errorContent ? (
             <View
               style={{
-                flexDirection: "row",
-                alignItems: "baseline",
-                justifyContent: "space-between",
+                paddingHorizontal: theme.spacing[16],
+                paddingBottom: theme.spacing[8],
                 gap: theme.spacing[8],
               }}
             >
-              <Text
-                accessibilityRole="header"
-                style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}
-              >
-                Metode pembayaran
-              </Text>
-              <Text style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}>
-                {selectedMethod.hint}
-              </Text>
+              {errorContent}
             </View>
-            <View accessibilityRole="radiogroup" style={{ flexDirection: "row", gap: theme.spacing[8] }}>
-              {METHODS.map((entry) => {
-                const selected = entry.value === method;
-                return (
-                  <Pressable
-                    key={entry.value}
-                    accessibilityRole="radio"
-                    accessibilityLabel={entry.label}
-                    accessibilityState={{ checked: selected }}
-                    onPress={() => chooseMethod(entry.value)}
-                    style={{
-                      flex: 1,
-                      minHeight: theme.size.primaryMobile,
-                      borderRadius: theme.radius.sm,
-                      borderWidth: selected ? 2 : 1,
-                      borderColor: selected
-                        ? theme.color.accent.teal
-                        : theme.color.border.strong,
-                      backgroundColor: selected
-                        ? theme.color.accent.subtle
-                        : theme.color.surface.sheet,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      paddingHorizontal: theme.spacing[4],
-                    }}
-                  >
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing[4] }}>
-                      {selected ? (
-                        <Check size={theme.size.iconSm} color={theme.color.accent.text} />
-                      ) : null}
-                      <Text
-                        numberOfLines={1}
-                        style={[
-                          theme.type("body.strong"),
-                          { color: selected ? theme.color.accent.text : theme.color.text.secondary },
-                        ]}
-                      >
-                        {entry.label}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {method !== "CASH" ? (
-              <Field
-                label="Referensi pembayaran"
-                value={reference}
-                onChangeText={(next) => {
-                  setReference(next);
-                  setError(null);
-                }}
-                placeholder={
-                  method === "TRANSFER" ? "Nama bank dan 4 digit terakhir" : "Nomor referensi QRIS"
-                }
-                maxLength={64}
-              />
-            ) : null}
-
-            <View style={{ flexDirection: "row", gap: theme.spacing[8], flexWrap: "wrap" }}>
-              <QuickAmount label="Uang pas" value={remaining} onPress={pickQuickAmount} />
-              <QuickAmount label="Rp 50.000" value={50_000n} onPress={pickQuickAmount} />
-              <QuickAmount label="Rp 100.000" value={100_000n} onPress={pickQuickAmount} />
-            </View>
-
-            <NumericKeypad
-              value={digits}
-              onChange={updateDigits}
-              onLimit={() => setLimitMessage("Maksimal 12 digit.")}
-            />
-            {limitMessage ? (
-              <Text
-                accessibilityLiveRegion="polite"
-                style={[theme.type("caption.sm"), { color: theme.color.status.warning.fg }]}
-              >
-                {limitMessage}
-              </Text>
-            ) : null}
-
-          </>
-        ) : (
-          <Notice
-            tone="success"
-            title="Tagihan sudah tertutup"
-            message={
-              appliedChange > 0n
-                ? `Total ${formatIdr(total)}. Kembalian ${formatIdr(appliedChange)}. Tekan Bayar untuk menyimpan transaksi di perangkat.`
-                : `Total ${formatIdr(total)}. Tekan Bayar untuk menyimpan transaksi di perangkat.`
-            }
-          />
-        )}
-
-      </Screen>
-
-      {error || needsVehicle ? (
-        <View style={{ paddingHorizontal: theme.spacing[16], paddingBottom: theme.spacing[8], gap: theme.spacing[8] }}>
-          {error ? <Notice tone="danger" message={error} /> : null}
-          {needsVehicle ? (
-            <Notice
-              tone="danger"
-              title="Kendaraan belum dipilih"
-              message="Baris jasa memerlukan kendaraan. Pilih kendaraan pelanggan sebelum membayar."
-              action={
-                <Button
-                  label="Pilih kendaraan"
-                  variant="secondary"
-                  onPress={() => router.push("/pilih-kendaraan")}
-                />
-              }
-            />
           ) : null}
-        </View>
-      ) : null}
+        </>
+      )}
 
       <View testID="payment-action-bar">
         <ActionBar>
@@ -549,10 +649,12 @@ function QuickAmount({
   label,
   value,
   onPress,
+  compact = false,
 }: {
   label: string;
   value: bigint;
   onPress: (value: bigint) => void;
+  compact?: boolean;
 }) {
   const theme = useTheme();
   return (
@@ -561,16 +663,25 @@ function QuickAmount({
       accessibilityLabel={label}
       onPress={() => onPress(value)}
       style={{
+        flex: compact ? 1 : undefined,
         minHeight: theme.size.targetMobile,
-        paddingHorizontal: theme.spacing[12],
+        paddingHorizontal: compact ? theme.spacing[8] : theme.spacing[12],
         borderRadius: theme.radius.sm,
         borderWidth: 1,
         borderColor: theme.color.border.strong,
         backgroundColor: theme.color.surface.sheet,
+        alignItems: "center",
         justifyContent: "center",
       }}
     >
-      <Text style={[theme.type("body.strong"), { color: theme.color.text.primary }]}>{label}</Text>
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit={compact}
+        minimumFontScale={compact ? 0.8 : undefined}
+        style={[theme.type("body.strong"), { color: theme.color.text.primary }]}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }
