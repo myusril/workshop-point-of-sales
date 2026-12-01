@@ -1,19 +1,37 @@
+import { formatIdr } from "@workshop-pos/core";
 import { vehicleHistoryResponseSchema, type VehicleHistoryResponse } from "@workshop-pos/contracts";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAuth } from "@/src/providers/AuthProvider";
 import { getRuntime } from "@/src/providers/runtime";
 import { useSync } from "@/src/providers/SyncProvider";
-import { Header, Money } from "@/src/components/chrome";
-import { EmptyState, LoadingState, Notice, SectionTitle } from "@/src/components/forms";
-import { Card, TextLink } from "@/src/components/ui";
+import { Notice } from "@/src/components/forms";
+import { Button, Card, TextLink } from "@/src/components/ui";
 import { getVehicleHistory } from "@/src/db/repository";
+import { ORDER_STATUS_LABELS, ORDER_STATUS_TONES } from "@/src/domain/order-labels";
 import { formatWibTimestamp } from "@/src/format";
 import { useTheme } from "@/src/theme/ThemeProvider";
+import {
+  EmptyState,
+  ErrorState,
+  FrameHeader,
+  Money,
+  Screen,
+  SectionHeader,
+  Skeleton,
+  StatusPill,
+  SummaryStrip,
+  type SummaryItem,
+} from "@/src/ui";
 
+/**
+ * Vehicle history (Meja v6): cached body first, one fresh attempt when online.
+ * A failed refresh keeps the cached body and says it is stale; it never replaces
+ * history with an invented empty list.
+ */
 export default function RiwayatKendaraanScreen() {
   const theme = useTheme();
   const router = useRouter();
@@ -26,6 +44,7 @@ export default function RiwayatKendaraanScreen() {
   const [cachedAt, setCachedAt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
     if (!id) return;
@@ -73,7 +92,13 @@ export default function RiwayatKendaraanScreen() {
           setError(null);
         }
       } catch {
-        if (!cancelled) setError("Riwayat terbaru tidak dapat dimuat. Menampilkan data tersimpan.");
+        if (!cancelled) {
+          setError(
+            hasCache
+              ? "Riwayat terbaru tidak dapat dimuat. Menampilkan data tersimpan."
+              : "Riwayat gagal dimuat. Periksa koneksi lalu coba lagi.",
+          );
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -81,16 +106,40 @@ export default function RiwayatKendaraanScreen() {
     return () => {
       cancelled = true;
     };
-  }, [activeOutletId, id, online, runtime]);
+  }, [activeOutletId, id, online, reloadToken, runtime]);
+
+  const summary: SummaryItem[] = history
+    ? [
+        { key: "visits", label: "Kunjungan", value: String(history.totals.visits) },
+        {
+          key: "spent",
+          label: "Total belanja",
+          value: formatIdr(BigInt(history.totals.totalSpent)),
+        },
+        ...(BigInt(history.totals.outstanding) > 0n
+          ? [
+              {
+                key: "outstanding",
+                label: "Sisa tagihan",
+                value: formatIdr(BigInt(history.totals.outstanding)),
+                tone: "warning" as const,
+              },
+            ]
+          : []),
+      ]
+    : [];
 
   return (
-    <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: theme.color.bg.canvas }}>
-      <Header
+    <SafeAreaView
+      edges={["top", "bottom"]}
+      style={{ flex: 1, backgroundColor: theme.color.surface.canvas }}
+    >
+      <FrameHeader
         title={history?.vehicle.normalizedPlate ?? "Riwayat kendaraan"}
         subtitle={cachedAt ? `Tersimpan ${formatWibTimestamp(cachedAt)}` : undefined}
         onBack={() => router.back()}
       />
-      <ScrollView contentContainerStyle={{ padding: theme.spacing[16], gap: theme.spacing[12] }}>
+      <Screen edges={[]} style={{ paddingBottom: theme.spacing[24] }}>
         {outletUnavailable ? (
           <Notice
             tone="warning"
@@ -100,16 +149,30 @@ export default function RiwayatKendaraanScreen() {
         ) : !online ? (
           <Notice tone="neutral" message="Membaca riwayat tersimpan tanpa koneksi." />
         ) : null}
-        {!outletUnavailable && error ? <Notice tone="warning" message={error} /> : null}
+        {!outletUnavailable && error && !history ? (
+          <ErrorState
+            body={error}
+            action={
+              <Button
+                label="Coba lagi"
+                variant="secondary"
+                onPress={() => {
+                  setError(null);
+                  setLoading(true);
+                  setReloadToken((value) => value + 1);
+                }}
+              />
+            }
+          />
+        ) : !outletUnavailable && error ? (
+          <Notice tone="warning" message={error} />
+        ) : null}
 
         {outletUnavailable ? (
-          <TextLink
-            label="Pilih outlet di Lainnya"
-            onPress={() => router.push("/lainnya")}
-          />
+          <TextLink label="Pilih outlet di Lainnya" onPress={() => router.push("/lainnya")} />
         ) : loading ? (
-          <LoadingState label="Memuat riwayat kendaraan…" />
-        ) : history ? (
+          <Skeleton lines={5} height={64} label="Memuat riwayat kendaraan…" />
+        ) : error && !history ? null : history ? (
           <>
             <Card>
               <Text style={[theme.type("title.sm"), { color: theme.color.text.primary }]}>
@@ -119,54 +182,62 @@ export default function RiwayatKendaraanScreen() {
               <Text style={[theme.type("body"), { color: theme.color.text.secondary }]}>
                 {history.vehicle.customerName}
               </Text>
-              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                <Text style={[theme.type("body"), { color: theme.color.text.secondary }]}>
-                  Kunjungan
-                </Text>
-                <Text style={[theme.type("body.strong"), { color: theme.color.text.primary }]}>
-                  {history.totals.visits}
-                </Text>
-              </View>
-              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                <Text style={[theme.type("body"), { color: theme.color.text.secondary }]}>
-                  Total belanja
-                </Text>
-                <Money value={BigInt(history.totals.totalSpent)} size="body.strong" />
-              </View>
-              {BigInt(history.totals.outstanding) > 0n ? (
-                <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                  <Text style={[theme.type("body"), { color: theme.color.status.warning.fg }]}>
-                    Sisa tagihan
-                  </Text>
-                  <Money
-                    value={BigInt(history.totals.outstanding)}
-                    size="body.strong"
-                    color={theme.color.status.warning.fg}
-                  />
-                </View>
-              ) : null}
             </Card>
 
-            <SectionTitle>Riwayat servis</SectionTitle>
+            <SummaryStrip items={summary} label="Ringkasan kendaraan" />
+
+            <SectionHeader>Riwayat servis</SectionHeader>
             {history.orders.length === 0 ? (
               <EmptyState title="Belum ada riwayat" body="Kendaraan ini belum memiliki pesanan." />
             ) : (
               history.orders.map((order) => (
                 <Card key={order.id}>
-                  <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                    <Text style={[theme.type("body.strong"), { color: theme.color.text.primary }]}>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      justifyContent: "space-between",
+                      gap: theme.spacing[8],
+                    }}
+                  >
+                    <Text
+                      numberOfLines={2}
+                      style={[
+                        theme.type("body.strong"),
+                        { color: theme.color.text.primary, flexShrink: 1 },
+                      ]}
+                    >
                       {order.orderNumber ?? order.kind}
                     </Text>
                     <Money value={BigInt(order.total)} size="body.strong" />
                   </View>
-                  <Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>
-                    {formatWibTimestamp(order.paidAt ?? order.createdAt)} · {order.status}
-                    {order.odometer !== null ? ` · ${order.odometer} km` : ""}
-                  </Text>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: theme.spacing[8],
+                    }}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        theme.type("caption.sm"),
+                        { color: theme.color.text.muted, flexShrink: 1 },
+                      ]}
+                    >
+                      {formatWibTimestamp(order.paidAt ?? order.createdAt)}
+                      {order.odometer !== null ? ` · ${order.odometer} km` : ""}
+                    </Text>
+                    <StatusPill
+                      label={ORDER_STATUS_LABELS[order.status]}
+                      tone={ORDER_STATUS_TONES[order.status]}
+                      compact
+                    />
+                  </View>
                   {order.lines.map((line, index) => (
                     <Text
                       key={`${order.id}-${index}`}
-                      style={[theme.type("caption"), { color: theme.color.text.secondary }]}
+                      style={[theme.type("caption.sm"), { color: theme.color.text.secondary }]}
                     >
                       {line.quantity}× {line.description}
                     </Text>
@@ -181,7 +252,7 @@ export default function RiwayatKendaraanScreen() {
             body="Data kendaraan ini belum tersimpan di perangkat. Buka saat online untuk memuatnya."
           />
         )}
-      </ScrollView>
+      </Screen>
     </SafeAreaView>
   );
 }

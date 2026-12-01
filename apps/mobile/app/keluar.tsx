@@ -1,12 +1,12 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAuth } from "@/src/providers/AuthProvider";
-import { Header } from "@/src/components/chrome";
-import { Field, Notice, SectionTitle } from "@/src/components/forms";
+import { Field, Notice } from "@/src/components/forms";
 import { Button } from "@/src/components/ui";
+import { ActionBar, FrameHeader, Screen, SectionHeader } from "@/src/ui";
 import { useTheme } from "@/src/theme/ThemeProvider";
 
 /**
@@ -14,7 +14,6 @@ import { useTheme } from "@/src/theme/ThemeProvider";
  * gate and the explicit destructive label make the loss of the queue a conscious
  * decision; the queue and every cached personal record are deleted afterwards.
  */
-
 export default function KeluarScreen() {
   const theme = useTheme();
   const router = useRouter();
@@ -24,6 +23,8 @@ export default function KeluarScreen() {
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const reasonReady = reason.trim().length >= 10;
 
   async function confirm() {
     if (reason.trim().length < 10) {
@@ -43,30 +44,52 @@ export default function KeluarScreen() {
   }
 
   return (
-    <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: theme.color.bg.canvas }}>
-      <Header title="Keluar dan hapus data lokal" onBack={() => router.back()} />
-      <ScrollView contentContainerStyle={{ padding: theme.spacing[16], gap: theme.spacing[12] }}>
-        <Notice
-          tone="danger"
-          title={`${pending} transaksi belum tersinkron`}
-          message="Keluar sekarang akan menghapus antrean, struk lokal, data pelanggan, dan kendaraan dari perangkat. Tindakan ini tidak dapat dibatalkan."
-        />
-        <SectionTitle>Alasan keluar</SectionTitle>
-        <Field
-          label="Alasan (wajib)"
-          value={reason}
-          onChangeText={setReason}
-          placeholder="Contoh: perangkat dikembalikan ke pemilik"
-          multiline
-          maxLength={500}
-          error={error}
-        />
+    <SafeAreaView
+      edges={["top"]}
+      style={{ flex: 1, backgroundColor: theme.color.surface.canvas }}
+    >
+      <FrameHeader title="Keluar dan hapus data lokal" onBack={() => router.back()} />
+      <Screen scroll edges={[]} style={{ paddingBottom: theme.spacing[24] }}>
+        <View
+          style={{
+            width: "100%",
+            maxWidth: 560,
+            alignSelf: "center",
+            gap: theme.spacing[12],
+          }}
+        >
+          <Notice
+            tone="danger"
+            title={`${pending} transaksi belum tersinkron`}
+            message="Keluar sekarang akan menghapus antrean, struk lokal, data pelanggan, dan kendaraan dari perangkat. Tindakan ini tidak dapat dibatalkan."
+          />
+          <SectionHeader>Alasan keluar</SectionHeader>
+          <Field
+            label="Alasan (wajib)"
+            value={reason}
+            onChangeText={setReason}
+            placeholder="Contoh: perangkat dikembalikan ke pemilik"
+            multiline
+            maxLength={500}
+            error={error}
+          />
+          <Text style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}>
+            Sinkronkan antrean sebelum keluar untuk menghindari kehilangan transaksi yang sudah
+            dibayar pelanggan.
+          </Text>
+        </View>
+      </Screen>
+      <ActionBar
+        note={
+          reasonReady ? null : "Isi alasan minimal 10 karakter untuk mengaktifkan tombol keluar."
+        }
+      >
         <Button
           label={busy ? "Menghapus…" : "Keluar dan hapus data lokal"}
           variant="danger"
           onPress={() => void confirm()}
           loading={busy}
-          disabled={reason.trim().length < 10}
+          disabled={!reasonReady}
         />
         <View style={{ flexDirection: "row", gap: theme.spacing[8] }}>
           <Button
@@ -77,11 +100,7 @@ export default function KeluarScreen() {
           />
           <Button label="Tetap di sini" variant="ghost" onPress={() => router.back()} style={{ flex: 1 }} />
         </View>
-        <Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>
-          Sinkronkan antrean sebelum keluar untuk menghindari kehilangan transaksi yang sudah
-          dibayar pelanggan.
-        </Text>
-      </ScrollView>
+      </ActionBar>
     </SafeAreaView>
   );
 }

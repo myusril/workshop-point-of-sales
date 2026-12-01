@@ -6,11 +6,16 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/src/providers/AuthProvider";
 import { useSync } from "@/src/providers/SyncProvider";
 import { PIN_LENGTH } from "@/src/auth/pin";
-import { NumericKeypad } from "@/src/components/NumericKeypad";
 import { Notice } from "@/src/components/forms";
 import { TextLink } from "@/src/components/ui";
+import { FrameHeader, NumericKeypad, Screen } from "@/src/ui";
 import { useTheme } from "@/src/theme/ThemeProvider";
 
+/**
+ * Shared-device lock (DESIGN §7.7, §7.9): the signed-in identity, the PIN dots,
+ * the keypad, and the pending-queue count. A wrong PIN clears the entry and
+ * keeps the session; a locked-out PIN requires the full password sign-in.
+ */
 export default function KunciScreen() {
   const theme = useTheme();
   const router = useRouter();
@@ -19,6 +24,15 @@ export default function KunciScreen() {
   const [value, setValue] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
+
+  const roleLabel =
+    session?.user.role === "MECHANIC"
+      ? "Mekanik"
+      : session?.user.role === "CASHIER"
+        ? "Kasir"
+        : session?.user.role === "ADMIN"
+          ? "Admin"
+          : "Pemilik";
 
   async function submit(pin: string) {
     if (checking) return;
@@ -41,75 +55,86 @@ export default function KunciScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: theme.color.bg.canvas }}>
-      <View style={{ flex: 1, padding: theme.spacing[16], gap: theme.spacing[16] }}>
-        <View style={{ gap: theme.spacing[4] }}>
-          <Text style={[theme.type("title.lg"), { color: theme.color.text.primary }]}>
-            Perangkat terkunci
-          </Text>
-          <Text style={[theme.type("body"), { color: theme.color.text.secondary }]}>
-            {session?.user.name ?? "Pengguna"} ·{" "}
-            {session?.user.role === "MECHANIC"
-              ? "Mekanik"
-              : session?.user.role === "CASHIER"
-                ? "Kasir"
-                : session?.user.role === "ADMIN"
-                  ? "Admin"
-                  : "Pemilik"}
-          </Text>
-          {pendingTotal > 0 ? (
-            <Text style={[theme.type("caption"), { color: theme.color.status.warning.fg }]}>
-              {pendingTotal} transaksi menunggu sinkron di perangkat ini.
-            </Text>
-          ) : null}
-        </View>
-
+    <SafeAreaView
+      edges={["top", "bottom"]}
+      style={{ flex: 1, backgroundColor: theme.color.surface.canvas }}
+    >
+      <FrameHeader
+        title="Perangkat terkunci"
+        subtitle={`${session?.user.name ?? "Pengguna"} · ${roleLabel}`}
+      />
+      <Screen edges={[]} style={{ justifyContent: "center" }}>
         <View
-          accessibilityLabel={`${value.length} dari ${PIN_LENGTH} angka terisi`}
-          style={{ flexDirection: "row", justifyContent: "center", gap: theme.spacing[12] }}
+          style={{
+            width: "100%",
+            maxWidth: 480,
+            alignSelf: "center",
+            gap: theme.spacing[16],
+          }}
         >
-          {Array.from({ length: PIN_LENGTH }, (_entry, index) => (
-            <View
-              key={index}
-              style={{
-                width: theme.spacing[20],
-                height: theme.spacing[20],
-                borderRadius: theme.radius.full,
-                borderWidth: 2,
-                borderColor:
-                  index < value.length
-                    ? theme.color.accent.default
-                    : theme.color.border.default,
-                backgroundColor:
-                  index < value.length ? theme.color.accent.default : "transparent",
-              }}
+          {pendingTotal > 0 ? (
+            <Notice
+              tone="warning"
+              message={`${pendingTotal} transaksi menunggu sinkron di perangkat ini.`}
             />
-          ))}
+          ) : null}
+
+          <View
+            accessibilityLabel={`${value.length} dari ${PIN_LENGTH} angka terisi`}
+            style={{
+              flexDirection: "row",
+              justifyContent: "center",
+              gap: theme.spacing[12],
+            }}
+          >
+            {Array.from({ length: PIN_LENGTH }, (_entry, index) => (
+              <View
+                key={index}
+                style={{
+                  width: theme.spacing[20],
+                  height: theme.spacing[20],
+                  borderRadius: theme.radius.full,
+                  borderWidth: theme.border.width.focus,
+                  borderColor:
+                    index < value.length
+                      ? theme.color.accent.default
+                      : theme.color.border.default,
+                  backgroundColor:
+                    index < value.length ? theme.color.accent.default : "transparent",
+                }}
+              />
+            ))}
+          </View>
+
+          {message ? <Notice tone="danger" message={message} /> : null}
+          {!message && lastError ? <Notice tone="warning" message={lastError} /> : null}
+
+          <NumericKeypad
+            value={value}
+            onChange={(next) => {
+              const trimmed = next.slice(0, PIN_LENGTH);
+              setValue(trimmed);
+              if (trimmed.length === PIN_LENGTH) void submit(trimmed);
+            }}
+            maxDigits={PIN_LENGTH}
+          />
+
+          <TextLink
+            label="Lupa PIN? Masuk dengan kata sandi"
+            onPress={() => {
+              void (async () => {
+                await forgetDevice();
+                router.replace("/masuk");
+              })();
+            }}
+          />
+
+          <Text style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}>
+            Perangkat terkunci otomatis saat tidak dipakai. Data penjualan yang belum tersinkron
+            tetap tersimpan.
+          </Text>
         </View>
-
-        {message ? <Notice tone="danger" message={message} /> : null}
-        {!message && lastError ? <Notice tone="warning" message={lastError} /> : null}
-
-        <NumericKeypad
-          value={value}
-          onChange={(next) => {
-            const trimmed = next.slice(0, PIN_LENGTH);
-            setValue(trimmed);
-            if (trimmed.length === PIN_LENGTH) void submit(trimmed);
-          }}
-          maxDigits={PIN_LENGTH}
-        />
-
-        <TextLink
-          label="Lupa PIN? Masuk dengan kata sandi"
-          onPress={() => {
-            void (async () => {
-              await forgetDevice();
-              router.replace("/masuk");
-            })();
-          }}
-        />
-      </View>
+      </Screen>
     </SafeAreaView>
   );
 }

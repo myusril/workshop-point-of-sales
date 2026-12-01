@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, ScrollView, Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { formatIdr } from "@workshop-pos/core";
 import type { SyncResolveAction } from "@workshop-pos/contracts";
@@ -8,8 +8,7 @@ import type { SyncResolveAction } from "@workshop-pos/contracts";
 import { useAuth } from "@/src/providers/AuthProvider";
 import { getRuntime } from "@/src/providers/runtime";
 import { useSync } from "@/src/providers/SyncProvider";
-import { Header, Money } from "@/src/components/chrome";
-import { Badge, ErrorState, Field, LoadingState, Notice, SectionTitle } from "@/src/components/forms";
+import { Field, Notice } from "@/src/components/forms";
 import { Button, Card } from "@/src/components/ui";
 import {
   getOutletSettings,
@@ -19,6 +18,17 @@ import {
 } from "@/src/db/repository";
 import { conflictCodeExplanation, conflictTitle } from "@/src/domain/status";
 import { conflictCashRefund, resolveQueuedConflict } from "@/src/sync/resolve-conflict";
+import {
+  DetailRow,
+  ErrorState,
+  FrameHeader,
+  Money,
+  Plate,
+  Screen,
+  SectionHeader,
+  Skeleton,
+  StatusPill,
+} from "@/src/ui";
 import { useTheme } from "@/src/theme/ThemeProvider";
 
 /**
@@ -129,20 +139,30 @@ export default function KonflikScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: theme.color.bg.canvas }}>
-        <Header title="Konflik" onBack={() => router.back()} />
-        <LoadingState label="Memuat konflik…" />
+      <SafeAreaView
+        edges={["top", "bottom"]}
+        style={{ flex: 1, backgroundColor: theme.color.surface.canvas }}
+      >
+        <FrameHeader title="Konflik" onBack={() => router.back()} />
+        <Screen edges={[]}>
+          <Skeleton lines={4} height={72} label="Memuat konflik…" />
+        </Screen>
       </SafeAreaView>
     );
   }
 
   if (!row) {
     return (
-      <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: theme.color.bg.canvas }}>
-        <Header title="Konflik" onBack={() => router.back()} />
-        <View style={{ padding: theme.spacing[16] }}>
-          <ErrorState message={loadError ?? "Data konflik tidak ditemukan di perangkat ini."} />
-        </View>
+      <SafeAreaView
+        edges={["top", "bottom"]}
+        style={{ flex: 1, backgroundColor: theme.color.surface.canvas }}
+      >
+        <FrameHeader title="Konflik" onBack={() => router.back()} />
+        <Screen edges={[]}>
+          <ErrorState
+            body={loadError ?? "Data konflik tidak ditemukan di perangkat ini."}
+          />
+        </Screen>
       </SafeAreaView>
     );
   }
@@ -151,10 +171,14 @@ export default function KonflikScreen() {
   const refund = conflictCashRefund(row);
   const minReason = settings?.voidReasonMinLength ?? 10;
   const resolved = row.state !== "CONFLICT";
+  const blocking = conflict?.blocking !== false;
 
   return (
-    <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: theme.color.bg.canvas }}>
-      <Header
+    <SafeAreaView
+      edges={["top", "bottom"]}
+      style={{ flex: 1, backgroundColor: theme.color.surface.canvas }}
+    >
+      <FrameHeader
         title="Keputusan konflik"
         subtitle={conflictTitle(conflict?.code ?? row.conflictCode)}
         onBack={() => {
@@ -172,147 +196,167 @@ export default function KonflikScreen() {
           );
         }}
       />
-      <ScrollView contentContainerStyle={{ padding: theme.spacing[16], gap: theme.spacing[12] }}>
-        {resolved ? (
-          <Notice
-            tone={row.state === "VOIDED" ? "neutral" : "success"}
-            title={row.state === "VOIDED" ? "Transaksi dibatalkan" : "Transaksi tersinkron"}
-            message={
-              row.state === "VOIDED"
-                ? "Tidak ada pengurangan stok; refund tercatat di server."
-                : "Konflik sudah diselesaikan."
-            }
-            action={
-              <Button
-                label="Lihat struk"
-                variant="secondary"
-                onPress={() => router.replace(`/jual/struk/${row.clientKey}`)}
-              />
-            }
-          />
-        ) : null}
-
-        <Card>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <Text style={[theme.type("title.sm"), { color: theme.color.text.primary }]}>
-              {conflictTitle(conflict?.code ?? row.conflictCode)}
-            </Text>
-            <Badge
-              label={conflict?.blocking === false ? "Informasi" : "Memblokir"}
-              fg={
-                conflict?.blocking === false
-                  ? theme.color.status.info.fg
-                  : theme.color.status.danger.fg
+      <Screen scroll edges={[]} style={{ paddingBottom: theme.spacing[24] }}>
+        <View style={{ gap: theme.spacing[12] }}>
+          {resolved ? (
+            <Notice
+              tone={row.state === "VOIDED" ? "neutral" : "success"}
+              title={row.state === "VOIDED" ? "Transaksi dibatalkan" : "Transaksi tersinkron"}
+              message={
+                row.state === "VOIDED"
+                  ? "Tidak ada pengurangan stok; refund tercatat di server."
+                  : "Konflik sudah diselesaikan."
               }
-              bg={
-                conflict?.blocking === false
-                  ? theme.color.status.info.bg
-                  : theme.color.status.danger.bg
-              }
-              border={
-                conflict?.blocking === false
-                  ? theme.color.status.info.border
-                  : theme.color.status.danger.border
+              action={
+                <Button
+                  label="Lihat struk"
+                  variant="secondary"
+                  onPress={() => router.replace(`/jual/struk/${row.clientKey}`)}
+                />
               }
             />
-          </View>
-          <Text style={[theme.type("body"), { color: theme.color.text.secondary }]}>
-            {conflict?.message ?? conflictCodeExplanation(row.conflictCode)}
-          </Text>
-          <Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>
-            {row.serverOrderNumber ?? row.display.localNumber} ·{" "}
-            {row.display.customerName ?? "Pelanggan umum"}
-            {row.display.vehiclePlate ? ` · ${row.display.vehiclePlate}` : ""}
-          </Text>
-        </Card>
+          ) : null}
 
-        <Card>
-          <SectionTitle>Rincian stok</SectionTitle>
-          <Row label="Produk" value={conflict?.productName ?? "—"} />
-          <Row label="Jumlah lokal" value={String(conflict?.localQuantity ?? "—")} />
-          <Row label="Stok server" value={String(conflict?.serverQuantity ?? "—")} />
-          {conflict?.plate ? <Row label="Nomor polisi" value={conflict.plate} /> : null}
-          <SectionTitle>Uang sudah diterima</SectionTitle>
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <Text style={[theme.type("body"), { color: theme.color.text.secondary }]}>Total</Text>
-            <Money value={BigInt(row.display.total)} size="body.strong" />
-          </View>
-          <Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>
-            Uang tetap sah walau stok server berbeda. Refund bila dibatalkan: {formatIdr(refund)}.
-          </Text>
-        </Card>
+          <Card>
+            <View
+              style={{
+                flexDirection: "row",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: theme.spacing[8],
+              }}
+            >
+              <Text
+                numberOfLines={2}
+                style={[
+                  theme.type("title.sm"),
+                  { color: theme.color.text.primary, flexShrink: 1 },
+                ]}
+              >
+                {conflictTitle(conflict?.code ?? row.conflictCode)}
+              </Text>
+              <StatusPill
+                label={blocking ? "Memblokir" : "Informasi"}
+                tone={blocking ? "needsReview" : "estimated"}
+                compact
+              />
+            </View>
+            <Text style={[theme.type("body"), { color: theme.color.text.secondary }]}>
+              {conflict?.message ?? conflictCodeExplanation(row.conflictCode)}
+            </Text>
+            <Text style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}>
+              {row.serverOrderNumber ?? row.display.localNumber} ·{" "}
+              {row.display.customerName ?? "Pelanggan umum"}
+              {row.display.vehiclePlate ? ` · ${row.display.vehiclePlate}` : ""}
+            </Text>
+          </Card>
 
-        {error ? <Notice tone="danger" message={error} /> : null}
-        {!online ? (
-          <Notice tone="warning" message="Keputusan konflik memerlukan koneksi. Transaksi tetap tertahan dan tidak hilang." />
-        ) : null}
+          <Card>
+            <SectionHeader>Rincian stok</SectionHeader>
+            <DetailRow label="Produk">
+              <Text style={[theme.type("body.strong"), { color: theme.color.text.primary }]}>
+                {conflict?.productName ?? "—"}
+              </Text>
+            </DetailRow>
+            <DetailRow label="Jumlah lokal">
+              <Text style={[theme.type("body.strong"), { color: theme.color.text.primary }]}>
+                {String(conflict?.localQuantity ?? "—")}
+              </Text>
+            </DetailRow>
+            <DetailRow label="Stok server">
+              <Text style={[theme.type("body.strong"), { color: theme.color.text.primary }]}>
+                {String(conflict?.serverQuantity ?? "—")}
+              </Text>
+            </DetailRow>
+            {conflict?.plate ? (
+              <DetailRow label="Nomor polisi">
+                <Plate value={conflict.plate} />
+              </DetailRow>
+            ) : null}
+            <SectionHeader>Uang sudah diterima</SectionHeader>
+            <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+              <Text style={[theme.type("body"), { color: theme.color.text.secondary }]}>
+                Total
+              </Text>
+              <Money value={BigInt(row.display.total)} size="body.strong" />
+            </View>
+            <Text style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}>
+              Uang tetap sah walau stok server berbeda. Refund bila dibatalkan:{" "}
+              {formatIdr(refund)}.
+            </Text>
+          </Card>
 
-        {!resolved ? (
-          <>
-            <SectionTitle>Keputusan</SectionTitle>
-            {mode ? (
-              <>
-                <Field
-                  label={
-                    mode === "OVERRIDE"
-                      ? "Alasan override (wajib)"
-                      : "Alasan pembatalan (wajib)"
-                  }
-                  value={reason}
-                  onChangeText={setReason}
-                  placeholder={`Minimal ${minReason} karakter`}
-                  multiline
-                  maxLength={500}
-                  error={
-                    reason.length > 0 && reason.trim().length < minReason
-                      ? `Alasan minimal ${minReason} karakter.`
-                      : null
-                  }
-                />
-                <Button
-                  label={mode === "OVERRIDE" ? "Setujui dengan override" : "Batalkan transaksi"}
-                  variant="danger"
-                  onPress={() => confirm(mode)}
-                  loading={busy}
-                  disabled={reason.trim().length < minReason}
-                />
-                <Button label="Pilih tindakan lain" variant="ghost" onPress={() => setMode(null)} />
-              </>
-            ) : (
-              <>
-                {canOverrideStock ? (
-                  <Button
-                    label="Setujui dengan override"
-                    variant="secondary"
-                    onPress={() => setMode("OVERRIDE")}
+          {error ? <Notice tone="danger" message={error} /> : null}
+          {!online ? (
+            <Notice
+              tone="warning"
+              message="Keputusan konflik memerlukan koneksi. Transaksi tetap tertahan dan tidak hilang."
+            />
+          ) : null}
+
+          {!resolved ? (
+            <>
+              <SectionHeader>Keputusan</SectionHeader>
+              {mode ? (
+                <>
+                  <Field
+                    label={
+                      mode === "OVERRIDE"
+                        ? "Alasan override (wajib)"
+                        : "Alasan pembatalan (wajib)"
+                    }
+                    value={reason}
+                    onChangeText={setReason}
+                    placeholder={`Minimal ${minReason} karakter`}
+                    multiline
+                    maxLength={500}
+                    error={
+                      reason.length > 0 && reason.trim().length < minReason
+                        ? `Alasan minimal ${minReason} karakter.`
+                        : null
+                    }
                   />
-                ) : (
-                  <Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>
-                    Override stok hanya untuk Admin atau Pemilik.
+                  <Button
+                    label={mode === "OVERRIDE" ? "Setujui dengan override" : "Batalkan transaksi"}
+                    variant="danger"
+                    onPress={() => confirm(mode)}
+                    loading={busy}
+                    disabled={reason.trim().length < minReason}
+                  />
+                  <Button
+                    label="Pilih tindakan lain"
+                    variant="ghost"
+                    onPress={() => setMode(null)}
+                  />
+                </>
+              ) : (
+                <>
+                  {canOverrideStock ? (
+                    <Button
+                      label="Setujui dengan override"
+                      variant="secondary"
+                      onPress={() => setMode("OVERRIDE")}
+                    />
+                  ) : (
+                    <Text style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}>
+                      Override stok hanya untuk Admin atau Pemilik.
+                    </Text>
+                  )}
+                  <Button
+                    label="Batalkan transaksi"
+                    variant="danger"
+                    onPress={() => setMode("VOID")}
+                  />
+                  <Button label="Tinjau nanti" variant="ghost" onPress={() => router.back()} />
+                  <Text style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}>
+                    Konflik tetap tampil dengan tanda sampai ada keputusan eksplisit.
                   </Text>
-                )}
-                <Button label="Batalkan transaksi" variant="danger" onPress={() => setMode("VOID")} />
-                <Button label="Tinjau nanti" variant="ghost" onPress={() => router.back()} />
-                <Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>
-                  Konflik tetap tampil dengan tanda sampai ada keputusan eksplisit.
-                </Text>
-              </>
-            )}
-          </>
-        ) : null}
-      </ScrollView>
+                </>
+              )}
+            </>
+          ) : null}
+        </View>
+      </Screen>
     </SafeAreaView>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  const theme = useTheme();
-  return (
-    <View style={{ flexDirection: "row", justifyContent: "space-between", gap: theme.spacing[8] }}>
-      <Text style={[theme.type("body"), { color: theme.color.text.secondary }]}>{label}</Text>
-      <Text style={[theme.type("body.strong"), { color: theme.color.text.primary, flexShrink: 1, textAlign: "right" }]}>
-        {value}
-      </Text>
-    </View>
   );
 }

@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import { PrinterPicker } from "@/src/printing/PrinterPicker";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
 import { ThemeProvider } from "@/src/theme/ThemeProvider";
 
 const printers = [
@@ -18,9 +20,16 @@ async function renderPicker(overrides: Partial<React.ComponentProps<typeof Print
     ...overrides,
   };
   await render(
-    <ThemeProvider mode="light">
-      <PrinterPicker {...props} />
-    </ThemeProvider>,
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 390, height: 844 },
+        insets: { top: 0, left: 0, right: 0, bottom: 0 },
+      }}
+    >
+      <ThemeProvider mode="light">
+        <PrinterPicker {...props} />
+      </ThemeProvider>
+    </SafeAreaProvider>,
   );
   return props;
 }
@@ -61,6 +70,11 @@ describe("printer picker", () => {
     expect(screen.getByText("Mencetak struk…")).toBeVisible();
     expect(screen.getByText("Mencetak…")).toBeVisible();
     expect(screen.queryByText("Muat ulang")).toBeNull();
+  });
+
+  it("marks every printer row busy while the sheet is printing", async () => {
+    await renderPicker({ busy: true });
+    expect(screen.getByLabelText("Cetak ke Xprinter XP-58")).toBeBusy();
   });
 
   it("closes through the explicit Tutup button", async () => {

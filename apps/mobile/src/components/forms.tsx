@@ -2,60 +2,14 @@ import { useMemo, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   Text,
   TextInput,
   View,
   type KeyboardTypeOptions,
-  type StyleProp,
   type TextInputProps,
-  type ViewStyle,
 } from "react-native";
 
 import { useTheme } from "@/src/theme/ThemeProvider";
-import { TextLink } from "./ui";
-
-export function Screen({
-  children,
-  scroll = false,
-  padded = true,
-  style,
-}: {
-  children: ReactNode;
-  scroll?: boolean;
-  padded?: boolean;
-  style?: StyleProp<ViewStyle>;
-}) {
-  const theme = useTheme();
-  const content = (
-    <View
-      style={[
-        {
-          padding: padded ? theme.spacing[16] : 0,
-          gap: theme.spacing[12],
-          flexGrow: 1,
-        },
-        style,
-      ]}
-    >
-      {children}
-    </View>
-  );
-  if (!scroll) {
-    return (
-      <View style={{ flex: 1, backgroundColor: theme.color.bg.canvas }}>{content}</View>
-    );
-  }
-  return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: theme.color.bg.canvas }}
-      contentContainerStyle={{ paddingBottom: theme.size.scrollPaddingBottom }}
-      keyboardShouldPersistTaps="handled"
-    >
-      {content}
-    </ScrollView>
-  );
-}
 
 export function SectionTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   const theme = useTheme();
@@ -318,24 +272,6 @@ export function LoadingState({ label = "Memuat…" }: { label?: string }) {
     >
       <ActivityIndicator color={theme.color.accent.default} />
       <Text style={[theme.type("body"), { color: theme.color.text.secondary }]}>{label}</Text>
-    </View>
-  );
-}
-
-export function ErrorState({
-  message,
-  onRetry,
-  retryLabel = "Coba lagi",
-}: {
-  message: string;
-  onRetry?: () => void;
-  retryLabel?: string;
-}) {
-  const theme = useTheme();
-  return (
-    <View style={{ gap: theme.spacing[8] }}>
-      <Notice tone="danger" message={message} />
-      {onRetry ? <TextLink label={retryLabel} onPress={onRetry} /> : null}
     </View>
   );
 }
