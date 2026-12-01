@@ -160,6 +160,27 @@ Measured on the attached Infinix X6882, Android 14, 360 × 820 dp, during the D1
 
 ---
 
+### 5.3 Final phone/web pilot addendum (2026-12-01, non-TalkBack only)
+
+Measured on the attached Infinix X6882, Android 14, 360 × 820 dp, during the final pilot (`docs/STATUS.md` §7.47). Visual/touch and automated web observations only; **not a TalkBack or accessibility sign-off**.
+
+| Check | Observed |
+| --- | --- |
+| Web axe | Playwright + axe on Chromium: 7 tests passed. **96** analyses total: **80** across 320/390/768/1024/1440 (60 named `web-parity` + 20 transient supplemental) and **16** at the default 1280 × 720 (`a11y`), **0 violations**. **90** page-overflow checks, **0** nonzero; 60 parity-route target checks used a ≥43.5 px assertion (the 44 px floor) |
+| Font scale `1.0` | **PASS on three surfaces** — Beranda, Jual, and payment rendered without clipping; all four keypad rows, `Hapus semua`, and the pinned `Batal` / `Masukkan jumlah` bar were visible at 360 × 820 dp. Pesanan and the other phone surfaces were not opened at 1.0 |
+| Font scale `1.15` | **FAIL (D5)** — payment's 4th keypad row (`000`/`0`/backspace) sits below the fold at rest, its cards are cut at the viewport edge, and `Hapus semua` is off-screen; no scroll cue is visible. The pinned bar does not overlap the `0` key (bar y=2256, key bottom y=2217); whether a swipe brings the row fully above the bar is **NOT VERIFIED**. Beranda and Jual remained readable; Pesanan, Stok, Pelanggan, Kendaraan, pickers, receipt, and sync queue were not exercised at 1.15. A separate fix brief has been created (`.brief/fix-d5-payment-font-scale.md`) |
+| Font scale `0.85` | Current device value and restored afterwards; the main flow matrix ran at this scale. Whether it is the OEM default is **NOT VERIFIED** |
+| Touch targets during the flow | Not independently re-measured under TalkBack. The pinned bar was tapped at 1.15 (`Batal`); keypad digits were not exercised at 1.15, so keypad operability at that scale is **NOT VERIFIED** |
+| Mechanic four-tab variant | **NOT EXERCISED** — only the Owner five-tab shell was signed in; the role-dependent shell without Jual remains **NOT VERIFIED** |
+| Login with the IME open | **NOT VERIFIED** — the flow completed after dismissing the keyboard; whether `Masuk` is reachable with the keyboard still open was not tested |
+| 58 mm receipt | Preview read `58 mm · 32 kolom` with right-aligned totals and `Tunai diterima`/`Kembali`; physical paper alignment/cut/legibility **NOT VERIFIED** (no observation). A physical observation brief is ready (`.brief/final-58mm-paper-observation.md`) |
+| Printer picker | Only the bonded printer-class `RPP02N` was listed; the Android 12+ nearby-devices prompt appeared before the list |
+| Tablet | **NOT VERIFIED / buyer acceptance** — rail/two-pane at ≥768 dp, tablet touch ergonomics, and tablet font scaling were not exercised; no emulator or resolution simulation and no layout claim. Founder decision 2026-12-01: accepted as buyer acceptance, not a release gate |
+| TalkBack | **NOT VERIFIED** — excluded by the founder; no focus/announcement/48 dp attestation from this run |
+| 80 mm | **NOT VERIFIED** — no hardware and no claim |
+
+---
+
 ## 6. Not verified / limits
 
 - Real Android device TalkBack: the device was attached (Infinix X6882, Android 14) and TalkBack was enabled, but the founder directed it off before a flow walk; focus order, announcement order, and 48 dp measurement under TalkBack remain **NOT VERIFIED**. Device settings were restored.

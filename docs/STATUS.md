@@ -601,7 +601,7 @@ Branch `fix/mobile-router-root`; delivery class `standard`; device Infinix X6882
 | Mobile tests | **PASS** — 88 tests / 13 suites (86 existing + 2 route-root guard tests) |
 | `npm run typecheck` / `npm run lint` (`@workshop-pos/mobile`) | **PASS** — 0 errors, 0 warnings |
 | Metro | Clean cache (`.expo` and the Metro cache removed); bundle rebuilt (3859 modules). No `Using src/app as the root directory for Expo Router` line and no `missing the required default export` warning |
-| Install | `npx expo run:android --device 13313704BD004233` → `BUILD SUCCESSFUL in 4m 18s`, debug APK installed and launched via `workshoppos://` |
+| Install | `npx expo run:android --device <redacted>` → `BUILD SUCCESSFUL in 4m 18s`, debug APK installed and launched via `workshoppos://` |
 | Cold start | `am force-stop` + `am start` → `Perangkat terkunci` PIN lock screen, no "Unmatched Route" |
 | Owner login | Seed Owner (local disposable password provisioned for this run, never committed; API reached over `adb reverse tcp:3000`) → PIN enrollment → Jual shell with `Outlet Pusat`, `Pemilik: Rina Wijaya`, Online chip, `Stok server · 28 Nov 2026 13.45 WIB` after a catalog reload |
 | Four tabs | Jual / Pesanan / Stok / Lainnya all render after login |
@@ -721,7 +721,7 @@ Device: same Infinix X6882 / Android 14 (`adb devices` state `device`, no emulat
 | Mobile gates | `npm run typecheck --workspace @workshop-pos/mobile` and `npm run lint --workspace @workshop-pos/mobile` → exit 0; `npm run test:unit --workspace @workshop-pos/mobile` → **PASS**, 15 suites / 97 tests |
 | Aggregate gate | `bash scripts/check.sh` → exit 0, `All gates passed` (license, all-workspace typecheck/lint, mobile 97, web 125, auth 208, contracts 77, core 55, db 11, design-tokens 4, integration 173 + 41 + 63, Playwright 65, build). The E2E setup resets the disposable dev DB; a pre-gate `pg_dump` was restored afterward and all 5 orders including `INV/2026/000005` were verified present |
 | Device cache data | Infinix X6882 (`adb devices` state `device`, no emulator). The pulled `cached_orders` held 5 rows with one shared `cached_at = 2026-11-28T18:25:03.307Z` and the newest `INV/2026/000005` at rowid 5. Running the shipped `listCachedOrders` against that device cache file returned `INV/2026/000005, 000004, 000003, 000002, 000001` |
-| Device access (2026-11-29) | `adb devices -l` → `13313704BD004233  device usb:2-1.3 product:X6882-OP model:Infinix_X6882 device:Infinix-X6882`; Android 14 (SDK 34); primary user 0 running, plus a secondary user. `com.example.workshoppos` installed for user 0, screen awake, app in the foreground on `MainActivity`. No emulator was used |
+| Device access (2026-11-29) | `adb devices -l` → `<redacted>  device usb:2-1.3 product:X6882-OP model:Infinix_X6882 device:Infinix-X6882`; Android 14 (SDK 34); primary user 0 running, plus a secondary user. `com.example.workshoppos` installed for user 0, screen awake, app in the foreground on `MainActivity`. No emulator was used |
 | Device cache re-pull (2026-11-29, before unlock) | `adb exec-out run-as com.example.workshoppos cat files/SQLite/workshop-pos.db` → 114,688-byte copy read outside the repo. `cached_orders` held the legacy 5 rows with one shared `cached_at = 2026-11-28T18:25:03.307Z`; rowid insertion order was `INV/2026/000004, 000003, 000002, 000001, 000005`, and the payload `createdAt` values were `09:56:12.544Z, 09:54:21.225Z, 09:43:33.416Z, 09:27:52.052Z, 18:24:45.104Z`, so the newest order sat last. `cache_state.orders` shared the same `cached_at`; `outbox` held 2 `APPLIED` and 1 `VOIDED` terminal rows and no pending sale |
 | Local stack (2026-11-29) | `docker compose -f compose.dev.yaml up -d --wait db` → healthy on `127.0.0.1:55432`; a read-only query returned the 5 diagnostic orders (`INV/2026/000005` `PAID` created `18:24:45Z`, then `000004` `VOID`, `000003`, `000002`, `000001`) and no other orders. `GET /api/v1/health` → `{"status":"ok","database":"up"}`. Metro ran with `EXPO_PUBLIC_API_URL=http://127.0.0.1:3000`; `adb reverse` mapped `tcp:3000` and `tcp:8081` |
 | Device unlock (2026-11-29) | The app opened on `Perangkat terkunci`; the founder did not know the PIN or password, then approved provisioning a disposable credential. `WP3_TEST_PASSWORD=… npm run provision:seed --workspace @workshop-pos/auth` → `users=4 credentials_created=0 credentials_updated=4` against the dev DB only (value never recorded). Sign-in as `owner@example.com` through `Lupa PIN? Masuk dengan kata sandi` succeeded and enrolled a fresh 6-digit device PIN. The fallback runs `forgetDevice` → `clearPersonalCaches`, which deletes `cached_orders`, so the on-screen list below came from a fresh server refresh |
@@ -1264,6 +1264,92 @@ The two branch-order regressions found in review are locked by tests: a list-onl
 
 ---
 
+### 7.47 Final phone/web pilot and mobile-tablet waiver — Infinix X6882 (2026-12-01, worktree `test-meja-final-phone-web-pilot`)
+
+**Task class:** `sensitive` verification-only. Brief `.brief/final-phone-web-pilot-tablet-waiver.md`. No application, test, schema, migration, contract, dependency, CI, hook, Compose, ADR/PRD/decision-policy/work-package, or brief change. No `scripts/check.sh` or app test suite (no code change).
+
+**Candidate and environment**
+
+| Item | Observed |
+| --- | --- |
+| Candidate | `main` at `693d1cb` (`refactor(mobile): migrate order detail and customer list to Meja v6 (#35)`); installed debug app `com.example.workshoppos` 0.1.0 (versionCode 1), native shell installed/updated 2026-12-01 15:29, JS bundle served from Metro on the current tree (no native change between the shell build and `693d1cb`). Both dev servers were started in this worktree and their cwd was verified (`apps/mobile` for Metro, repo root for Next.js) |
+| Device | Infinix X6882, Android 14 / SDK 34, 1080 × 2460 px at 480 dpi (360 × 820 dp); `adb devices -l` state `device`, USB; **no emulator/AVD created or used**; no resolution spoofing |
+| Environment | Disposable `workshop_pos` database on loopback:55432 (E2E reset + seed), synthetic accounts and sales only; Next.js dev server on `127.0.0.1:3201` via `adb reverse tcp:3000 tcp:3201`; Metro on `127.0.0.1:8081`; all receipts/customer data synthetic |
+| Printer | Bonded `RPP02N` (ESC/POS, 58 mm) present in Android Settings; no 80 mm unit |
+
+**Phone flow matrix**
+
+| Flow | Result |
+| --- | --- |
+| Password login (Owner) | **PASS** — fresh app data, login form, synthetic credential accepted |
+| PIN enrollment and confirm | **PASS** — 6-digit synthetic PIN enrolled; `Lanjut` gated by six digits |
+| Lock on process restart | **PASS** — relaunch showed `Perangkat terkunci`; correct PIN unlocked |
+| Logout/sign-out | **NOT EXERCISED** — the pilot stopped at defect **D5** before the logout leg |
+| Five tabs | **PASS** — Beranda, Pesanan, Jual (center), Stok, Lainnya |
+| Mechanic four-tab variant | **NOT EXERCISED** — only the Owner shell was signed in; the Mechanic variant (no Jual) remains `NOT VERIFIED`, and the pilot stopped at D5 before a role switch |
+| Beranda summary/actions/menu | **PASS** — `Transaksi 3`, `Penjualan Rp 832.500`, `Perlu tindakan 1` above the `Stok menipis` row; after the stock restore it showed `Perlu tindakan 0` / `Tidak ada tindakan` |
+| Jual catalog/cart bar/sheet | **PASS** — `BRK-001` stock tile, add announcement `Total Rp 277.500` matching the cart bar, sheet totals and `Lanjut bayar` |
+| Payment exact and cash change | **PASS** — before a tender the apply action was disabled with `Masukkan jumlah`; `Uang pas` → `277500 · Uang diterima` enabled it; a Rp 300.000 tender showed `Kembalian Rp 22.500` and enabled `Bayar Rp 277.500`; server order `INV/2026/000005` PAID 277500, payment CASH amount 277500 change 22500, stock 20→19 |
+| Receipt preview/share/PDF | **PASS** — `58 mm · 32 kolom`, 32-dash rules, `Tunai diterima Rp 300.000` / `Kembali Rp 22.500`; share sheet offered `struk-INV-2026-000005.txt`; PDF share sheet offered `<uuid>.pdf` |
+| 58 mm print | **APP-REPORTED PASS; PHYSICAL PAPER NOT VERIFIED** — Android 12+ nearby-devices prompt granted, picker listed only `RPP02N`, print returned `Struk dikirim ke printer.` and the reprint carried `SALINAN`. No paper capture/observation was made in this session, so alignment/cut/legibility are **NOT VERIFIED**. A physical observation brief is ready (`.brief/final-58mm-paper-observation.md`); the founder will observe the next print |
+| Pesanan list/detail (D1) | **PASS** — four server rows survived opening `INV/2026/000004` and `Muat ulang`; detail showed status, customer/vehicle, subtotal/PPN/total/paid/balance, lines, no-payment state |
+| Offline chip/banner/local sale | **PASS** — `Offline`, offline banner, `Stok sementara 19`, local receipt `SALINAN LOKAL — BELUM TERSINKRON` with `LOKAL-…` number |
+| Auto-sync | **PASS** — reconnect turned the local receipt into `INV/2026/000006`; server PAID once, no duplicate |
+| Stock conflict and override | **PASS** — server stock forced to 0; offline sale surfaced `Stok tidak mencukupi: lokal 1, server 0`; `Setujui dengan override` + reason produced `INV/2026/000007` and ledger `SALE_DECREMENT 0→-1 override=true` |
+| Stok list | **PASS (tap-through)** — `Stok server`, 19 then 20 after the synthetic restore. The `Ketuk untuk penyesuaian stok` row opens an `Alert` that explains adjustment is web-only and append-only; the row label itself does not state that reason. The zero-stock tile rendered `Stok habis`, but its programmatic disabled state and tap behavior were **NOT VERIFIED** |
+| Pelanggan / Kendaraan | **PASS** — masked phone `0812••••7890`, `Tidak ditemukan` search state, vehicle list `B1234XYZ`, history 4 visits / Rp 1.332.000 |
+| Customer/vehicle pickers | **PASS** — masked customer row, `Gunakan pelanggan umum`, vehicle row `B1234XYZ`, selected customer/vehicle carried into the sale |
+| Outlet switch | **NOT EXERCISED** — the staff snapshot contains one outlet, so `OutletSwitcher` renders nothing; the pilot stopped at D5 before adding a second synthetic outlet |
+| Pending sync queue | **PASS** — empty after auto-sync; conflict row resolved explicitly |
+| Empty/error/print-failure states | **PARTIAL / NOT VERIFIED** — customer-search empty and offline banner render; no network/catalog error screen and no print-failure state were exercised, so those states remain `NOT VERIFIED` |
+
+**Font-scale check (main flow matrix ran at the device value `0.85`; the 1.0 and 1.15 passes cover only Beranda, Jual, and payment)**
+
+| `font_scale` | Result |
+| --- | --- |
+| `0.85` | Current device value and restored after the run; whether the OEM default is 0.85 is **NOT VERIFIED** |
+| `1.0` | **PASS** — Beranda, Jual, and payment rendered without clipping; payment showed all four key rows, `Hapus semua`, and the pinned action bar at 360 × 820 dp. Pesanan was not opened at 1.0 |
+| `1.15` | **FAIL (defect D5)** — on the payment screen the 4th keypad row (`000`/`0`/backspace) sits below the fold at rest, its cards are cut at the viewport edge, and `Hapus semua` is off-screen; no scroll cue is visible. The pinned bar does not overlap the `0` key (bar y=2256, key bottom y=2217); reachability after a swipe is **NOT VERIFIED**. Beranda and Jual were readable at 1.15. Payment captures at 1.15 are retained in the seller-workstation evidence bundle outside the repository (not shipped) |
+
+**Defect D5 (recorded, not patched)**
+
+- **Surface:** payment screen at `font_scale 1.15`, 360 × 820 dp.
+- **Repro:** unlock → Jual → add `BRK-001` → cart sheet → `Lanjut bayar` → observe the bottom keypad row and `Hapus semua` against the pinned `Batal` / `Masukkan jumlah` bar.
+- **Expected:** no control is half-cut at rest. If 1.15 forces scrolling, the cut must fall between rows, a scroll cue must be visible, and the pinned bar must occlude nothing (DESIGN keypad-fit rule).
+- **Observed:** at rest the 4th keypad row (`000`/`0`/backspace) sits below the fold and its cards are cut at the viewport edge; `Hapus semua` is off-screen. The pinned bar starts at y=2256 and the `0` key bounds end at y=2217, so the bar itself does not overlap the key — the loss is the scroll viewport height. A swipe was not performed, so whether the row can be brought fully above the bar is **NOT VERIFIED**.
+- **Severity:** high for large-text users; the brief treats a surface that is not fully visible at the supported setting as a defect, so the font-scale leg is not a pass. A separate sensitive fix brief has been created (`.brief/fix-d5-payment-font-scale.md`); no code was changed here.
+
+**Recorded visual observations (not patched, not counted as verified)**
+
+- **Jual grid:** with the one seeded product the tile stretches to the full row (`flexBasis: 48%` plus `flexGrow: 1`), while the design contract calls for a 2-column phone grid. Multi-item and odd-count density were not available to test; this needs a designer ruling or a separate fix brief.
+- **Pesanan status chip:** server-order rows render the status chip across the row width, while local rows render it compact. Same screen, two presentations; recorded for design disposition.
+- **`Simpan PDF` filename:** the PDF share sheet offered a UUID `.pdf` name rather than the order number; minor, recorded for a separate fix brief.
+- **Login with the IME open:** the fresh-login capture showed the primary action near/below the keyboard; the flow completed after dismissing the keyboard. Whether `Masuk` is reachable without dismissing the IME is **NOT VERIFIED**.
+
+**D1–D4 remain intact:** the order-list/detail/refresh row persistence (D1), the 360 dp payment layout and pinned apply action (D2), the Beranda action count matching the rendered row (D3), and the add-to-cart announcement matching the taxed cart bar (D4) were all re-observed in this run.
+
+**Web evidence (Chromium, Playwright + axe)**
+
+- `npx playwright test tests/e2e/web-parity.spec.ts tests/e2e/a11y.spec.ts tests/e2e/meja-responsive.spec.ts --project=chromium` (run from `apps/web`) → **7 passed in 1.4 m**.
+- The named command gives **76 axe analyses**: **60** at the five widths (`web-parity`: (login + 11 modules) × 5) and **16** at Playwright's default 1280 × 720 (`a11y`: login + 15 back-office routes). **0 violations.**
+- A transient Playwright/axe script, run from `apps/web` after the named suite and deleted afterwards (no repository file left), added **20** analyses: `/orders/new`, `/orders/:id`, `/reports?report=payment-mix`, `/reports?report=end-of-day` at 320/390/768/1024/1440, **0 violations**. The JSON artifact is retained in the seller-workstation evidence bundle.
+- Total axe analyses: **96** (80 across the five widths + 16 at 1280 × 720). Page-level horizontal overflow checks: **90** (web-parity 60 + meja-responsive 10 + supplemental 20), **0** nonzero. Target-size checks stayed at the existing 44 px web floor (60 checks).
+- This is web evidence; it is **not** mobile-tablet evidence.
+
+**Mobile tablet disposition**
+
+**`NOT VERIFIED` / buyer acceptance.** **Founder decision 2026-12-01:** tablet is accepted as `NOT VERIFIED` / buyer acceptance and is not a release gate. No physical tablet was available and no emulator or resolution change was used. Unverified surfaces: tablet rail and two-pane Jual layout at ≥768 dp, tablet touch ergonomics, tablet font scaling, orientation behavior. The implementation was not disabled or altered. If the founder later makes tablet a hard release gate, this task stops and a separate tablet pilot or phone-layout fallback brief is required; it is not silently waived as a pass.
+
+**Excluded by founder decision:** TalkBack and 80 mm printing remain **NOT VERIFIED**; no accessibility sign-off or 80 mm claim is made.
+
+**Harness notes:** one dev-only LogBox warning (`Linking did not produce an initial navigation state`) appeared after `pm clear` and was dismissed; the flow continued and no product error was observed. Rapid ADB taps on the lock keypad remained under-registered; taps spaced ≥1.1 s worked. Neither is counted as a product defect.
+
+**Gate verdicts:** `qa-engineer` initially **BLOCKED** on count attribution, the unattributed supplemental set, and missing empty/error/loading coverage; corrections were applied. `designer` initially **BLOCKED** on the Stok wording, missing loading/empty-payment/zero-stock evidence, font-scale bounds, and the D5 expected clause; corrections were applied. `tech-writer` **PASS** after two optional nits; `security-reviewer` **PASS** with no PII/credential findings; `completion-auditor` **`complete`** with no blocking omissions. The separate D5 fix brief is a founder/Main action: `.brief/` is outside this task's owned paths, so it was not created here.
+
+**NOT VERIFIED:** physical 58 mm paper, TalkBack, 80 mm, tablet layout, Mechanic four-tab variant, logout, outlet switch, iOS, dark mode, 12-digit/60-character device fixtures, multi-item Jual grid density, zero-stock tile disabled/tap state, loading skeletons, empty payment/cart, network/catalog error and print-failure states, login action reachability with the IME open, payment scroll reachability at 1.15, every surface other than Beranda/Jual/payment at 1.0 and 1.15 (Pesanan, Stok, Pelanggan, Kendaraan, pickers, receipt, sync queue), and release-APK behavior (the pilot used a debug build with the JS bundle from Metro).
+
+---
+
 ## 8. Approved kickoff decisions
 
 Recorded 2026-11-26 from the product owner. These close the corresponding open questions for implementation; they do not replace legal or tax counsel.
@@ -1290,7 +1376,7 @@ Recorded 2026-11-26 from the product owner. These close the corresponding open q
 4. WP1–WP9 are merged to `main` (WP9 PR #10, `98b17e0`); FR-071 branding wiring is merged as PR #11 (`a7dab6e`); no merge action remains.
 5. The buyer must run the hardware pilot on a real Android device and its 58/80 mm printers, repeat TalkBack/touch-target checks, re-measure production-sized RTO, exercise an off-host restore, and attach a monitoring/alert route. No emulator result is accepted.
 6. The buyer must repeat the checklist on a clean host and complete the account/domain/credential transfer, signed manifest, and tag. Those items are deliberately not marked complete here.
-7. P0 web Meja parity is implemented on `feat/meja-v6-web-parity` (§7.41) and the unused WP3 CSS block/`--auth-*` aliases are already removed (§7.42). Mobile legacy-screen Meja parity is implemented on `feat/meja-mobile-legacy` (§7.43). The Meja v6 real-device pilot ran on 2026-12-01 (§7.44) and found blocking defects **D1** (an opened order detail removed that order from the cached Pesanan list and Beranda summary) and **D2** (payment keypad/apply control clipped at 360 dp), plus recorded defects D3/D4. The combined sensitive fix task is implemented and re-checked on the Infinix X6882 at 360 × 820 dp (§7.45): D1–D4 pass their regression tests and the device legs; physical 58 mm paper, TalkBack, 80 mm, tablet, and font-scale variations remain **NOT VERIFIED**. The remaining mobile order-detail/customer parity gap from §7.44 is closed on `fix/meja-order-customer-parity` (§7.46); the pilot as a whole is still **not a pass** until the physical 58 mm/TalkBack/80 mm/tablet/font-scale surfaces are verified.
+7. P0 web Meja parity is implemented on `feat/meja-v6-web-parity` (§7.41) and the unused WP3 CSS block/`--auth-*` aliases are already removed (§7.42). Mobile legacy-screen Meja parity is implemented on `feat/meja-mobile-legacy` (§7.43). The Meja v6 real-device pilot ran on 2026-12-01 (§7.44) and found blocking defects **D1** (an opened order detail removed that order from the cached Pesanan list and Beranda summary) and **D2** (payment keypad/apply control clipped at 360 dp), plus recorded defects D3/D4. The combined sensitive fix task is implemented and re-checked on the Infinix X6882 at 360 × 820 dp (§7.45): D1–D4 pass their regression tests and the device legs; physical 58 mm paper, TalkBack, 80 mm, and tablet remain **NOT VERIFIED**; font scale 1.15 now fails **D5** (§7.47). The remaining mobile order-detail/customer parity gap from §7.44 is closed on `fix/meja-order-customer-parity` (§7.46); the pilot as a whole is still **not a pass** until the physical 58 mm/TalkBack/80 mm/tablet surfaces are verified and font scale passes at supported settings.
 
 ---
 

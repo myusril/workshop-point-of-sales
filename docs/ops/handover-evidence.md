@@ -295,6 +295,37 @@ Residual risks recorded in `docs/STATUS.md` §7.45: `getCachedOrder` is ID-only 
 
 ---
 
+## WP9F — Final phone/web pilot and tablet waiver (2026-12-01)
+
+Verification-only run in Orca worktree `test-meja-final-phone-web-pilot`; brief `.brief/final-phone-web-pilot-tablet-waiver.md`. No application, test, schema, contract, dependency, CI, or Compose change. Captures stayed outside the repository; no credential, PIN, token, device serial/MAC, or real personal data is reproduced here.
+
+| Item | Observed |
+| --- | --- |
+| Candidate | `main` at `693d1cb` (Meja order-detail/customer-list parity, PR #35); debug app 0.1.0 (versionCode 1), native shell installed/updated 2026-12-01 15:29, JS bundle from Metro on the current tree. Both dev servers were started in this worktree; cwd verified (`apps/mobile` for Metro, repo root for Next.js) |
+| Device | Infinix X6882, Android 14/SDK 34, 1080 × 2460 px at 480 dpi (360 × 820 dp); `adb devices -l` state `device`, USB; no emulator/AVD, no resolution spoofing |
+| Environment | Disposable `workshop_pos` DB on loopback:55432 (E2E reset + seed), local Next.js on 127.0.0.1:3201 via `adb reverse tcp:3000 tcp:3201`, Metro 8081; synthetic accounts/sales only |
+| Auth | Password login PASS; PIN enrollment/confirm PASS; lock on relaunch PASS; logout **NOT EXERCISED** (stopped at D5); Mechanic four-tab variant **NOT EXERCISED** (only the Owner shell was signed in) |
+| Five tabs / Beranda | PASS — Beranda, Pesanan, Jual, Stok, Lainnya; summary `3` / `Rp 832.500`, action count matched the `Stok menipis` row |
+| Sale/payment/receipt | PASS — `INV/2026/000005` PAID 277500; cash 300000 → change 22500; 58 mm 32-column preview; share `.txt` and PDF fallback opened |
+| Offline/auto-sync | PASS — offline chip/banner, `Stok sementara`, local `LOKAL-…` receipt, reconnect produced `INV/2026/000006` once |
+| Conflict/override | PASS — server stock 0 → blocking conflict; Owner override with reason produced `INV/2026/000007`, ledger `0→-1 override=true` |
+| Pesanan/detail (D1) | PASS — rows survived detail open + refresh |
+| Stok / Pelanggan / Kendaraan / pickers | PASS with gap — masked phone, empty search, vehicle history, customer/vehicle pickers; the Stok row opens an alert (web-only adjustment), while the zero-stock tile's disabled/tap state is **NOT VERIFIED** |
+| Outlet switch | **NOT EXERCISED** — one outlet in the staff snapshot; stopped at D5 before adding a second synthetic outlet |
+| 58 mm print | **APP-REPORTED PASS; PHYSICAL PAPER NOT VERIFIED** — picker listed only `RPP02N`, `Struk dikirim ke printer.`, `SALINAN` on reprint; no paper photograph/observation. A physical observation brief is ready (`.brief/final-58mm-paper-observation.md`) |
+| Font scale | Main matrix at `0.85` (current/restored; OEM default NOT VERIFIED); `1.0` PASS on Beranda/Jual/payment only; `1.15` **FAIL (D5)** — 4th keypad row below the fold at rest, `Hapus semua` off-screen, no scroll cue; swipe reachability and keypad operability at 1.15 **NOT VERIFIED**. Pesanan and the other phone surfaces were not exercised at 1.0/1.15 |
+| Web | Playwright + axe: **7 tests passed**; **96** analyses (80 across 320/390/768/1024/1440 — 60 named + 20 transient supplemental — plus 16 at 1280 × 720), **0 violations**; **90** overflow checks, **0**; this is web evidence, not mobile-tablet evidence |
+| Tablet | **NOT VERIFIED / buyer acceptance** — rail/two-pane ≥768 dp, touch ergonomics, font scaling, orientation; no emulator or resolution simulation, no layout claim |
+| Excluded | TalkBack **NOT VERIFIED**; 80 mm **NOT VERIFIED**; loading skeletons, empty payment/cart, zero-stock tile disabled state, network/catalog error and print-failure states, and release-APK behavior **NOT VERIFIED** (debug dev bundle) |
+
+**Defect D5 (font scale 1.15, payment):** at rest the 4th keypad row (`000`/`0`/backspace) sits below the fold, its cards are cut at the viewport edge, and `Hapus semua` is off-screen with no visible scroll cue. The pinned bar starts at y=2256 and the `0` key ends at y=2217, so the bar does not overlap the key; the loss is the scroll viewport height. A swipe was not performed, so reachability is **NOT VERIFIED**. The brief treats a surface that is not fully visible at the supported setting as a defect. Not patched here; a separate sensitive fix brief has been created (`.brief/fix-d5-payment-font-scale.md`). Payment captures at 1.15 are retained in the seller-workstation evidence bundle outside the repository (not shipped).
+
+**Recorded visual observations (not patched):** with the one seeded product the Jual tile stretches full-width (`flexBasis: 48%` + `flexGrow: 1`) against the 2-column phone contract; multi-item/odd-count density is **NOT VERIFIED**. Pesanan server rows render the status chip across the row while local rows render it compact. `Simpan PDF` offers a UUID `.pdf` name instead of the order number. The fresh-login capture with the IME open showed the `Masuk` action near/below the keyboard; reachability without dismissing the keyboard is **NOT VERIFIED** (the flow completed after dismissing it).
+
+**Tablet waiver:** mobile tablet is not claimed as tested or ready. **Founder decision 2026-12-01:** accepted as `NOT VERIFIED` / buyer acceptance and not a release gate; this record keeps it as an explicit buyer-acceptance gap. If tablet becomes a release gate, this task stops and a separate tablet pilot/fallback brief is required.
+
+---
+
 ## Independent review dispositions
 
 | Reviewer | Finding | Disposition |
@@ -321,7 +352,7 @@ Residual risks recorded in `docs/STATUS.md` §7.45: `getCachedOrder` is ID-only 
 | Licenses/assets/notices (E1–E3, E6) | pass; transfer/deletion blocked |
 | Backup/restore (F1) | pass on the drill dataset; production-sized RTO and off-host restore not verified |
 | Alerts/deploy/accounts (F2–F4, G) | blocked / buyer-owned |
-| Accessibility (web) | pass (axe + keyboard/contrast); mobile TalkBack/48 dp NOT VERIFIED; 58 mm printing evidenced with H1/H2/H5/H6 defects |
+| Accessibility (web) | pass (axe + keyboard/contrast); mobile TalkBack/48 dp NOT VERIFIED; font scale 1.15 fails **D5** (§WP9F); 58 mm printing evidenced with H1/H2/H5/H6 defects |
 | Final manifest/tag (H2–H3) | blocked — founder/buyer action |
 
 M3 is **not** claimed complete: the web sign-off and restore drill are evidenced, FR-071 branding is wired, and 58 mm direct printing is evidenced with H1/H2/H5/H6 defects (see §WP9B). Mobile TalkBack/48 dp, 80 mm printing, production-sized RTO, buyer account transfer, remote CI, and the signed manifest remain open.
