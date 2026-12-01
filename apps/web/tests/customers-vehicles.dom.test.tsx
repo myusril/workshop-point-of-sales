@@ -167,7 +167,11 @@ describe("customer list", () => {
     );
 
     // Active row: Ubah + Data pribadi. Anonymized row: Data pribadi only.
-    expect(html.match(/bo-icon-button/g)).toHaveLength(3);
+    // The ruled table and the stacked record list are separate DOM branches;
+    // each carries the same three triggers for its own viewport.
+    const [tableHtml, recordsHtml = ""] = html.split('<ul class="bo-records"');
+    expect(tableHtml.match(/bo-icon-button/g)).toHaveLength(3);
+    expect(recordsHtml.match(/bo-icon-button/g)).toHaveLength(3);
     expect(html).toContain('aria-label="Ubah Budi Santoso"');
     expect(html).toContain('aria-label="Data pribadi Budi Santoso"');
     expect(html).toContain(`aria-label="Data pribadi ${ANONYMIZED_CUSTOMER_NAME}"`);

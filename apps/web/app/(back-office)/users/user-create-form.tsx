@@ -6,6 +6,9 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { NETWORK_ERROR_MESSAGE, readApiError, type FormErrorState } from "@/components/auth/api-error";
 import { ASSIGNABLE_ROLES, OUTLET_SCOPED_ROLES, ROLE_LABELS } from "@/components/auth/labels";
+import { Field } from "@/components/back-office/field";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 interface UserCreateFormProps {
   outlets: Outlet[];
@@ -129,17 +132,17 @@ export function UserCreateForm({ outlets }: UserCreateFormProps) {
     : [];
 
   return (
-    <section className="wp3-panel" aria-labelledby="create-user-title" id="tambah-pengguna">
-      <div className="wp3-panel__header">
-        <h2 className="wp3-panel__title" id="create-user-title">
+    <section className="bo-panel" aria-labelledby="create-user-title" id="tambah-pengguna">
+      <div className="bo-panel__header">
+        <h2 className="bo-panel__title" id="create-user-title">
           Tambah pengguna
         </h2>
-        <span className="wp3-panel__meta">Peran Pemilik hanya dibuat lewat penyediaan akun.</span>
+        <span className="bo-panel__meta">Peran Pemilik hanya dibuat lewat penyediaan akun.</span>
       </div>
-      <div className="wp3-panel__body">
+      <div className="bo-panel__body">
         {error ? (
           <div
-            className="wp3-alert wp3-alert--danger"
+            className="bo-alert bo-alert--danger"
             role="alert"
             ref={summaryRef}
             tabIndex={-1}
@@ -157,19 +160,15 @@ export function UserCreateForm({ outlets }: UserCreateFormProps) {
         ) : null}
 
         {success ? (
-          <p className="wp3-alert wp3-alert--success" role="status">
+          <p className="bo-alert bo-alert--success" role="status">
             {success}
           </p>
         ) : null}
 
         <form onSubmit={submit} aria-busy={pending} noValidate>
-          <div className="wp3-form-grid">
-            <div className="wp3-field">
-              <label className="wp3-label" htmlFor={`${fieldId}-name`}>
-                Nama
-              </label>
-              <input
-                className="wp3-input"
+          <div className="bo-form-grid">
+            <Field label="Nama" htmlFor={`${fieldId}-name`} required error={nameError}>
+              <Input
                 id={`${fieldId}-name`}
                 name="name"
                 value={fields.name}
@@ -179,19 +178,10 @@ export function UserCreateForm({ outlets }: UserCreateFormProps) {
                 aria-describedby={nameError ? `${fieldId}-name-error` : undefined}
                 required
               />
-              {nameError ? (
-                <p className="wp3-field-error" id={`${fieldId}-name-error`}>
-                  {nameError}
-                </p>
-              ) : null}
-            </div>
+            </Field>
 
-            <div className="wp3-field">
-              <label className="wp3-label" htmlFor={`${fieldId}-email`}>
-                Email
-              </label>
-              <input
-                className="wp3-input"
+            <Field label="Email" htmlFor={`${fieldId}-email`} required error={emailError}>
+              <Input
                 id={`${fieldId}-email`}
                 name="email"
                 type="email"
@@ -202,19 +192,15 @@ export function UserCreateForm({ outlets }: UserCreateFormProps) {
                 aria-describedby={emailError ? `${fieldId}-email-error` : undefined}
                 required
               />
-              {emailError ? (
-                <p className="wp3-field-error" id={`${fieldId}-email-error`}>
-                  {emailError}
-                </p>
-              ) : null}
-            </div>
+            </Field>
 
-            <div className="wp3-field">
-              <label className="wp3-label" htmlFor={`${fieldId}-username`}>
-                Nama pengguna (opsional)
-              </label>
-              <input
-                className="wp3-input"
+            <Field
+              label="Nama pengguna (opsional)"
+              htmlFor={`${fieldId}-username`}
+              hint="Huruf kecil, angka, titik, garis bawah, atau tanda hubung. Bisa dipakai untuk masuk."
+              error={usernameError}
+            >
+              <Input
                 id={`${fieldId}-username`}
                 name="username"
                 value={fields.username}
@@ -223,24 +209,22 @@ export function UserCreateForm({ outlets }: UserCreateFormProps) {
                 autoCapitalize="none"
                 spellCheck={false}
                 aria-invalid={usernameError ? true : undefined}
-                aria-describedby={`${fieldId}-username-help${usernameError ? ` ${fieldId}-username-error` : ""}`}
+                aria-describedby={
+                  usernameError
+                    ? `${fieldId}-username-error`
+                    : `${fieldId}-username-hint`
+                }
               />
-              <p className="wp3-reason" id={`${fieldId}-username-help`}>
-                Huruf kecil, angka, titik, garis bawah, atau tanda hubung. Bisa dipakai untuk masuk.
-              </p>
-              {usernameError ? (
-                <p className="wp3-field-error" id={`${fieldId}-username-error`}>
-                  {usernameError}
-                </p>
-              ) : null}
-            </div>
+            </Field>
 
-            <div className="wp3-field">
-              <label className="wp3-label" htmlFor={`${fieldId}-phone`}>
-                Nomor HP
-              </label>
-              <input
-                className="wp3-input"
+            <Field
+              label="Nomor HP"
+              htmlFor={`${fieldId}-phone`}
+              required
+              hint="Contoh: 0812 3456 7890."
+              error={phoneError}
+            >
+              <Input
                 id={`${fieldId}-phone`}
                 name="phone"
                 type="tel"
@@ -249,25 +233,21 @@ export function UserCreateForm({ outlets }: UserCreateFormProps) {
                 onChange={(event) => updateField("phone", event.target.value)}
                 autoComplete="tel"
                 aria-invalid={phoneError ? true : undefined}
-                aria-describedby={`${fieldId}-phone-help${phoneError ? ` ${fieldId}-phone-error` : ""}`}
+                aria-describedby={
+                  phoneError ? `${fieldId}-phone-error` : `${fieldId}-phone-hint`
+                }
                 required
               />
-              <p className="wp3-reason" id={`${fieldId}-phone-help`}>
-                Contoh: 0812 3456 7890.
-              </p>
-              {phoneError ? (
-                <p className="wp3-field-error" id={`${fieldId}-phone-error`}>
-                  {phoneError}
-                </p>
-              ) : null}
-            </div>
+            </Field>
 
-            <div className="wp3-field">
-              <label className="wp3-label" htmlFor={`${fieldId}-password`}>
-                Kata sandi sementara
-              </label>
-              <input
-                className="wp3-input"
+            <Field
+              label="Kata sandi sementara"
+              htmlFor={`${fieldId}-password`}
+              required
+              hint="Minimal 8 karakter, memuat huruf dan angka. Sampaikan kepada pengguna setelah akun dibuat."
+              error={passwordError}
+            >
+              <Input
                 id={`${fieldId}-password`}
                 name="password"
                 type="password"
@@ -275,25 +255,18 @@ export function UserCreateForm({ outlets }: UserCreateFormProps) {
                 onChange={(event) => updateField("password", event.target.value)}
                 autoComplete="new-password"
                 aria-invalid={passwordError ? true : undefined}
-                aria-describedby={`${fieldId}-password-help${passwordError ? ` ${fieldId}-password-error` : ""}`}
+                aria-describedby={
+                  passwordError
+                    ? `${fieldId}-password-error`
+                    : `${fieldId}-password-hint`
+                }
                 required
               />
-              <p className="wp3-reason" id={`${fieldId}-password-help`}>
-                Minimal 8 karakter, memuat huruf dan angka. Sampaikan kepada pengguna setelah akun dibuat.
-              </p>
-              {passwordError ? (
-                <p className="wp3-field-error" id={`${fieldId}-password-error`}>
-                  {passwordError}
-                </p>
-              ) : null}
-            </div>
+            </Field>
 
-            <div className="wp3-field">
-              <label className="wp3-label" htmlFor={`${fieldId}-role`}>
-                Peran
-              </label>
+            <Field label="Peran" htmlFor={`${fieldId}-role`} required error={roleError}>
               <select
-                className="wp3-select"
+                className="bo-select"
                 id={`${fieldId}-role`}
                 name="role"
                 value={role}
@@ -309,28 +282,23 @@ export function UserCreateForm({ outlets }: UserCreateFormProps) {
                   </option>
                 ))}
               </select>
-              {roleError ? (
-                <p className="wp3-field-error" id={`${fieldId}-role-error`}>
-                  {roleError}
-                </p>
-              ) : null}
-            </div>
+            </Field>
           </div>
 
           <fieldset
-            className="wp3-fieldset"
+            className="bo-fieldset"
             aria-describedby={`${fieldId}-outlets-help${outletError ? ` ${fieldId}-outlets-error` : ""}`}
           >
-            <legend className="wp3-label">Outlet</legend>
-            <p className="wp3-reason" id={`${fieldId}-outlets-help`}>
+            <legend className="bo-field__label">Outlet</legend>
+            <p className="bo-form-hint bo-form-hint--inline" id={`${fieldId}-outlets-help`}>
               {needsOutlet
                 ? "Kasir dan mekanik harus ditugaskan ke minimal satu outlet."
                 : "Pilih outlet yang dapat diakses pengguna. Admin dan Pemilik melihat semua outlet."}{" "}
               Outlet nonaktif tidak dapat ditugaskan.
             </p>
-            <div className="wp3-checkbox-list">
+            <div className="bo-checkbox-list">
               {outlets.map((outlet) => (
-                <label className="wp3-checkbox" key={outlet.id}>
+                <label className="bo-checkbox" key={outlet.id}>
                   <input
                     type="checkbox"
                     name="outletIds"
@@ -347,18 +315,18 @@ export function UserCreateForm({ outlets }: UserCreateFormProps) {
               ))}
             </div>
             {outletError ? (
-              <p className="wp3-field-error" id={`${fieldId}-outlets-error`}>
+              <p className="bo-field__error" id={`${fieldId}-outlets-error`}>
                 {outletError}
               </p>
             ) : null}
           </fieldset>
 
-          <div className="wp3-form-actions">
-            <button className="wp3-btn wp3-btn--primary" type="submit" disabled={pending}>
+          <div className="bo-form-actions">
+            <Button variant="primary" type="submit" disabled={pending}>
               {pending ? "Menyimpan…" : "Simpan pengguna"}
-            </button>
+            </Button>
             {pending ? (
-              <p className="wp3-reason" role="status">
+              <p className="bo-form-hint bo-form-hint--inline" role="status">
                 Menyimpan perubahan akses…
               </p>
             ) : null}

@@ -6,22 +6,14 @@ import type {
   SessionPayload,
 } from "@workshop-pos/contracts";
 import {
-  BarChart3,
-  Boxes,
-  LayoutDashboard,
   Menu,
-  Package,
   PanelLeftClose,
   PanelLeftOpen,
-  ScrollText,
-  Settings,
   Store,
   SunMoon,
-  Users,
   Wifi,
   WifiOff,
   X,
-  type LucideIcon,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import Link from "next/link";
@@ -43,11 +35,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   isBackOfficeNavItemActive,
-  type BackOfficeNavIcon,
   type BackOfficeNavItem,
 } from "@/lib/navigation";
 
 import { resolveActiveOutlet } from "./active-outlet";
+import { NavIcon } from "./nav-icon";
 
 const SIDEBAR_STORAGE_KEY = "wpos-sidebar-collapsed";
 
@@ -85,17 +77,6 @@ function writeCollapsedPreference(value: boolean): void {
   }
   for (const listener of collapseListeners) listener();
 }
-
-const NAV_ICONS: Record<BackOfficeNavIcon, LucideIcon> = {
-  home: LayoutDashboard,
-  catalog: Package,
-  inventory: Boxes,
-  users: Users,
-  outlets: Store,
-  reports: BarChart3,
-  audit: ScrollText,
-  settings: Settings,
-};
 
 interface BackOfficeShellProps {
   session: SessionPayload;
@@ -192,7 +173,6 @@ function SidebarContent({
       <nav className="bo-nav" aria-label="Navigasi utama">
         <ul className="bo-nav__list">
           {navItems.map((item) => {
-            const Icon = NAV_ICONS[item.icon];
             const active = isBackOfficeNavItemActive(item.href, pathname);
             return (
               <li key={item.href}>
@@ -203,7 +183,7 @@ function SidebarContent({
                   title={collapsed ? item.label : undefined}
                   onClick={onNavigate}
                 >
-                  <Icon aria-hidden="true" className="bo-nav__icon" />
+                  <NavIcon name={item.icon} className="bo-nav__icon" />
                   {collapsed ? (
                     <span className="bo-sr-only">{item.label}</span>
                   ) : (

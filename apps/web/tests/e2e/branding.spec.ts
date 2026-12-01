@@ -120,8 +120,8 @@ test.describe("FR-071 buyer branding", () => {
       await loginPage.goto("/login");
       await expect(loginPage.getByRole("heading", { level: 1, name: "Masuk" })).toBeVisible();
       await expect(loginPage).toHaveTitle(`Masuk — ${name}`);
-      await expect(loginPage.locator(".wp3-brand .product-brand__name")).toHaveText(name);
-      const loginLogo = loginPage.locator(".wp3-brand img");
+      await expect(loginPage.locator(".bo-login-brand .product-brand__name")).toHaveText(name);
+      const loginLogo = loginPage.locator(".bo-login-brand img");
       await expect(loginLogo).toBeVisible();
       const loaded = await loginLogo.evaluate(
         (image: HTMLImageElement) => image.complete && image.naturalWidth > 0,
@@ -270,8 +270,8 @@ test.describe("FR-071 buyer branding", () => {
     try {
       const loginPage = await anonymous.newPage();
       await loginPage.goto("/login");
-      await expect(loginPage.locator(".wp3-brand .product-brand__name")).toHaveText(name);
-      await expect(loginPage.locator(".wp3-brand img")).toHaveCount(0);
+      await expect(loginPage.locator(".bo-login-brand .product-brand__name")).toHaveText(name);
+      await expect(loginPage.locator(".bo-login-brand img")).toHaveCount(0);
     } finally {
       await anonymous.close();
     }

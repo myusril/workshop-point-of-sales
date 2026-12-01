@@ -732,17 +732,23 @@ test.describe("customer and vehicle screens", () => {
         await page.goto(target.path);
         await expect(page.getByRole("heading", { level: 1, name: target.heading })).toBeVisible();
         if (target.loaded === "caption") {
-          await expect(page.locator("table caption")).toBeVisible();
+          if (width < 768) {
+            // The ruled table is replaced by stacked records below 768 px.
+            await expect(page.locator(".bo-record").first()).toBeVisible();
+          } else {
+            await expect(page.locator("table caption")).toBeVisible();
+          }
         } else {
           await expect(page.getByRole("heading", { name: "Ringkasan kunjungan" })).toBeVisible();
         }
         await expectNoHorizontalOverflow(page);
 
         if (width === 320 && target.name === "vehicle-history") {
-          await expect(page.getByText("Lunas", { exact: true })).toBeVisible();
-          await expect(page.getByText("Belum lunas", { exact: true })).toBeVisible();
-          await expect(page.getByText("Dibatalkan", { exact: true })).toBeVisible();
-          await expect(page.getByText("+2 item lainnya")).toBeVisible();
+          const historyList = page.getByRole("list", { name: "Riwayat servis kendaraan" });
+          await expect(historyList.getByText("Lunas", { exact: true })).toBeVisible();
+          await expect(historyList.getByText("Belum lunas", { exact: true })).toBeVisible();
+          await expect(historyList.getByText("Dibatalkan", { exact: true })).toBeVisible();
+          await expect(historyList.getByText("+2 item lainnya")).toBeVisible();
         }
 
         await page.screenshot({

@@ -1,3 +1,5 @@
+import { Skeleton } from "@/components/ui/skeleton";
+
 const SKELETON_ROWS = 5;
 
 interface PageSkeletonProps {
@@ -18,38 +20,37 @@ interface PageSkeletonProps {
  */
 export function PageSkeleton({ label, testId, withFilterBar = false }: PageSkeletonProps) {
   return (
-    <div className="wp3-loading" role="status" aria-busy="true" data-testid={testId}>
-      <section className="wp3-panel">
-        <div className="wp3-panel__header">
-          <h2 className="wp3-panel__title">{label}</h2>
+    <div className="bo-stack" role="status" aria-busy="true" data-testid={testId}>
+      <section className="bo-panel">
+        <div className="bo-panel__header">
+          <h2 className="bo-panel__title">{label}</h2>
         </div>
         <div aria-hidden="true">
           {withFilterBar ? (
-            <div className="wp3-filterbar">
-              <div className="wp3-skeleton-field" />
-              <div className="wp3-skeleton-field" />
-              <div className="wp3-skeleton-field" />
-              <div className="wp3-skeleton-action" />
+            <div className="bo-filterbar">
+              <Skeleton className="h-11 w-full max-w-[280px] flex-1" />
+              <Skeleton className="h-11 w-full max-w-[220px] flex-1" />
+              <Skeleton className="h-11 w-36" />
             </div>
           ) : null}
-          <div className="wp3-panel__body">
-            <div className="wp3-skeleton-stack">
+          <div className="bo-panel__body">
+            <div className="bo-skeleton-stack">
               {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-                <div className="wp3-skeleton-row" key={index} />
+                <div className="bo-skeleton-row" key={index} />
               ))}
             </div>
           </div>
         </div>
       </section>
 
-      <section className="wp3-panel" aria-hidden="true">
-        <div className="wp3-panel__header">
-          <div className="wp3-skeleton-title" />
+      <section className="bo-panel" aria-hidden="true">
+        <div className="bo-panel__header">
+          <div className="bo-skeleton bo-skeleton-title" />
         </div>
-        <div className="wp3-panel__body">
-          <div className="wp3-skeleton-stack">
-            <div className="wp3-skeleton-line" />
-            <div className="wp3-skeleton-line" />
+        <div className="bo-panel__body">
+          <div className="bo-skeleton-stack">
+            <div className="bo-skeleton h-4 w-3/4" />
+            <div className="bo-skeleton h-4 w-1/2" />
           </div>
         </div>
       </section>

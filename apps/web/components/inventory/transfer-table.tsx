@@ -19,6 +19,7 @@ const TRANSFER_COLUMNS: DataTableColumn<StockTransfer>[] = [
   {
     id: "code",
     header: "Referensi",
+    mobilePrimary: true,
     cell: (transfer) => (
       <Link
         className="bo-cell-mono bo-link-inline"

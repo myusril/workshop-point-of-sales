@@ -296,8 +296,17 @@ test.describe("reports, export, audit, and settings", () => {
 
     const auditPage = await page.goto("/audit");
     expect(auditPage?.status()).toBe(403);
+    await expect(page.getByRole("heading", { level: 1, name: "Akses ditolak" })).toBeVisible();
+    await expect(page.getByTestId("permission-denied")).toContainText(
+      "Hanya Pemilik yang dapat membaca log audit.",
+    );
+
     const settingsPage = await page.goto("/settings");
     expect(settingsPage?.status()).toBe(403);
+    await expect(page.getByRole("heading", { level: 1, name: "Akses ditolak" })).toBeVisible();
+    await expect(page.getByTestId("permission-denied")).toContainText(
+      "Hanya Pemilik yang dapat mengubah pengaturan.",
+    );
   });
 
   test("denies the Admin audit and settings but allows export", async ({ context, page }) => {

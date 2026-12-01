@@ -32,6 +32,7 @@ const LEDGER_COLUMNS: DataTableColumn<LedgerEntry>[] = [
   {
     id: "product",
     header: "Produk",
+    mobilePrimary: true,
     cell: (entry) => (
       <div className="bo-cell-name">
         <span className="bo-cell-name__primary">{entry.productName}</span>

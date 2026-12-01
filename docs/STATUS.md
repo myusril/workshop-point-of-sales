@@ -996,6 +996,62 @@ The first full Playwright run (83 passed, 5 failed) overlapped the integration s
 
 **Frozen candidate status:** all requested implementation, design, code, security, and completion gates are green. Real-device, TalkBack, 80 mm, and cold start remain **NOT VERIFIED** and are not claimed as PASS. No push, deploy, production action, or brief deletion was performed.
 
+### 7.41 P0 Meja v6 web parity — remaining back-office modules (2026-12-01, branch `feat/meja-v6-web-parity`)
+
+**Scope delivered:** Beranda, login, Produk & Jasa, Pelanggan, Kendaraan (+ history), Stok (+ ledger, transfers/detail), Log audit, Pengguna, Outlet, and the audit/settings/users/outlets/inventory/orders permission-denied screens now share the Meja shell, tokens, page header, ruled table, and state language. Orders/reports keep their already-migrated composition; orders opts out of the shared stacked list because it owns a purpose-built mobile list.
+
+| Area | Delivered | Evidence |
+|---|---|---|
+| Shared `DataTable` | Adds a below-768 stacked record list (identity, labelled fields, numeric alignment, row actions) beside the ruled table; `mobileLabel` for sortable headers, `mobilePrimary` for identity, `stacked={false}` opt-out. Table and list are separate DOM branches so table semantics survive. | DOM tests in `back-office-components.test.tsx`; width sweep below |
+| Beranda | Page header with product wordmark + signed-in context, access facts (role/scope/active outlet), permission-filtered workbench tiles, explicit no-active-outlet warning. No invented metrics. | `web-parity.spec.ts` at 320/390/768/1024/1440; axe 0 |
+| Login | 380 px Meja card, token fields, required labels, lockout/error/loading states preserved. | `auth.spec.ts`, `branding.spec.ts`, login width+axe pass |
+| Pengguna | `DataTable` list, root-controlled Radix edit/deactivate dialogs, per-row unlock status, role/status chips, Outlet-only rename; owner protections and 403 page unchanged. | `users.spec.ts` (create/edit/deactivate/unlock/403); DOM/axe |
+| Outlet | `DataTable` list, one root-controlled edit dialog, status chips, empty/error states, create form on Meja fields. Backdrop clicks do not discard edits, matching the prior native dialog; Escape still closes. | `outlets.spec.ts` (create/edit/switch/403/focus return); DOM/axe |
+| Audit | Shared `DataTable`; action-led identity, before/after diff disclosure, explicit filtered-empty copy; read-only path unchanged. | `reports-audit-settings.dom.test.tsx`; axe |
+| Permission denied | Dedicated `forbidden.tsx` for audit and settings (plus the existing users/outlets/inventory/orders boundaries): real 403 plus Meja `PageHeader` + `PermissionDenied` Bahasa copy, never Next's English fallback. | `reports-audit-settings.spec.ts` asserts 403 + Indonesian title for Cashier; users/outlets 403 specs unchanged |
+| Catalog/customers/vehicles/inventory/transfers | Existing ruled tables now switch to stacked records below 768; long values wrap instead of clipping; PII masking, row actions, and dialogs unchanged. | width sweep + `customers-vehicles.dom.test.tsx` split-view action count |
+
+**Commands and observed output (focused, after final edit except where noted):**
+
+| Command | Observed |
+|---|---|
+| `npm run typecheck --workspace @workshop-pos/web` | green |
+| `npm run lint --workspace @workshop-pos/web` | green |
+| `npm run test:unit --workspace @workshop-pos/web` | **141/141 passed** (15 files) |
+| `npm run test:integration --workspace @workshop-pos/web` | **207/207 passed** (9 files) |
+| `npx playwright test` (web, focused pre-freeze) | **95/95 passed** (4.5 m), including `web-parity.spec.ts` 3/3 and the users/outlets dialog focus-return checks |
+| `web-parity.spec.ts` responsive sweep | 11 routes × 320/390/768/1024/1440: page `scrollWidth <= innerWidth`; 44 px control minimum; stacked records visible and table hidden below 768; no clipped record values |
+| `web-parity.spec.ts` axe sweep | 55 back-office route-width + 5 login = **60 axe analyses**, 0 WCAG 2.1/2.2 A/AA violations |
+| `bash scripts/check.sh` | recorded in §7.42 (frozen candidate) |
+
+**Preserved:** API route handlers, auth/session, RBAC and outlet scoping, customer/vehicle phone masking and edit-only full detail, settings/branding writes, inventory stock-in/adjustment/ledger/transfer actions, audit read-only behavior, money/stock/report calculations, and Zod validation. No schema, migration, seed, contract, dependency, CI, hook, Compose, ADR/PRD/decision/work-package, mobile, or brief change. No production/staging action and no brief deletion.
+
+**NOT VERIFIED**
+- **Mobile app:** out of scope; no mobile screen, device, or bundle was changed or run.
+- **TalkBack:** NOT VERIFIED; no screen-reader session on hardware.
+- **80 mm printing/preview:** NOT VERIFIED; no thermal hardware and no claim.
+- **Real usability testing:** none; axe and viewport measurement are automated evidence.
+
+**Residual risk:** responsive tables render an inactive duplicate of already-authorized row DOM (`display:none`) to preserve table semantics; no new field or access is introduced. Orders keeps its own stacked list, so any future order-list redesign must update both the feature list and its `stacked={false}` contract. The unused WP3 CSS layer and `--auth-*` aliases were removed in the same change; no dead legacy rules remain.
+
+### 7.42 P0 web parity frozen aggregate gate (2026-12-01)
+
+**Command:** `bash scripts/check.sh` on the frozen candidate. **Result:** `All gates passed.` (362.16 s; exit 0; final run after the designer copy correction, dead-WP3-CSS removal, and dialog backdrop-dismissal guard). The completion audit covered the same candidate **before** those presentation-only corrections; the designer and QA re-confirmed the corrected 403 copy and test coverage afterward. The build tail emitted every API and page route, including `/audit`, `/settings`, `/users`, `/outlets`, `/inventory/transfers`, and `/login`.
+
+A designer re-review of the audit/settings 403 repair found one copy-accuracy residual: the audit-denial hint claimed every page attempt was logged, while the page guard is `can()` + `forbidden()` and writes no audit row. The sentence was removed (recovery guidance only), `settings` copy was already accurate, and the focused `reports-audit-settings` + `web-parity` rerun passed **16/16**. The final gate above ran after that edit.
+
+| Gate evidence | Observed |
+|---|---|
+| Focused web typecheck / lint | green before freeze |
+| Focused web unit | 141/141 (15 files) |
+| Focused web integration | 207/207 (9 files) |
+| Focused web E2E | 95/95 (4.5 m), including 60 axe analyses and the dialog focus-return checks |
+| Aggregate gate | `All gates passed.`; license, typecheck, lint, unit, integration, E2E, and build steps completed in the documented order |
+| Working tree after build | `apps/web/next-env.d.ts` byte-identical to HEAD; no generated artifact left in the diff |
+| Dead legacy CSS | WP3 `.wp3-*` rules and `--auth-*` aliases removed; no product TSX or CSS consumer, and the pre-token hex palette is gone from `globals.css` |
+
+**Gate verdicts:** designer PASS after the audit/settings 403 repair; reviewer PASS after the focus-return, dialog-body, and unlock-remount repairs (focused re-review confirmed all three); security-reviewer PASS with no blockers; completion-auditor `complete` with no blocking omissions. **Not run:** `scripts/ci-local.sh` (no CI-path change). **NOT VERIFIED:** mobile app, TalkBack, 80 mm printing, real-device and real-usability behavior. No push, deploy, production access, or brief deletion.
+
 ## 8. Approved kickoff decisions
 
 Recorded 2026-11-26 from the product owner. These close the corresponding open questions for implementation; they do not replace legal or tax counsel.
@@ -1022,6 +1078,7 @@ Recorded 2026-11-26 from the product owner. These close the corresponding open q
 4. WP1–WP9 are merged to `main` (WP9 PR #10, `98b17e0`); FR-071 branding wiring is merged as PR #11 (`a7dab6e`); no merge action remains.
 5. The buyer must run the hardware pilot on a real Android device and its 58/80 mm printers, repeat TalkBack/touch-target checks, re-measure production-sized RTO, exercise an off-host restore, and attach a monitoring/alert route. No emulator result is accepted.
 6. The buyer must repeat the checklist on a clean host and complete the account/domain/credential transfer, signed manifest, and tag. Those items are deliberately not marked complete here.
+7. P0 web Meja parity is implemented on `feat/meja-v6-web-parity` (§7.41): every back-office module plus login now shares the shell, tokens, stacked records, and state language. Remaining product work: remove the unused WP3 CSS block, then run a real-device/TalkBack/80 mm pilot when hardware is available. Those surfaces remain **NOT VERIFIED**.
 
 ---
 

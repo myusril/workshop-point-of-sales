@@ -207,6 +207,59 @@ describe("DataTable", () => {
     expect(html).toContain("<thead");
     expect(html).not.toContain("<tbody><tr");
   });
+
+  it("renders a stacked record per row with the identity, labelled fields, and actions", () => {
+    const columns: DataTableColumn<Row>[] = [
+      ...tableColumns,
+      {
+        id: "actions",
+        header: "Aksi",
+        sticky: true,
+        cell: (row) => (
+          <button type="button" aria-label={`Ubah ${row.name}`}>
+            Ubah
+          </button>
+        ),
+      },
+    ];
+    const html = renderToStaticMarkup(
+      <DataTable
+        caption="Daftar produk uji"
+        columns={columns}
+        data={[{ id: "1", name: "Kampas rem depan", stock: 4 }]}
+        getRowKey={(row) => row.id}
+      />,
+    );
+
+    expect(html).toContain('class="bo-records"');
+    expect(html).toContain('class="bo-record__identity"');
+    expect(html).toContain('<dt class="bo-record__label">Stok</dt>');
+    expect(html).toContain("bo-record__value--numeric");
+    expect(html).toContain("bo-record__actions");
+    expect(html).toContain('aria-label="Ubah Kampas rem depan"');
+    expect(html.match(/>Kampas rem depan</g)?.length).toBe(2);
+  });
+
+  it("uses the explicit mobile label when the header is a node", () => {
+    const html = renderToStaticMarkup(
+      <DataTable
+        caption="Daftar produk uji"
+        columns={[
+          { id: "name", header: "Nama", cell: (row: Row) => row.name },
+          {
+            id: "stock",
+            header: <span>Stok</span>,
+            mobileLabel: "Stok item",
+            cell: (row: Row) => row.stock,
+          },
+        ]}
+        data={[{ id: "1", name: "Kampas rem depan", stock: 4 }]}
+        getRowKey={(row) => row.id}
+      />,
+    );
+
+    expect(html).toContain('<dt class="bo-record__label">Stok item</dt>');
+  });
 });
 
 

@@ -5,6 +5,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { NETWORK_ERROR_MESSAGE, readApiError, type FormErrorState } from "@/components/auth/api-error";
+import { Field } from "@/components/back-office/field";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 interface OutletCreateFormProps {
   outletCount: number;
@@ -78,19 +82,19 @@ export function OutletCreateForm({ outletCount }: OutletCreateFormProps) {
     : [];
 
   return (
-    <section className="wp3-panel" aria-labelledby="create-outlet-title" id="tambah-outlet">
-      <div className="wp3-panel__header">
-        <h2 className="wp3-panel__title" id="create-outlet-title">
+    <section className="bo-panel" aria-labelledby="create-outlet-title" id="tambah-outlet">
+      <div className="bo-panel__header">
+        <h2 className="bo-panel__title" id="create-outlet-title">
           Tambah outlet
         </h2>
-        <span className="wp3-panel__meta">
+        <span className="bo-panel__meta">
           {outletCount === 0 ? "Outlet pertama" : `${outletCount} outlet terdaftar`}
         </span>
       </div>
-      <div className="wp3-panel__body">
+      <div className="bo-panel__body">
         {error ? (
           <div
-            className="wp3-alert wp3-alert--danger"
+            className="bo-alert bo-alert--danger"
             role="alert"
             ref={summaryRef}
             tabIndex={-1}
@@ -108,19 +112,20 @@ export function OutletCreateForm({ outletCount }: OutletCreateFormProps) {
         ) : null}
 
         {success ? (
-          <p className="wp3-alert wp3-alert--success" role="status">
+          <p className="bo-alert bo-alert--success" role="status">
             {success}
           </p>
         ) : null}
 
         <form onSubmit={submit} aria-busy={pending} noValidate>
-          <div className="wp3-form-grid">
-            <div className="wp3-field">
-              <label className="wp3-label" htmlFor={`${fieldId}-name`}>
-                Nama outlet
-              </label>
-              <input
-                className="wp3-input"
+          <div className="bo-form-grid">
+            <Field
+              label="Nama outlet"
+              htmlFor={`${fieldId}-name`}
+              required
+              error={nameError}
+            >
+              <Input
                 id={`${fieldId}-name`}
                 name="name"
                 value={name}
@@ -129,19 +134,10 @@ export function OutletCreateForm({ outletCount }: OutletCreateFormProps) {
                 aria-describedby={nameError ? `${fieldId}-name-error` : undefined}
                 required
               />
-              {nameError ? (
-                <p className="wp3-field-error" id={`${fieldId}-name-error`}>
-                  {nameError}
-                </p>
-              ) : null}
-            </div>
+            </Field>
 
-            <div className="wp3-field">
-              <label className="wp3-label" htmlFor={`${fieldId}-phone`}>
-                Nomor HP (opsional)
-              </label>
-              <input
-                className="wp3-input"
+            <Field label="Nomor HP (opsional)" htmlFor={`${fieldId}-phone`} error={phoneError}>
+              <Input
                 id={`${fieldId}-phone`}
                 name="phone"
                 type="tel"
@@ -151,19 +147,10 @@ export function OutletCreateForm({ outletCount }: OutletCreateFormProps) {
                 aria-invalid={phoneError ? true : undefined}
                 aria-describedby={phoneError ? `${fieldId}-phone-error` : undefined}
               />
-              {phoneError ? (
-                <p className="wp3-field-error" id={`${fieldId}-phone-error`}>
-                  {phoneError}
-                </p>
-              ) : null}
-            </div>
+            </Field>
 
-            <div className="wp3-field">
-              <label className="wp3-label" htmlFor={`${fieldId}-address`}>
-                Alamat (opsional)
-              </label>
-              <textarea
-                className="wp3-input"
+            <Field label="Alamat (opsional)" htmlFor={`${fieldId}-address`} error={addressError}>
+              <Textarea
                 id={`${fieldId}-address`}
                 name="address"
                 rows={2}
@@ -172,17 +159,12 @@ export function OutletCreateForm({ outletCount }: OutletCreateFormProps) {
                 aria-invalid={addressError ? true : undefined}
                 aria-describedby={addressError ? `${fieldId}-address-error` : undefined}
               />
-              {addressError ? (
-                <p className="wp3-field-error" id={`${fieldId}-address-error`}>
-                  {addressError}
-                </p>
-              ) : null}
-            </div>
+            </Field>
           </div>
 
-          <fieldset className="wp3-fieldset">
-            <legend className="wp3-label">Status</legend>
-            <label className="wp3-checkbox">
+          <fieldset className="bo-fieldset">
+            <legend className="bo-field__label">Status</legend>
+            <label className="bo-checkbox">
               <input
                 type="checkbox"
                 checked={isActive}
@@ -192,12 +174,12 @@ export function OutletCreateForm({ outletCount }: OutletCreateFormProps) {
             </label>
           </fieldset>
 
-          <div className="wp3-form-actions">
-            <button className="wp3-btn wp3-btn--primary" type="submit" disabled={pending}>
+          <div className="bo-form-actions">
+            <Button variant="primary" type="submit" disabled={pending}>
               {pending ? "Menyimpan…" : "Simpan outlet"}
-            </button>
+            </Button>
             {pending ? (
-              <p className="wp3-reason" role="status">
+              <p className="bo-form-hint bo-form-hint--inline" role="status">
                 Menyimpan outlet…
               </p>
             ) : null}

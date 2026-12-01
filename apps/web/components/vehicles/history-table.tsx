@@ -29,7 +29,7 @@ function OrderLines({ order }: { order: HistoryOrder }) {
       </ul>
       {hidden.length > 0 ? (
         <details className="mt-1">
-          <summary className="cursor-pointer text-accent-ink">+{hidden.length} item lainnya</summary>
+          <summary className="bo-disclosure cursor-pointer text-accent-ink">+{hidden.length} item lainnya</summary>
           <ul className="mt-1">
             {hidden.map((line, index) => (
               <li className="bo-cell-sub" key={`${order.id}-rest-${index}`}>
