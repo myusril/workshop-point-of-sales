@@ -9,6 +9,7 @@ export {
   ErrorState,
 } from "./layout";
 export { Money, Plate, StatusPill } from "./money";
+export { Notice } from "./notice";
 export { RecordRow, DetailRow } from "./rows";
 export { Sheet, SummaryStrip } from "./surfaces";
 export type { SummaryItem } from "./surfaces";
