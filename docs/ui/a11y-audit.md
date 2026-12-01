@@ -141,6 +141,25 @@ The pilot also found a data-visibility defect (D1: cached order rows disappear a
 
 ---
 
+### 5.2 D1-D4 fix 360 dp re-check addendum (2026-12-01, non-TalkBack only)
+
+Measured on the attached Infinix X6882, Android 14, 360 × 820 dp, during the D1-D4 fix task (`docs/STATUS.md` §7.45). Visual/touch observation only; **not a TalkBack or accessibility sign-off**.
+
+| Check | Observed |
+| --- | --- |
+| Payment keypad at 360 dp | All four 56 dp key rows and `Hapus semua` rendered above the pinned action bar; no vertical clipping in the default payment state after the compact hero and pinned apply action |
+| Pinned action bar | `Batal` + the apply-tender/`Bayar` action remained visible; `Masukkan jumlah` was disabled with a visible label reason until digits were entered; `Uang pas` enabled `Tambahkan pembayaran`, and applying it enabled `Bayar Rp 277.500` |
+| Payment money truth | After applying a Rp 300.000 cash tender for a Rp 277.500 bill, the hero showed `Diterima Rp 300.000` / `Kembalian Rp 22.500`; the tender row and settle notice agreed |
+| Persistent offline status | `Offline` rendered in the payment job strip; the detailed offline explanation is not repeated elsewhere on this screen |
+| Beranda KPI/action list | `Perlu tindakan 1` rendered above the `Stok menipis` row |
+| Add-to-cart live region | `Kampas rem depan ditambahkan. Total Rp 277.500.` matched the cart bar |
+| Target sizes | 56 dp keypad/method/primary actions and 48 dp secondary controls remain from the shared tokens; not independently measured under TalkBack |
+| TalkBack | **NOT VERIFIED** — excluded by the founder; no focus/announcement/48 dp attestation from this run |
+| System font scaling / large text | **NOT VERIFIED** — the hero uses `numeric.xl` with fit-to-width (`adjustsFontSizeToFit`, `minimumFontScale` 0.7) so long values shrink rather than clip, but 200% scaling was not exercised |
+| 80 mm / tablet / iOS | **NOT VERIFIED** — no hardware/device class in this run |
+
+---
+
 ## 6. Not verified / limits
 
 - Real Android device TalkBack: the device was attached (Infinix X6882, Android 14) and TalkBack was enabled, but the founder directed it off before a flow walk; focus order, announcement order, and 48 dp measurement under TalkBack remain **NOT VERIFIED**. Device settings were restored.

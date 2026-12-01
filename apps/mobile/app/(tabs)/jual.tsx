@@ -90,6 +90,7 @@ export default function JualScreen() {
   const [reloadToken, setReloadToken] = useState(0);
   const [announcement, setAnnouncement] = useState<string | null>(null);
   const [highlighted, setHighlighted] = useState<string | null>(null);
+  const pendingAdd = useRef<string | null>(null);
   const [undoLine, setUndoLine] = useState<{
     line: (typeof cart.lines)[number];
     index: number;
@@ -141,6 +142,29 @@ export default function JualScreen() {
     };
   }, []);
 
+  useEffect(() => {
+    if (cart.lines.length === 0) {
+      pendingAdd.current = null;
+      // A checkout or the last removal empties the cart; the previous
+      // add-to-cart live-region copy must not outlive the cart it described.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setAnnouncement(null);
+    }
+  }, [cart.lines.length]);
+
+  useEffect(() => {
+    const name = pendingAdd.current;
+    if (!name) return;
+    if (!pricing) {
+      if (pricingError) pendingAdd.current = null;
+      return;
+    }
+    pendingAdd.current = null;
+    // The announcement must quote the same taxed total the cart bar renders,
+    // never an untaxed item price added to an already-taxed total.
+    setAnnouncement(`${name} ditambahkan. Total ${formatIdr(pricing.total)}.`);
+  }, [pricing, pricingError]);
+
   function requestCatalogRefresh() {
     if (refreshingCatalog) return;
     setRefreshingCatalog(true);
@@ -164,8 +188,7 @@ export default function JualScreen() {
 
   function handleAdd(item: CachedCatalogItem) {
     addItem(item);
-    const nextTotal = (pricing?.total ?? 0n) + BigInt(item.price);
-    setAnnouncement(`${item.name} ditambahkan. Total ${formatIdr(nextTotal)}.`);
+    pendingAdd.current = item.name;
     setHighlighted(item.id);
     clearTimeout(timer.current ?? undefined);
     timer.current = setTimeout(() => setHighlighted(null), 600);

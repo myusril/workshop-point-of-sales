@@ -273,6 +273,28 @@ Verification-only run in Orca worktree `test-meja-v6-device-pilot`; brief `.brie
 
 ---
 
+## WP9E — Meja v6 D1-D4 fix re-check on the Infinix X6882 (2026-12-01)
+
+Sensitive fix task in Orca worktree `fix-meja-device-d1-d4`; brief `.brief/fix-meja-v6-device-defects.md`. Evidence captures were kept outside the repository and are not shipped. No credential, PIN, session token, device serial/MAC, or real personal data is reproduced here.
+
+| Item | Observed |
+| --- | --- |
+| Candidate | `fix/meja-device-d1-d4` working tree (local commit after the frozen gate); production changes limited to `apps/mobile/src/db/{schema,repository}.ts`, `apps/mobile/src/ui/money.tsx`, `apps/mobile/app/jual/bayar.tsx`, and `apps/mobile/app/(tabs)/{index,jual}.tsx` |
+| Device | Infinix X6882, Android 14/SDK 34, 1080 × 2460 px at 480 dpi (360 × 820 dp), gesture navigation; `adb devices -l` state `device`; no emulator/AVD |
+| Environment | Disposable `workshop_pos_d1d4` database migrated, seeded, and provisioned with synthetic fixture accounts; Next.js dev server on `127.0.0.1:3201` via `adb reverse tcp:3000 tcp:3201`; Metro on `adb reverse tcp:8081 tcp:8081`; synthetic product/customer/vehicle only |
+| D1 | Two PAID server orders created; both details opened, then Pesanan refreshed: both rows remained. Airplane mode: both rows remained and the cached detail showed the full line/payment breakdown; reconnect + refresh kept both. Beranda showed `Transaksi 2` / `Penjualan Rp 555.000` while the server held two PAID orders |
+| D2 | At 360 × 820 dp all four 56 dp keypad rows and `Hapus semua` rendered above the pinned bar; the apply action was in the pinned bar, disabled with `Masukkan jumlah` until input. `Uang pas` showed raw digits `277500`, the taxed value `Rp 277.500`, and enabled the apply action; applying enabled `Bayar Rp 277.500`. A Rp 300.000 cash tender showed `Diterima Rp 300.000` / `Kembalian Rp 22.500` after applying |
+| D3 | Synthetic product-API stock adjustment 18→2 on the disposable database; Stok showed `2`; Beranda rendered `Perlu tindakan 1` above the `Stok menipis` row |
+| D4 | Add-to-cart announced `Kampas rem depan ditambahkan. Total Rp 277.500.`; cart bar showed `Rp 277.500`; the announcement is cleared when the cart empties |
+| 58 mm print | Bonded `RPP02N` appeared after the Android 12+ permission; reprint returned `Struk dikirim ke printer.` and the preview carried `SALINAN`. **Physical paper alignment/cut/legibility NOT VERIFIED** (no paper photograph/observation) |
+| Regression tests | `apps/mobile/tests/order-detail-cache.test.ts`, `payment-screen-360.test.tsx`, `beranda-action-count.test.tsx`, `jual-add-announcement.test.tsx` — all fail on the pre-fix code and pass after; full mobile suite 33 suites / 217 tests |
+| Gate | **PASS** — `bash scripts/check.sh` on the frozen candidate: exit 0, 334.37 s, `All gates passed.` License 1,779 locked packages; typecheck/lint clean; unit 720 (mobile 218, web 141, auth 208, contracts 79, core 57, db 11, design-tokens 6); integration 335 (web 207, auth 50, db 78); Playwright Chromium 95 passed; production build compiled. An earlier attempt stopped before E2E assertions because the device-run Next dev server held port 3201; it was stopped, and the gate was rerun after the follow-up announcement-clearing fix. `scripts/ci-local.sh` is absent and was not run |
+| NOT VERIFIED | Physical 58 mm paper, TalkBack (founder-excluded), 80 mm, tablet layout, system font-scale variations, iOS |
+
+Residual risks recorded in `docs/STATUS.md` §7.45: `getCachedOrder` is ID-only rather than outlet-scoped (pre-existing), the cached detail has no age cap/rewrite on server-side void, and the online Pesanan empty-state copy remains outside this brief.
+
+---
+
 ## Independent review dispositions
 
 | Reviewer | Finding | Disposition |

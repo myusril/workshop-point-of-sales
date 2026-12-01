@@ -165,10 +165,78 @@ function parseJson<T>(value: string | null, fallback: T): T {
   }
 }
 
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
+}
+
+/**
+ * Projects a list-shaped row from a detail payload. `cacheOrderDetail` uses it
+ * only for an order that is not in the cached list yet, so a newly opened detail
+ * still contributes a valid Pesanan row; the list refresh replaces it later.
+ */
+function projectListPayloadFromDetail(payload: unknown): unknown {
+  const detail = asRecord(payload);
+  if (!detail) return payload;
+  const customer = asRecord(detail.customer);
+  const vehicle = asRecord(detail.vehicle);
+  const technician = asRecord(detail.technician);
+  const lines = Array.isArray(detail.lines) ? detail.lines : [];
+  return {
+    id: detail.id,
+    orderNumber: detail.orderNumber ?? null,
+    kind: detail.kind,
+    status: detail.status,
+    outletId: detail.outletId,
+    outletName: detail.outletName,
+    customerName: customer?.name ?? null,
+    vehiclePlate: vehicle?.plate ?? null,
+    technicianName: technician?.name ?? null,
+    lineCount: lines.length,
+    total: detail.total,
+    paidTotal: detail.paidTotal,
+    balanceDue: detail.balanceDue,
+    createdAt: detail.createdAt,
+  };
+}
+
+/**
+ * D1 migration: earlier builds wrote the detail payload into the shared list
+ * `payload` column and set `detail=1`, so a list refresh could never repair the
+ * row. Add the separate detail column and move legacy rows across so both the
+ * list and the offline detail survive.
+ */
+async function migrateOrderDetailPayloads(db: SqlDatabase): Promise<void> {
+  const columns = await db.all<{ name: string }>("PRAGMA table_info(cached_orders)");
+  if (!columns.some((column) => column.name === "detail_payload")) {
+    await db.run("ALTER TABLE cached_orders ADD COLUMN detail_payload TEXT");
+  }
+  const legacy = await db.all<{ id: string; payload: string }>(
+    "SELECT id, payload FROM cached_orders WHERE detail = 1 AND detail_payload IS NULL",
+  );
+  if (legacy.length === 0) return;
+  await db.transaction(async (tx) => {
+    for (const row of legacy) {
+      const detail = parseJson<unknown>(row.payload, null);
+      if (detail === null) {
+        // A row whose payload cannot be parsed cannot be a readable detail.
+        // Mark it list-only so later launches stop re-projecting it.
+        await tx.run("UPDATE cached_orders SET detail = 0 WHERE id = ?", [row.id]);
+        continue;
+      }
+      await tx.run(
+        "UPDATE cached_orders SET payload = ?, detail_payload = ? WHERE id = ?",
+        [JSON.stringify(projectListPayloadFromDetail(detail)), row.payload, row.id],
+      );
+    }
+  });
+}
+
 export async function migrate(db: SqlDatabase): Promise<void> {
   for (const statement of SCHEMA_STATEMENTS) {
     await db.exec(statement);
   }
+  await migrateOrderDetailPayloads(db);
 }
 
 export async function getMeta(db: SqlDatabase, key: string): Promise<string | null> {
@@ -877,16 +945,17 @@ export async function cacheOrders(
   cachedAt: string,
 ): Promise<void> {
   await db.transaction(async (tx) => {
-    // Upsert list rows without replacing a cached detail: a previously opened
-    // order must stay readable offline after the list refreshes.
+    // The list row always carries a list payload. A cached detail lives in its
+    // own column, so a refresh repairs the list without discarding the detail
+    // that offline reading depends on.
     for (const order of orders) {
       await tx.run(
-        `INSERT INTO cached_orders (id, outlet_id, payload, detail, cached_at)
-         VALUES (?, ?, ?, 0, ?)
+        `INSERT INTO cached_orders (id, outlet_id, payload, detail, detail_payload, cached_at)
+         VALUES (?, ?, ?, 0, NULL, ?)
          ON CONFLICT (id) DO UPDATE SET
+           outlet_id = excluded.outlet_id,
            payload = excluded.payload,
-           cached_at = excluded.cached_at
-         WHERE cached_orders.detail = 0`,
+           cached_at = excluded.cached_at`,
         [order.id, outletId, JSON.stringify(order.payload), cachedAt],
       );
     }
@@ -901,15 +970,18 @@ export async function cacheOrderDetail(
   payload: unknown,
   cachedAt: string,
 ): Promise<void> {
+  // A detail opened for an order that is not in the list yet still needs a
+  // valid list-shaped row; an existing list payload is never overwritten here.
+  const listPayload = projectListPayloadFromDetail(payload);
   await db.run(
-    `INSERT INTO cached_orders (id, outlet_id, payload, detail, cached_at)
-     VALUES (?, ?, ?, 1, ?)
+    `INSERT INTO cached_orders (id, outlet_id, payload, detail, detail_payload, cached_at)
+     VALUES (?, ?, ?, 1, ?, ?)
      ON CONFLICT (id) DO UPDATE SET
        outlet_id = excluded.outlet_id,
-       payload = excluded.payload,
        detail = 1,
+       detail_payload = excluded.detail_payload,
        cached_at = excluded.cached_at`,
-    [id, outletId, JSON.stringify(payload), cachedAt],
+    [id, outletId, JSON.stringify(listPayload), JSON.stringify(payload), cachedAt],
   );
 }
 
@@ -917,11 +989,15 @@ export async function getCachedOrder(
   db: SqlDatabase,
   id: string,
 ): Promise<unknown | null> {
-  const rows = await db.all<{ payload: string }>(
-    "SELECT payload FROM cached_orders WHERE id = ?",
+  const rows = await db.all<{ payload: string; detail_payload: string | null }>(
+    "SELECT payload, detail_payload FROM cached_orders WHERE id = ?",
     [id],
   );
-  return rows[0] ? parseJson<unknown>(rows[0].payload, null) : null;
+  const row = rows[0];
+  if (!row) return null;
+  const detail = parseJson<unknown>(row.detail_payload, null);
+  if (detail !== null) return detail;
+  return parseJson<unknown>(row.payload, null);
 }
 
 interface CachedOrderRow {

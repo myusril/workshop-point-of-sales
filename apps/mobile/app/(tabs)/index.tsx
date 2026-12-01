@@ -139,7 +139,13 @@ export default function BerandaScreen() {
     ? preservedPending
     : pendingTotal + foreignPending;
   const syncCount = Math.max(0, queueCount - conflicts);
-  const actionCount = queueCount;
+  // The KPI must count the rows this section actually renders: a conflict row,
+  // a pending-sync row, and a low-stock row. It must never read 0 above a row.
+  const hasConflicts = conflicts > 0;
+  const hasPendingSync = syncCount > 0;
+  const hasLowStock = lowStock.length > 0;
+  const actionCount =
+    (hasConflicts ? 1 : 0) + (hasPendingSync ? 1 : 0) + (hasLowStock ? 1 : 0);
 
   const summary: SummaryItem[] = summaryError
     ? [
@@ -319,7 +325,7 @@ export default function BerandaScreen() {
             ) : null}
 
             <SectionHeader>Perlu tindakan</SectionHeader>
-            {conflicts > 0 ? (
+            {hasConflicts ? (
               <ActionRow
                 title="Transaksi perlu tinjauan"
                 body={`${conflicts} transaksi bentrok dengan stok server.`}
@@ -328,7 +334,7 @@ export default function BerandaScreen() {
                 onPress={() => router.push("/sinkron")}
               />
             ) : null}
-            {syncCount > 0 ? (
+            {hasPendingSync ? (
               <ActionRow
                 title="Menunggu sinkron"
                 body={`${syncCount} transaksi tersimpan di perangkat.`}
@@ -337,7 +343,7 @@ export default function BerandaScreen() {
                 onPress={() => router.push("/sinkron")}
               />
             ) : null}
-            {lowStock.length > 0 ? (
+            {hasLowStock ? (
               <ActionRow
                 title="Stok menipis"
                 body={`${lowStock.length} produk di bawah batas minimum.`}
@@ -346,7 +352,7 @@ export default function BerandaScreen() {
                 onPress={() => router.push("/stok")}
               />
             ) : null}
-            {!loading && actionCount === 0 && lowStock.length === 0 ? (
+            {!loading && actionCount === 0 ? (
               <EmptyState
                 title="Tidak ada tindakan"
                 body="Tidak ada antrean, konflik, atau stok menipis saat ini."
