@@ -69,9 +69,8 @@ export function AppTabBar({
         style={{
           width: railWidth,
           height: "100%",
-          paddingTop: insets.top,
-          paddingBottom: insets.bottom,
-          paddingVertical: theme.spacing[8],
+          paddingTop: insets.top + theme.spacing[8],
+          paddingBottom: insets.bottom + theme.spacing[8],
           gap: theme.spacing[2],
           backgroundColor: theme.color.surface.frame,
           alignItems: "center",

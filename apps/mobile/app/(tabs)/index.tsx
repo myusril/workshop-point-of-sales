@@ -51,6 +51,7 @@ export default function BerandaScreen() {
   const {
     online,
     syncing,
+    queue,
     pendingTotal,
     foreignPending,
     preservedPending,
@@ -120,12 +121,25 @@ export default function BerandaScreen() {
   const paidToday = orders.filter(
     (order) => order.status === "PAID" && businessDateOf(order.createdAt) === today,
   );
-  const sales = paidToday.reduce((sum, order) => sum + BigInt(order.paidTotal), 0n);
-  const average = paidToday.length > 0 ? sales / BigInt(paidToday.length) : 0n;
+  const localToday = outletUnavailable
+    ? []
+    : queue.filter(
+        (row) =>
+          row.outletId === activeOutletId &&
+          row.state !== "APPLIED" &&
+          row.state !== "VOIDED" &&
+          businessDateOf(row.deviceRecordedAt) === today,
+      );
+  const sales =
+    paidToday.reduce((sum, order) => sum + BigInt(order.paidTotal), 0n) +
+    localToday.reduce((sum, row) => sum + BigInt(row.display.total), 0n);
+  const transactionCount = paidToday.length + localToday.length;
+  const average = transactionCount > 0 ? sales / BigInt(transactionCount) : 0n;
   const queueCount = outletUnavailable
     ? preservedPending
     : pendingTotal + foreignPending;
-  const actionCount = queueCount + conflicts;
+  const syncCount = Math.max(0, queueCount - conflicts);
+  const actionCount = queueCount;
 
   const summary: SummaryItem[] = summaryError
     ? [
@@ -136,7 +150,7 @@ export default function BerandaScreen() {
       ]
     : [
         { key: "sales", label: "Penjualan", value: formatIdr(sales), hint: "Hari ini · perkiraan" },
-        { key: "orders", label: "Transaksi", value: String(paidToday.length) },
+        { key: "orders", label: "Transaksi", value: String(transactionCount) },
         { key: "average", label: "Rata-rata", value: formatIdr(average) },
         {
           key: "actions",
@@ -277,15 +291,15 @@ export default function BerandaScreen() {
               <>
                 <SummaryStrip items={summary} label="Ringkasan hari ini" />
                 <Text style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}>
-                  Angka dari cache perangkat (maksimal 50 pesanan terbaru). Laporan final ada di
-                  back-office web.
+                  Angka dari cache perangkat (maksimal 50 pesanan terbaru) ditambah antrean lokal
+                  hari ini. Laporan final ada di back-office web.
                 </Text>
               </>
             ) : null}
             {!loading && !showFinance ? (
               <Text style={[theme.type("body"), { color: theme.color.text.secondary }]}>
-                Ringkasan penjualan hanya untuk Admin dan Pemilik. Antrean dan stok tetap dapat
-                dilihat sesuai peran Anda.
+                Ringkasan penjualan hanya untuk peran dengan akses laporan. Antrean dan stok tetap
+                dapat dilihat sesuai peran Anda.
               </Text>
             ) : null}
             {summaryError ? (
@@ -314,10 +328,10 @@ export default function BerandaScreen() {
                 onPress={() => router.push("/sinkron")}
               />
             ) : null}
-            {queueCount > 0 ? (
+            {syncCount > 0 ? (
               <ActionRow
                 title="Menunggu sinkron"
-                body={`${queueCount} transaksi tersimpan di perangkat.`}
+                body={`${syncCount} transaksi tersimpan di perangkat.`}
                 statusLabel="Sinkron"
                 tone="pendingSync"
                 onPress={() => router.push("/sinkron")}

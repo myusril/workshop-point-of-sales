@@ -960,7 +960,7 @@ Device: same Infinix X6882 / Android 14 (`adb devices` state `device`, no emulat
 | `npm run typecheck --workspace @workshop-pos/mobile` / `@workshop-pos/web` / `@workshop-pos/design-tokens` | green |
 | `npm run lint --workspace @workshop-pos/mobile` / `@workshop-pos/web` | green |
 | `npm run build` | green |
-| `npx expo export --platform android` | 6,629,224-byte Hermes bundle |
+| `npx expo export --platform android` | 6,629,664-byte Hermes bundle |
 | `./gradlew :app:assembleDebug` | BUILD SUCCESSFUL, 16m38s, 403 tasks |
 | `npm run license:report` | `PASS: no disallowed runtime licenses` |
 
@@ -970,7 +970,7 @@ The first full Playwright run (83 passed, 5 failed) overlapped the integration s
 
 **Contrast evidence (computed from new tokens):** on-frame 11.56:1 light / 14.13:1 dark; muted-on-frame 6.63:1 / 8.10:1; teal on sheet 5.47:1 / 8.92:1; teal on canvas 4.72:1 / 9.92:1; ink on canvas 15.30:1 / 15.59:1. All text pairs ≥4.5:1.
 
-**Rail scope:** the tablet rail carries the five routes plus the existing Pelanggan, Kendaraan, and Sinkron destinations. Laporan/Log audit/Pengguna/Outlet/Pengaturan stay web-only until a mobile screen exists; no dead link is rendered. Beranda's menu grid is hidden at ≥600 dp.
+**Scoped deviations:** the tablet rail carries the five routes plus the existing Pelanggan, Kendaraan, and Sinkron destinations. Legacy primitives in `src/components/forms|chrome|ui` still back non-Meja screens (masuk, kunci, konflik, kendaraan, pickers); the Meja tabs and receipt use `src/ui`. Laporan/Log audit/Pengguna/Outlet/Pengaturan stay web-only until a mobile screen exists; no dead link is rendered. Beranda's menu grid is hidden at ≥600 dp.
 
 **NOT VERIFIED**
 - **Real Android device:** `adb devices` returned an empty list; no emulator was used. Launch/login/five tabs/sale/offline/payment/receipt were not run on hardware.
@@ -980,7 +980,7 @@ The first full Playwright run (83 passed, 5 failed) overlapped the integration s
 
 ### 7.40 Meja v6 frozen aggregate gate and completion audit (2026-12-01)
 
-**Command:** `bash scripts/check.sh` on the frozen candidate. **Result:** `All gates passed.` (261.27 s; exit 0).
+**Command:** `bash scripts/check.sh` on the frozen candidate. **Result:** `All gates passed.` (294.18 s; exit 0; re-run after the advisory follow-up fixes).
 
 | Step | Observed |
 |---|---|
@@ -989,7 +989,7 @@ The first full Playwright run (83 passed, 5 failed) overlapped the integration s
 | Lint | All workspaces green (0 errors, 0 warnings) |
 | Unit tests | mobile 146/146 (22 suites); web 139/139 (15 files); auth 208/208 (4 files); contracts 79/79 (6 files); core 57/57 (6 files); db 11/11 (2 files); design-tokens 6/6 (1 file) — **646 tests** |
 | Integration tests | web 207/207 (9 files); auth 50/50 (1 file); db 78/78 (8 files) — **335 tests** |
-| Web E2E | **88/88 passed** (1 worker, 2.9 m), including orders 320/390/768/1024/1440, axe WCAG 2.2 AA, auth/users/customers/inventory/reports |
+| Web E2E | **90/90 passed** (1 worker, 3.3 m), including orders 320/390/768/1024/1440, Beranda/Laporan 320–1440, axe WCAG 2.2 AA, auth/users/customers/inventory/reports |
 | Production build | Next.js build green; all routes emitted |
 
 **Completion-auditor verdict:** `complete` — no blocking omissions. The auditor independently re-computed the v6 contrast pairs, cross-checked the STATUS counts, confirmed the ADR-0003 spike/Option-B record, verified zero diffs in API/schema/auth/seed/P6/P7 services, confirmed no prototype import, Lucide-only icons, no raw hex outside tokens, gitleaks on the changed set with 0 leaks, and full license/notice coverage. Non-blocking note: `next-env.d.ts` is a generated dev-server artifact and was normalized to HEAD before freeze.
