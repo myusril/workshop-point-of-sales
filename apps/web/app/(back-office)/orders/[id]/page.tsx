@@ -132,14 +132,14 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
         </section>
       ) : null}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid gap-6 min-[1200px]:grid-cols-[minmax(0,1fr)_360px]">
         <div className="bo-stack">
           <OrderLinesEditor order={order} products={products} services={services} />
           <OrderPaymentsPanel order={order} />
           <OrderTimeline events={order.timeline} />
         </div>
 
-        <aside className="bo-stack order-first xl:order-none">
+        <aside className="bo-stack order-first min-[1200px]:order-none">
           <OrderDetailActions order={order} />
           {order.permissions.canEditHeader ? (
             <OrderHeaderEdit order={order} technicians={technicians} />

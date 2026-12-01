@@ -931,6 +931,71 @@ Device: same Infinix X6882 / Android 14 (`adb devices` state `device`, no emulat
 
 
 
+### 7.39 Meja v6 implementation — spike, mobile five-tab shell, sale/cart/payment/receipt, web records (2026-12-01, worktree `feat-meja-v6`)
+
+**Scope:** production implementation of the approved Meja v6 direction on the real app. No API route, contract, schema, migration, seed, auth, outlet-scoping, money/stock/payment domain, P6 transfer, or P7 report/export formula was changed. `docs/ui/prototype/**` was not imported.
+
+**ADR-0003 spike (throwaway NativeWind branch):** Expo 58.1.0 / RN 0.88.1 / React 19.3.1. `nativewind@4.2.7` + `tailwindcss@3.4.17` installed; `tsc --noEmit` passed; `npx expo export --platform android` passed; `./gradlew :app:assembleDebug` passed in 9m32s (403 tasks; APK 267,809,493 bytes). Hermes bundle 7,858,661 bytes vs 6,620,492 without NativeWind (+1,238,169 bytes, +18.7%); 44 packages including Reanimated/Worklets/Gesture Handler. Cold start and device dialog behavior were not measured (no device), so the full spike gate did not pass. **Option B adopted:** copy-owned token primitives + `@rn-primitives/dialog`/`portal`; NativeWind and its Tailwind pipeline are absent. Reanimated/Worklets/Gesture Handler remain transitive of expo-router itself, as before the spike. Evidence: `docs/adr/0003-mobile-component-framework.md` §12 and `docs/ops/license-inventory.md` §9.
+
+**Implemented**
+- Tokens: `surface.frame/canvas/sheet/paper`, `text.onFrame/mutedOnFrame/paperInk`, `accent.teal`, v6 type roles, `tabBarFive=72`, `saleAction=56`, `productTile=118`, `cartBar=68`, `cartPane=340`, `cartSheetMax=82%`, `rail=84`, `sidebar=248`; generated CSS/TS and contrast tests.
+- Mobile primitives: `Screen`, `FrameHeader`, `TabBar`/rail, `Sheet` (dialog primitive), `Money`, `Plate`, `StatusPill`, `SummaryStrip`, `ProductTile`, `CartBar`, `ActionBar`, `NumericKeypad`, `EmptyState`, `ErrorState`, `Skeleton`, `ActionRow`, `MenuTile` under `apps/mobile/src/ui/**`.
+- Mobile shell/screens: five tabs with center Jual (Mechanic has four), Beranda summary/actions/role-filtered menu grid, Jual product grid + phone cart bar/sheet + 340 dp tablet cart, full Keranjang ticket, payment job strip/dark hero/3-up method/keypad/action bar, receipt dark summary band + paper-white 32-column preview, Stok/Lainnya/Pesanan moved to the frame header.
+- Web: 248 px deep-petrol sidebar, outlet chip in the top bar <1024, orders operational strip (1/2×2/4-up), dark header only on the orders table, stacked records <768, detail/form two columns at ≥1200, explicit 1/2/4 summary contract.
+- Tests: `apps/mobile/tests/meja-ui.test.tsx` (primitives, disabled tile, cart sheet), `apps/web/tests/orders-ops-strip.test.tsx` (12-digit money, em-dash failure), e2e orders responsive assertions at 320/390/768/1024/1440.
+
+**Verification observed**
+| Command | Result |
+|---|---|
+| `npm run test:unit --workspace @workshop-pos/design-tokens` | 6/6 passed |
+| `npm run test:unit --workspace @workshop-pos/mobile` | 146/146 passed, 22 suites |
+| `npm run test:unit --workspace @workshop-pos/web` | 139/139 passed, 15 files |
+| `npm run test:integration --workspace @workshop-pos/auth` | 50/50 passed (first concurrent run timed out one throttle test; focused rerun green) |
+| `npm run test:integration --workspace @workshop-pos/db` | 78/78 passed |
+| `npm run test:integration --workspace @workshop-pos/web` | 207/207 passed, 9 files |
+| `npx playwright test tests/e2e/orders-payments.spec.ts` | 11/11 passed, including 320/390/768/1024/1440 orders overflow and summary-column assertions |
+| `npx playwright test tests/e2e/a11y.spec.ts` | 2/2 passed |
+| `npx playwright test tests/e2e/auth.spec.ts tests/e2e/users.spec.ts` | 17/17 passed |
+| `npx playwright test tests/e2e/customers-vehicles.spec.ts` | 5/5 passed |
+| `npm run typecheck --workspace @workshop-pos/mobile` / `@workshop-pos/web` / `@workshop-pos/design-tokens` | green |
+| `npm run lint --workspace @workshop-pos/mobile` / `@workshop-pos/web` | green |
+| `npm run build` | green |
+| `npx expo export --platform android` | 6,629,224-byte Hermes bundle |
+| `./gradlew :app:assembleDebug` | BUILD SUCCESSFUL, 16m38s, 403 tasks |
+| `npm run license:report` | `PASS: no disallowed runtime licenses` |
+
+The first full Playwright run (83 passed, 5 failed) overlapped the integration suites; the five failures were auth/users/a11y/customers tests and each passed when rerun in isolation. The focused orders spec passes 11/11 after the final responsive assertions.
+
+**Gate verdicts:** **designer PASS** after two repair rounds (dark-header cascade, frame focus contrast, 12-digit payment/product fit, 48 px targets, fake-zero stock, state parity on Stok/Pesanan/Lainnya/receipt, rail semantics/width, documented rail scope). **reviewer PASS** with non-blocking notes (Beranda cache is a 50-order approximation, documented in UI copy; sheet safe-area fixed). **security-reviewer PASS** with no new security blocker; zustand added to the license/notice record and Owner-only menu filtering tightened. Completion-auditor and the frozen aggregate gate are recorded in §7.40.
+
+**Contrast evidence (computed from new tokens):** on-frame 11.56:1 light / 14.13:1 dark; muted-on-frame 6.63:1 / 8.10:1; teal on sheet 5.47:1 / 8.92:1; teal on canvas 4.72:1 / 9.92:1; ink on canvas 15.30:1 / 15.59:1. All text pairs ≥4.5:1.
+
+**Rail scope:** the tablet rail carries the five routes plus the existing Pelanggan, Kendaraan, and Sinkron destinations. Laporan/Log audit/Pengguna/Outlet/Pengaturan stay web-only until a mobile screen exists; no dead link is rendered. Beranda's menu grid is hidden at ≥600 dp.
+
+**NOT VERIFIED**
+- **Real Android device:** `adb devices` returned an empty list; no emulator was used. Launch/login/five tabs/sale/offline/payment/receipt were not run on hardware.
+- **TalkBack:** NOT VERIFIED by founder decision.
+- **80 mm printing/preview:** NOT VERIFIED by founder decision; the 32-column 58 mm preview path is unchanged and its unit tests stay green.
+- **Cold start and real-device dialog back/focus:** not measured. The Android debug build and bundle are green; runtime device behavior remains unverified.
+
+### 7.40 Meja v6 frozen aggregate gate and completion audit (2026-12-01)
+
+**Command:** `bash scripts/check.sh` on the frozen candidate. **Result:** `All gates passed.` (261.27 s; exit 0).
+
+| Step | Observed |
+|---|---|
+| License report | `PASS: no disallowed runtime licenses.` |
+| Typecheck | All workspaces green |
+| Lint | All workspaces green (0 errors, 0 warnings) |
+| Unit tests | mobile 146/146 (22 suites); web 139/139 (15 files); auth 208/208 (4 files); contracts 79/79 (6 files); core 57/57 (6 files); db 11/11 (2 files); design-tokens 6/6 (1 file) — **646 tests** |
+| Integration tests | web 207/207 (9 files); auth 50/50 (1 file); db 78/78 (8 files) — **335 tests** |
+| Web E2E | **88/88 passed** (1 worker, 2.9 m), including orders 320/390/768/1024/1440, axe WCAG 2.2 AA, auth/users/customers/inventory/reports |
+| Production build | Next.js build green; all routes emitted |
+
+**Completion-auditor verdict:** `complete` — no blocking omissions. The auditor independently re-computed the v6 contrast pairs, cross-checked the STATUS counts, confirmed the ADR-0003 spike/Option-B record, verified zero diffs in API/schema/auth/seed/P6/P7 services, confirmed no prototype import, Lucide-only icons, no raw hex outside tokens, gitleaks on the changed set with 0 leaks, and full license/notice coverage. Non-blocking note: `next-env.d.ts` is a generated dev-server artifact and was normalized to HEAD before freeze.
+
+**Frozen candidate status:** all requested implementation, design, code, security, and completion gates are green. Real-device, TalkBack, 80 mm, and cold start remain **NOT VERIFIED** and are not claimed as PASS. No push, deploy, production action, or brief deletion was performed.
+
 ## 8. Approved kickoff decisions
 
 Recorded 2026-11-26 from the product owner. These close the corresponding open questions for implementation; they do not replace legal or tax counsel.
@@ -962,7 +1027,7 @@ Recorded 2026-11-26 from the product owner. These close the corresponding open q
 
 ## 10. Design phase — cross-platform POS redesign (2026-11-30)
 
-**Phase status:** Design/prototype delivered; direction and shell approved by the founder on 2026-11-30, implementation pending. **No application code, theme code, dependency, schema, API, test, CI, or production change was made.** The current product remains exactly as merged; the proposal is documentation and a static prototype.
+**Phase status:** Design/prototype delivered; direction and shell approved by the founder on 2026-11-30. **Implementation landed 2026-12-01 — see §7.39 for the delivered screens and §7.40 for the frozen gate.** The paragraphs below describe the design phase and are retained as history. **No application code, theme code, dependency, schema, API, test, CI, or production change was made.** The current product remains exactly as merged; the proposal is documentation and a static prototype.
 
 ### 10.1 Artifacts
 

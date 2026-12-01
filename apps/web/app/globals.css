@@ -1631,10 +1631,10 @@ body {
 .bo-page-header__title {
   margin: 0;
   color: var(--wpos-color-text-primary);
-  font-size: var(--wpos-text-title-lg-size);
-  font-weight: var(--wpos-text-title-lg-weight);
-  letter-spacing: var(--wpos-text-title-lg-letter-spacing);
-  line-height: var(--wpos-text-title-lg-line-height);
+  font-size: var(--wpos-text-title-page-size);
+  font-weight: var(--wpos-text-title-page-weight);
+  letter-spacing: var(--wpos-text-title-page-letter-spacing);
+  line-height: var(--wpos-text-title-page-line-height);
   overflow-wrap: anywhere;
 }
 
@@ -2081,7 +2081,7 @@ body {
   display: inline-flex;
   gap: var(--wpos-space-4);
   align-items: center;
-  min-height: 36px;
+  min-height: var(--wpos-target-web);
   min-width: var(--wpos-target-web);
   color: inherit;
   font: inherit;
@@ -2851,4 +2851,154 @@ body {
 
 .bo-skeleton-row--flush {
   border-radius: 0;
+}
+
+/* --- Meja v6 shell and record treatment ---------------------------------- */
+
+.bo-sidebar {
+  color: var(--wpos-color-text-on-frame);
+  background: var(--wpos-color-surface-frame);
+  border-right-color: color-mix(in srgb, var(--wpos-color-text-on-frame) 14%, transparent);
+}
+
+.bo-sidebar .bo-wordmark,
+.bo-sidebar .product-brand__name,
+.bo-sidebar .product-brand__initials {
+  color: var(--wpos-color-text-on-frame);
+}
+
+.bo-sidebar .bo-icon-button {
+  color: var(--wpos-color-text-on-frame);
+}
+
+.bo-sidebar .bo-icon-button:hover {
+  color: var(--wpos-color-text-on-frame);
+  background: color-mix(in srgb, var(--wpos-color-text-on-frame) 12%, transparent);
+  border-color: color-mix(in srgb, var(--wpos-color-text-on-frame) 18%, transparent);
+}
+
+.bo-sidebar .bo-nav__link {
+  color: var(--wpos-color-text-muted-on-frame);
+}
+
+.bo-sidebar .bo-nav__link:hover {
+  color: var(--wpos-color-text-on-frame);
+  background: color-mix(in srgb, var(--wpos-color-text-on-frame) 10%, transparent);
+}
+
+.bo-sidebar .bo-nav__link[aria-current="page"] {
+  color: var(--wpos-color-text-on-frame);
+  background: color-mix(in srgb, var(--wpos-color-text-on-frame) 14%, transparent);
+}
+
+.bo-sidebar .bo-nav__link[aria-current="page"]::before {
+  background: var(--wpos-color-text-on-frame);
+}
+
+.bo-sidebar__footer {
+  border-top-color: color-mix(in srgb, var(--wpos-color-text-on-frame) 14%, transparent);
+}
+
+.bo-sidebar .bo-field__label,
+.bo-sidebar .bo-sidebar__meta,
+.bo-sidebar .bo-field__hint {
+  color: var(--wpos-color-text-muted-on-frame);
+}
+
+.bo-sidebar .bo-sidebar__name,
+.bo-sidebar .bo-outlet__value {
+  color: var(--wpos-color-text-on-frame);
+}
+
+.bo-sidebar .bo-select {
+  color: var(--wpos-color-text-primary);
+  background: var(--wpos-color-surface-sheet);
+  border-color: color-mix(in srgb, var(--wpos-color-text-on-frame) 28%, transparent);
+}
+
+.bo-outlet-chip {
+  display: inline-flex;
+  gap: var(--wpos-space-4);
+  align-items: center;
+  max-width: 190px;
+  min-height: var(--wpos-target-web);
+  padding: 0 var(--wpos-space-12);
+  overflow: hidden;
+  color: var(--wpos-color-text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--wpos-color-surface-sheet);
+  border: 1px solid var(--wpos-color-border-default);
+  border-radius: var(--wpos-radius-sm);
+}
+
+.bo-outlet-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (min-width: 1024px) {
+  .bo-outlet-chip {
+    display: none;
+  }
+}
+
+/* The dark header is reserved for the orders table; detail/form tables keep the
+   sunken header. Status and money stay readable via on-frame text. */
+.bo-table thead.bo-table__head--dark {
+  background: var(--wpos-color-surface-frame);
+}
+
+.bo-table thead.bo-table__head--dark th {
+  color: var(--wpos-color-text-on-frame);
+  border-bottom-color: color-mix(in srgb, var(--wpos-color-text-on-frame) 22%, transparent);
+}
+
+.bo-table__head--dark th.bo-cell-sticky {
+  background: var(--wpos-color-surface-frame);
+  border-left-color: color-mix(in srgb, var(--wpos-color-text-on-frame) 22%, transparent);
+}
+
+.bo-sidebar :focus-visible,
+.bo-table__head--dark :focus-visible {
+  outline-color: var(--wpos-color-text-on-frame);
+}
+
+.bo-table__head--dark .bo-sort-link {
+  color: inherit;
+}
+
+.bo-table--orders tbody tr:hover {
+  background: var(--wpos-color-bg-hover);
+}
+
+/* Explicit 1-column / 2x2 / 4-up summary contract (12-digit safe at 320). */
+.bo-summary {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 480px) {
+  .bo-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .bo-summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.bo-summary--ops .bo-summary__item {
+  background: var(--wpos-color-surface-sheet);
+  border-color: var(--wpos-color-border-default);
+}
+
+.bo-summary--ops dd {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

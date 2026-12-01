@@ -683,6 +683,14 @@ export function BackOfficeShell({ session, navItems, branding, children }: BackO
           </form>
 
           <div className="bo-topbar__meta">
+            <span
+              className="bo-outlet-chip"
+              title={activeOutlet ? `Outlet aktif: ${activeOutlet.name}` : "Outlet belum dipilih"}
+            >
+              <Store aria-hidden="true" className="size-3" />
+              <span>{activeOutlet?.name ?? "Outlet belum dipilih"}</span>
+            </span>
+
             <ConnectionChip />
 
             <ThemeToggle />

@@ -6,9 +6,9 @@ import { formatIdr } from "@workshop-pos/core";
 
 import { getRuntime } from "@/src/providers/runtime";
 import { useSync } from "@/src/providers/SyncProvider";
-import { Button, Card, type PressableHandle } from "@/src/components/ui";
-import { Header } from "@/src/components/chrome";
-import { ErrorState, LoadingState, Notice, SectionTitle } from "@/src/components/forms";
+import { Button, type PressableHandle } from "@/src/components/ui";
+import { Notice } from "@/src/components/forms";
+import { ActionBar, ErrorState, FrameHeader, Money, Plate, SectionHeader, Skeleton } from "@/src/ui";
 import {
   getQueueItem,
   getReceiptSnapshot,
@@ -34,6 +34,7 @@ import {
   PrinterUnavailableError,
   type ReceiptChannelId,
 } from "@/src/printing/sinks";
+import { formatWibTimestamp } from "@/src/format";
 import { useTheme } from "@/src/theme/ThemeProvider";
 
 /**
@@ -41,6 +42,12 @@ import { useTheme } from "@/src/theme/ThemeProvider";
  * dark mode and scrolls horizontally rather than reflowing 32/48 columns. The
  * thermal path is optional; sharing and PDF never need the internet.
  */
+
+const PAYMENT_LABELS: Record<string, string> = {
+  CASH: "Tunai",
+  TRANSFER: "Transfer bank",
+  QRIS: "QRIS",
+};
 
 export default function StrukScreen() {
   const theme = useTheme();
@@ -278,21 +285,29 @@ export default function StrukScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: theme.color.bg.canvas }}>
-        <Header title="Struk" onBack={() => router.back()} />
-        <LoadingState label="Memuat struk…" />
+      <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: theme.color.surface.canvas }}>
+        <FrameHeader title="Struk" onBack={() => router.back()} />
+        <View style={{ padding: theme.spacing[16] }}>
+          <Skeleton lines={6} height={24} label="Memuat struk…" />
+        </View>
       </SafeAreaView>
     );
   }
 
   if (!snapshot || !clientKey) {
     return (
-      <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: theme.color.bg.canvas }}>
-        <Header title="Struk" onBack={() => router.back()} />
+      <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: theme.color.surface.canvas }}>
+        <FrameHeader title="Struk" onBack={() => router.back()} />
         <View style={{ padding: theme.spacing[16] }}>
           <ErrorState
-            message={loadError ?? "Data struk tidak ditemukan di perangkat ini."}
-            onRetry={() => router.replace(`/jual/struk/${clientKey ?? ""}`)}
+            body={loadError ?? "Data struk tidak ditemukan di perangkat ini."}
+            action={
+              <Button
+                label="Coba lagi"
+                variant="secondary"
+                onPress={() => router.replace(`/jual/struk/${clientKey ?? ""}`)}
+              />
+            }
           />
         </View>
       </SafeAreaView>
@@ -305,8 +320,8 @@ export default function StrukScreen() {
   const paperWidth = template?.columns === 48 ? 80 : 58;
 
   return (
-    <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: theme.color.bg.canvas }}>
-      <Header
+    <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: theme.color.surface.canvas }}>
+      <FrameHeader
         title={synced ? `Struk ${row?.serverOrderNumber ?? ""}`.trim() : "Struk lokal"}
         subtitle={snapshot.outletName}
         onBack={() => router.back()}
@@ -362,21 +377,68 @@ export default function StrukScreen() {
         ) : null}
         {error ? <Notice tone="danger" message={error} /> : null}
 
-        <SectionTitle right={<Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>{paperWidth} mm · {template?.columns ?? 32} kolom</Text>}>
+        <View
+          style={{
+            backgroundColor: theme.color.surface.frame,
+            padding: theme.spacing[16],
+            gap: theme.spacing[8],
+          }}
+        >
+          <Text style={[theme.type("caption.sm"), { color: theme.color.text.mutedOnFrame }]}>
+            Pembayaran tersimpan
+          </Text>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: theme.spacing[8] }}>
+            <Text style={[theme.type("body.strong"), { color: theme.color.text.onFrame }]}>
+              Total
+            </Text>
+            <Money value={BigInt(snapshot.total)} size="title.page" color={theme.color.text.onFrame} />
+          </View>
+          {change > 0n ? (
+            <View style={{ flexDirection: "row", justifyContent: "space-between", gap: theme.spacing[8] }}>
+              <Text style={[theme.type("body"), { color: theme.color.text.mutedOnFrame }]}>
+                Kembalian
+              </Text>
+              <Money value={change} size="numeric.lg" color={theme.color.text.onFrame} />
+            </View>
+          ) : null}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing[4], alignItems: "center" }}>
+            <Text style={[theme.type("caption.sm"), { color: theme.color.text.mutedOnFrame }]}>
+              {snapshot.payments
+                .map((payment) => PAYMENT_LABELS[payment.method] ?? payment.method)
+                .join(" · ") || "Pembayaran"}{" "}
+              ·{" "}
+              {formatWibTimestamp(snapshot.deviceRecordedAt)}
+            </Text>
+            {snapshot.vehiclePlate ? (
+              <Plate value={snapshot.vehiclePlate} size="mono" color={theme.color.text.onFrame} />
+            ) : null}
+          </View>
+        </View>
+
+        <SectionHeader
+          right={
+            <Text style={[theme.type("caption.sm"), { color: theme.color.text.muted }]}>
+              {paperWidth} mm · {template?.columns ?? 32} kolom
+            </Text>
+          }
+        >
           Pratinjau struk
-        </SectionTitle>
-        <Card style={{ backgroundColor: "#FFFFFF", padding: theme.spacing[8] }}>
+        </SectionHeader>
+        <View
+          style={{
+            backgroundColor: theme.color.surface.paper,
+            padding: theme.spacing[8],
+            borderWidth: 1,
+            borderColor: theme.color.border.default,
+            borderRadius: theme.radius.md,
+          }}
+        >
           <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ padding: theme.spacing[8] }}>
-            <Text
-              style={[
-                theme.type("receipt"),
-                { color: "#000000" },
-              ]}
-            >
+            <Text style={[theme.type("receipt"), { color: theme.color.text.paperInk }]}>
               {template?.rows.join("\n") ?? ""}
             </Text>
           </ScrollView>
-        </Card>
+        </View>
 
         <Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>
           {printedCount > 0
@@ -412,17 +474,7 @@ export default function StrukScreen() {
         }}
         onClose={() => setFailureOpen(false)}
       />
-      <View
-        style={{
-          minHeight: theme.size.mobileActionBar,
-          padding: theme.spacing[12],
-          paddingBottom: theme.spacing[16],
-          borderTopWidth: 1,
-          borderTopColor: theme.color.border.subtle,
-          backgroundColor: theme.color.bg.surface,
-          gap: theme.spacing[8],
-        }}
-      >
+      <ActionBar>
         <Button
           label={
             thermalBusy
@@ -457,7 +509,7 @@ export default function StrukScreen() {
             style={{ flex: 1 }}
           />
         </View>
-      </View>
+      </ActionBar>
     </SafeAreaView>
   );
 }

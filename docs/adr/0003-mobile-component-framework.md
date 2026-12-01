@@ -1,6 +1,6 @@
 # ADR-0003 — Mobile component and icon framework
 
-**Status:** Proposed for founder approval. No dependency is installed by this ADR.
+**Status:** Accepted. Spike run 2026-12-01; Option B adopted (copy-owned Reusables patterns + `@rn-primitives/dialog` + the existing token theme).
 **Date:** 2026-11-30
 **Decision owner:** `cto-architect` review; founder approval is the gate.
 **Related:** `docs/ui/cross-platform-redesign.md`, `docs/ui/research/cross-platform-pos-redesign-2026-11-30.md`, `docs/adr/0001-stack-and-architecture.md`.
@@ -195,3 +195,24 @@ The repository license report must stay green. No GPL/AGPL/SSPL/FSL runtime depe
 1. **Answered 2026-11-30:** run the NativeWind/Reusables spike first; Option B is the fallback.
 2. **Answered 2026-11-30:** the spike is the first task of the implementation brief, not a separate design phase.
 3. Does the buyer need iOS later? If yes, the icon/native-control strategy needs an iOS pass; if Android-only, the current decision is sufficient.
+
+---
+
+## 12. Spike result and decision (2026-12-01)
+
+The blocking spike ran on the production stack (Expo 58.1.0, React Native 0.88.1, React 19.3.1, new architecture) with `nativewind@4.2.7`, `tailwindcss@3.4.17`, and React Native Reusables-style `className` wiring.
+
+| Check | Result |
+|---|---|
+| Install + peer resolution | Pass. NativeWind pulled React Native Reanimated 4.8.0, Worklets 0.14.0, Gesture Handler 3.5.0, and 44 packages total. |
+| TypeScript strict (`tsc --noEmit`) | Pass. |
+| Android debug build (`./gradlew :app:assembleDebug`) | Pass in 9m32s; 403 tasks. Generated `app-debug.apk` 267,809,493 bytes (debug, JS served by Metro). |
+| Android Hermes bundle | 7,858,661 bytes vs 6,620,492 bytes without NativeWind: **+1,238,169 bytes (+18.7%)**. |
+| Token mapping from `@workshop-pos/design-tokens` | Not used. NativeWind requires a generated Tailwind preset, which would create a second styling expression beside the typed theme. |
+| Dark/light and font loading | Bundle-level only; no rendered-device evidence. |
+| Dialog open/close/back/focus | Not exercised on a device. |
+| Cold start on the 2 GB Android 8 target | **NOT VERIFIED** — no real device was connected; no emulator was used. |
+
+**Decision: Option B.** The spike proved build compatibility but could not satisfy the full ADR gate (cold start and device-level dialog behavior). Option B keeps one styling expression (the typed token theme), avoids 44 packages and a 1.18 MiB bundle increase, and still uses `@rn-primitives/dialog` for the behavior-heavy cart sheet. Reanimated/Worklets/Gesture Handler remain present as transitive dependencies of expo-router itself; the spike did not remove them, it only avoided adding NativeWind/Tailwind on top. NativeWind remains a future option because the component APIs do not expose Tailwind classes to screens. `@rn-primitives/tabs` was tested in the spike but is not a production dependency; expo-router owns navigation tabs.
+
+License evidence for the retained packages is in `docs/ops/license-inventory.md` §1 and §9.

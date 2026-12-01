@@ -482,6 +482,21 @@ test("Order screens fit 320, 390, 768, 1024, and 1440 px", async ({ page, contex
 
     await page.goto("/orders");
     await expectNoHorizontalOverflow(page);
+    const ops = page.locator('section[aria-label="Ringkasan operasional hari ini"]:visible');
+    await expect(ops).toHaveCount(1);
+    const rows = await ops.locator("dl").evaluate((element) => {
+      return new Set(
+        Array.from(element.children).map((child) =>
+          Math.round(child.getBoundingClientRect().top),
+        ),
+      ).size;
+    });
+    expect(rows).toBe(width < 480 ? 4 : width < 1200 ? 2 : 1);
+    if (width >= 768) {
+      await expect(page.locator("thead.bo-table__head--dark")).toBeVisible();
+    } else {
+      await expect(page.locator('ul[aria-label="Daftar transaksi"]')).toBeVisible();
+    }
 
     await page.goto("/orders/new");
     await expectNoHorizontalOverflow(page);

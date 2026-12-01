@@ -7,13 +7,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/src/providers/AuthProvider";
 import { getRuntime } from "@/src/providers/runtime";
 import { useSync } from "@/src/providers/SyncProvider";
-import { Header, Money, SyncChip } from "@/src/components/chrome";
-import { Badge, EmptyState, LoadingState, Notice, SectionTitle } from "@/src/components/forms";
-import { Card, TextLink } from "@/src/components/ui";
+import { SyncChip } from "@/src/components/chrome";
+import { Notice } from "@/src/components/forms";
+import { TextLink } from "@/src/components/ui";
 import { listCachedOrders } from "@/src/db/repository";
 import { ORDER_STATUS_LABELS, ORDER_STATUS_TONES, STAFF_ROLE_LABELS } from "@/src/domain/order-labels";
 import { outboxStatusLabel } from "@/src/domain/status";
 import { formatWibTimestamp } from "@/src/format";
+import { EmptyState, FrameHeader, Money, SectionHeader, Skeleton, StatusPill } from "@/src/ui";
 import { useTheme } from "@/src/theme/ThemeProvider";
 
 /**
@@ -85,8 +86,8 @@ export default function PesananScreen() {
   const localRows = [...queue].reverse().slice(0, 25);
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: theme.color.bg.canvas }}>
-      <Header
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: theme.color.surface.canvas }}>
+      <FrameHeader
         title="Pesanan"
         subtitle={
           session
@@ -101,6 +102,7 @@ export default function PesananScreen() {
             conflicts={conflicts}
             failed={failed}
             onPress={() => router.push("/sinkron")}
+            onFrame
           />
         }
       />
@@ -139,7 +141,7 @@ export default function PesananScreen() {
           />
         ) : null}
 
-        <SectionTitle
+        <SectionHeader
           right={
             <TextLink
               label="Sinkronkan"
@@ -148,7 +150,7 @@ export default function PesananScreen() {
           }
         >
           Antrean & transaksi lokal ({localRows.length})
-        </SectionTitle>
+        </SectionHeader>
 
         {localRows.length === 0 ? (
           <EmptyState
@@ -158,7 +160,6 @@ export default function PesananScreen() {
         ) : (
           localRows.map((row) => {
             const status = outboxStatusLabel(row.state);
-            const tone = theme.lifecycle(status.tone);
             return (
               <Pressable
                 key={row.clientKey}
@@ -170,12 +171,19 @@ export default function PesananScreen() {
                     : router.push(`/jual/struk/${row.clientKey}`)
                 }
               >
-                <Card>
+                <View
+                  style={{
+                    paddingVertical: theme.spacing[12],
+                    borderBottomWidth: 1,
+                    borderBottomColor: theme.color.border.subtle,
+                    gap: theme.spacing[4],
+                  }}
+                >
                   <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
                     <Text style={[theme.type("body.strong"), { color: theme.color.text.primary }]}>
                       {row.serverOrderNumber ?? row.display.localNumber}
                     </Text>
-                    <Badge label={status.label} fg={tone.fg} bg={tone.bg} border={tone.border} />
+                    <StatusPill label={status.label} tone={status.tone} compact />
                   </View>
                   <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                     <Text style={[theme.type("caption"), { color: theme.color.text.muted }]}>
@@ -195,13 +203,13 @@ export default function PesananScreen() {
                       {row.lastError}
                     </Text>
                   ) : null}
-                </Card>
+                </View>
               </Pressable>
             );
           })
         )}
 
-        <SectionTitle
+        <SectionHeader
           right={
             <TextLink
               label={refreshing ? "Memuat…" : "Muat ulang"}
@@ -210,9 +218,9 @@ export default function PesananScreen() {
           }
         >
           Pesanan server
-        </SectionTitle>
+        </SectionHeader>
         {loadingOrders ? (
-          <LoadingState label="Memuat pesanan tersimpan…" />
+          <Skeleton lines={5} height={56} label="Memuat pesanan tersimpan…" />
         ) : serverOrders.length === 0 ? (
           <EmptyState
             title="Belum ada pesanan tersimpan"
@@ -226,7 +234,14 @@ export default function PesananScreen() {
               accessibilityLabel={`Buka pesanan ${order.orderNumber ?? ""}`}
               onPress={() => router.push(`/pesanan/${order.id}`)}
             >
-              <Card>
+              <View
+                style={{
+                  paddingVertical: theme.spacing[12],
+                  borderBottomWidth: 1,
+                  borderBottomColor: theme.color.border.subtle,
+                  gap: theme.spacing[4],
+                }}
+              >
                 <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
                   <Text style={[theme.type("body.strong"), { color: theme.color.text.primary }]}>
                     {order.orderNumber ?? "Tanpa nomor"}
@@ -237,11 +252,12 @@ export default function PesananScreen() {
                   {order.customerName ?? "Pelanggan umum"}
                   {order.vehiclePlate ? ` · ${order.vehiclePlate}` : ""}
                 </Text>
-                <Badge
+                <StatusPill
                   label={ORDER_STATUS_LABELS[order.status]}
-                  {...theme.lifecycle(ORDER_STATUS_TONES[order.status])}
+                  tone={ORDER_STATUS_TONES[order.status]}
+                  compact
                 />
-              </Card>
+              </View>
             </Pressable>
           ))
         )}

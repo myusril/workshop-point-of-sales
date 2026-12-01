@@ -1,5 +1,8 @@
 import { useEffect } from "react";
-import { IBMPlexMono_400Regular } from "@expo-google-fonts/ibm-plex-mono";
+import {
+  IBMPlexMono_400Regular,
+  IBMPlexMono_500Medium,
+} from "@expo-google-fonts/ibm-plex-mono";
 import {
   Inter_400Regular,
   Inter_500Medium,
@@ -9,6 +12,7 @@ import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
+import { PortalHost } from "@rn-primitives/portal";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AuthProvider, useAuth } from "@/src/providers/AuthProvider";
@@ -58,6 +62,7 @@ export default function RootLayout() {
     Inter_500Medium,
     Inter_600SemiBold,
     IBMPlexMono_400Regular,
+    IBMPlexMono_500Medium,
   });
 
   useEffect(() => {
@@ -72,6 +77,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ThemeProvider>
         <AppShell />
+        <PortalHost />
       </ThemeProvider>
     </SafeAreaProvider>
   );
