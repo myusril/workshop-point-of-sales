@@ -123,7 +123,7 @@ Never weaken a gate: no `--no-verify`, no skipped tests, no lowered coverage, no
 - Allowed: MIT, Apache-2.0, ISC, BSD-2/3-Clause, 0BSD, SIL OFL-1.1, PostgreSQL License.
 - Forbidden: GPL, AGPL, SSPL, Commons Clause, BSL, Elastic License, commercial runtime assets.
 - Check the license before adding any dependency. Update `docs/ops/license-inventory.md` and `THIRD_PARTY_NOTICES.md`.
-- Assets: unDraw illustrations are vendored; no AI/ML training, no pack redistribution. Fonts are self-hosted under OFL. No external CDN.
+- Assets: unDraw illustrations are vendored for UI use only. No tooling or agent may feed these SVGs to model training, fine-tuning, or dataset creation, and they must not be redistributed as an asset pack. Fonts are self-hosted under OFL. No external CDN.
 - Run `npm run license:audit` before release.
 
 ## 8. Handover neutrality (strict)

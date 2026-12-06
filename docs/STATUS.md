@@ -88,6 +88,7 @@ WP1 must establish these scripts. Until a script exists, the gate is open — no
 | 7 | Permission matrix and cashier discount cap | Founder/Buyer | Controls | Matrix in PRD; cashier discount cap 5% with reason |
 | 8 | Base image policy: Alpine OS components vs stricter minimal base | Buyer/ops | License compliance | Alpine with documented OS boundary |
 | 9 | Buyer legal name in docs/notices | Buyer | Handover | Neutral, unnamed Buyer |
+| 10 | Optional v1.1 scope: vehicle photos, barcode scan, automated service reminders | Buyer/Founder | Scope | Excluded from MVP; reassess after demo |
 
 ## 6. Handover readiness checklist
 
