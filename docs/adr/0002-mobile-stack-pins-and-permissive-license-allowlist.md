@@ -23,6 +23,15 @@ ADR-0001 chose Expo + gluestack-ui v5 for the Android app but left the exact Nat
 3. Expand the permissive allowlist with **`MIT-0`, `BlueOak-1.0.0`, `CC0-1.0`, `Unlicense`, and `Python-2.0`**. Evaluate SPDX expressions with normal precedence: `OR` passes when at least one alternative is allowed; `AND` requires every part. GPL/AGPL/SSPL-only expressions still fail.
 4. Record the implementation in ADR-0001, `AGENTS.md`, `docs/ops/license-inventory.md`, and `THIRD_PARTY_NOTICES.md`. The Founder ratifies this ADR at handover; until then the pins are the only tested combination.
 
+## WP2 amendment — Excel onboarding dependencies
+
+WP2 adds ExcelJS `4.4.0` (MIT) for `.xlsx` template/preview/error-report/commit. It is parsed in memory only; no raw upload or row values are persisted.
+
+- ExcelJS pulls `unzipper`; the repository pins `unzipper@0.11.6` via a root override to drop unlicensed transitive packages while keeping ExcelJS read/write covered by integration tests.
+- `pako` is `MIT AND Zlib`; `Zlib` is a permissive alternative and is added to the allowlist in `docs/ops/license-inventory.md` and the audit script.
+- These additions are provisional pending Founder ratification, like the earlier allowlist expansion. No GPL/AGPL/SSPL code is selected.
+- If ExcelJS or `unzipper` changes break the import tests, stop and reopen this decision rather than silently changing the pin.
+
 ## Alternatives considered
 
 | Alternative | Why rejected |

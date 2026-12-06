@@ -34,8 +34,9 @@ export function hasOutletRole(
   return membership !== undefined && roles.includes(membership.role);
 }
 
-export function canManageOutlet(actor: Actor, outletId: string): boolean {
-  return hasOutletRole(actor, outletId, ["admin"]);
+/** Outlet tax/receipt settings are Owner-only; Admin has read-only access. */
+export function canUpdateOutletSettings(actor: Actor): boolean {
+  return actor.isOwner;
 }
 
 export function canManageStaff(actor: Actor, outletId: string): boolean {
@@ -52,4 +53,44 @@ export function canRecordPayments(actor: Actor, outletId: string): boolean {
 
 export function isRoleAllowedForMembership(role: string): role is OutletRole {
   return (OUTLET_ROLES as readonly string[]).includes(role);
+}
+
+export function canReadCustomerPii(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin", "cashier"]);
+}
+
+export function canWriteCustomers(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin", "cashier"]);
+}
+
+export function canWriteVehicles(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin", "cashier"]);
+}
+
+export function canManageMechanics(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin"]);
+}
+
+export function canReadMechanics(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin", "cashier"]);
+}
+
+export function canReadStock(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin", "cashier"]);
+}
+
+export function canAdjustStock(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin"]);
+}
+
+export function canImportMasterData(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin"]);
+}
+
+export function canImportParts(actor: Actor): boolean {
+  return actor.isOwner;
+}
+
+export function canReadPartFinancials(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin", "cashier"]);
 }

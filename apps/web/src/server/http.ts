@@ -9,6 +9,21 @@ export function ok<T>(data: T, status = 200): NextResponse<{ data: T }> {
   return NextResponse.json({ data }, { status });
 }
 
+export function okList<T>(data: T[], nextCursor?: string): NextResponse {
+  return NextResponse.json(nextCursor === undefined ? { data } : { data, nextCursor });
+}
+
+export function xlsxResponse(buffer: Buffer, filename: string): NextResponse {
+  return new NextResponse(new Uint8Array(buffer), {
+    headers: {
+      "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "content-disposition": `attachment; filename="${filename}"`,
+      "content-length": String(buffer.byteLength),
+      "cache-control": "no-store",
+    },
+  });
+}
+
 export function apiFailure(error: unknown): NextResponse {
   if (error instanceof ApiError) {
     return NextResponse.json(error.toEnvelope(), { status: error.status });

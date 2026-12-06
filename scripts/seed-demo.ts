@@ -1,5 +1,6 @@
 import { eq, sql } from "drizzle-orm";
-import { closeDb, getDb } from "../apps/web/src/server/db/index";
+import { closeDb, getDb, type Database } from "../apps/web/src/server/db/index";
+import { provisionUser } from "../apps/web/src/server/auth-users";
 import {
   auditEvents,
   customers,
@@ -8,6 +9,7 @@ import {
   goodsReceipts,
   inventoryStock,
   mechanics,
+  outletMemberships,
   outlets,
   parts,
   payments,
@@ -54,7 +56,8 @@ async function seed(): Promise<void> {
     .where(eq(outlets.code, "DEMO-JKT"))
     .limit(1);
   if (existing[0]) {
-    console.log("Demo data already present; nothing to do.");
+    await ensureDemoStaff(db);
+    console.log("Demo data already present; staff accounts ensured if configured.");
     return;
   }
 
@@ -486,6 +489,8 @@ async function seed(): Promise<void> {
     ]);
   });
 
+  await ensureDemoStaff(db);
+
   const [counts] = await db
     .select({
       outlets: sql<number>`(select count(*)::int from outlets)`,
@@ -499,6 +504,65 @@ async function seed(): Promise<void> {
     .limit(1);
 
   console.log("Demo data seeded:", counts);
+}
+
+async function ensureDemoStaff(db: Database): Promise<void> {
+  const password = process.env.SEED_DEMO_STAFF_PASSWORD;
+  if (!password) return;
+
+  const staff = [
+    {
+      email: "admin.demo@example.com",
+      name: "Admin Demo Jakarta",
+      role: "admin" as const,
+      outletCode: "DEMO-JKT",
+    },
+    {
+      email: "kasir.demo@example.com",
+      name: "Kasir Demo Jakarta",
+      role: "cashier" as const,
+      outletCode: "DEMO-JKT",
+    },
+    {
+      email: "mekanik.demo@example.com",
+      name: "Mekanik Demo Bandung",
+      role: "mechanic" as const,
+      outletCode: "DEMO-BDG",
+    },
+  ];
+
+  for (const member of staff) {
+    const [outlet] = await db
+      .select({ id: outlets.id })
+      .from(outlets)
+      .where(eq(outlets.code, member.outletCode))
+      .limit(1);
+    if (!outlet) continue;
+    const user = await provisionUser({
+      email: member.email,
+      name: member.name,
+      password,
+    });
+    if (user.isOwner) continue;
+    await db
+      .insert(outletMemberships)
+      .values({ outletId: outlet.id, userId: user.userId, role: member.role })
+      .onConflictDoNothing();
+
+    if (member.role === "mechanic") {
+      const [mechanic] = await db
+        .select({ id: mechanics.id })
+        .from(mechanics)
+        .where(sql`${mechanics.outletId} = ${outlet.id} AND ${mechanics.userId} IS NULL`)
+        .limit(1);
+      if (mechanic) {
+        await db
+          .update(mechanics)
+          .set({ userId: user.userId, updatedAt: new Date() })
+          .where(eq(mechanics.id, mechanic.id));
+      }
+    }
+  }
 }
 
 seed()

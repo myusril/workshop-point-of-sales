@@ -40,7 +40,7 @@ This file records the third-party software and assets used by Workshop POS. It i
 | node-postgres (`pg`) | MIT | https://github.com/brianc/node-postgres |
 | Better Auth | MIT | https://github.com/better-auth/better-auth |
 | @react-pdf/renderer | MIT | https://github.com/diegomura/react-pdf |
-| ExcelJS | MIT | https://github.com/exceljs/exceljs |
+| ExcelJS (bundled for WP2 `.xlsx` import/export) | MIT | https://github.com/exceljs/exceljs |
 | Pino | MIT | https://github.com/pinojs/pino |
 | Expo / Expo Router / Expo modules | MIT | https://github.com/expo/expo |
 | React Native | MIT | https://github.com/facebook/react-native |

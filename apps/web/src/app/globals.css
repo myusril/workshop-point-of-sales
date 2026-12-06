@@ -134,6 +134,17 @@
   }
 }
 
+dialog.ui-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  max-height: calc(100svh - 2rem);
+}
+
+dialog.ui-dialog::backdrop {
+  background-color: hsl(var(--foreground) / 0.45);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

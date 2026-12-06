@@ -2,7 +2,7 @@
 
 A proprietary, single-tenant Point of Sale for a car workshop business with multiple isolated outlets. Web back office with Next.js + shadcn/ui; Android operations app with Expo/React Native + gluestack-ui.
 
-**Status:** WP1 is complete (monorepo, web + Android shells, auth, outlets, schema, Compose, tests). Business modules follow. See [docs/STATUS.md](docs/STATUS.md).
+**Status:** WP2 is complete (master data, stock, Excel onboarding, web back office); WP3 next. See [docs/STATUS.md](docs/STATUS.md).
 
 ## What it does
 
@@ -43,7 +43,7 @@ Full rationale and trade-offs: [ADR-0001](docs/adr/0001-stack-and-architecture.m
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | [docs/product/PRD.md](docs/product/PRD.md)                                         | Product scope, personas, EARS requirements, acceptance criteria, roadmap |
 | [docs/adr/0001-stack-and-architecture.md](docs/adr/0001-stack-and-architecture.md) | Stack, data model, API, deployment, alternatives |
-| [docs/adr/0002-mobile-stack-pins-and-permissive-license-allowlist.md](docs/adr/0002-mobile-stack-pins-and-permissive-license-allowlist.md) | WP1 mobile stack pins and permissive-license allowlist expansion |
+| [docs/adr/0002-mobile-stack-pins-and-permissive-license-allowlist.md](docs/adr/0002-mobile-stack-pins-and-permissive-license-allowlist.md) | WP1 mobile stack pins, WP2 ExcelJS/Zlib amendment, and permissive-license allowlist expansion |
 | [docs/product/personal-data.md](docs/product/personal-data.md)                     | UU PDP engineering inventory; Buyer as Controller                        |
 | [docs/ops/license-inventory.md](docs/ops/license-inventory.md)                     | Permissive-license policy and dependency inventory                       |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)                                   | Third-party notices and asset licenses                                   |

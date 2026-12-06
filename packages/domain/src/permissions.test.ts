@@ -1,33 +1,99 @@
 import { describe, expect, it } from "vitest";
-import { canAccessOutlet, hasOutletRole, type Actor } from "./permissions";
+import {
+  canAccessOutlet,
+  canAdjustStock,
+  canImportMasterData,
+  canImportParts,
+  canManageMechanics,
+  canReadCustomerPii,
+  canReadMechanics,
+  canReadPartFinancials,
+  canReadStock,
+  canWriteCustomers,
+  canWriteVehicles,
+  hasOutletRole,
+  type Actor,
+} from "./permissions";
 
 const owner: Actor = { userId: "u-owner", isOwner: true, memberships: [] };
-const cashier: Actor = {
-  userId: "u-cashier",
-  isOwner: false,
-  memberships: [{ outletId: "a", role: "cashier" }],
-};
 const adminA: Actor = {
   userId: "u-admin",
   isOwner: false,
   memberships: [{ outletId: "a", role: "admin" }],
+};
+const cashierA: Actor = {
+  userId: "u-cashier",
+  isOwner: false,
+  memberships: [{ outletId: "a", role: "cashier" }],
+};
+const mechanicA: Actor = {
+  userId: "u-mechanic",
+  isOwner: false,
+  memberships: [{ outletId: "a", role: "mechanic" }],
 };
 
 describe("permissions", () => {
   it("lets an owner reach every outlet", () => {
     expect(canAccessOutlet(owner, "a")).toBe(true);
     expect(canAccessOutlet(owner, "b")).toBe(true);
-    expect(canAccessOutlet(cashier, "b")).toBe(false);
+    expect(canAccessOutlet(cashierA, "b")).toBe(false);
   });
 
   it("scopes staff to their assigned outlet only", () => {
-    expect(canAccessOutlet(cashier, "a")).toBe(true);
+    expect(canAccessOutlet(cashierA, "a")).toBe(true);
     expect(canAccessOutlet(adminA, "b")).toBe(false);
   });
 
   it("denies by default for unknown roles", () => {
-    expect(hasOutletRole(cashier, "a", ["admin"])).toBe(false);
+    expect(hasOutletRole(cashierA, "a", ["admin"])).toBe(false);
     expect(hasOutletRole(adminA, "a", ["admin"])).toBe(true);
     expect(hasOutletRole(adminA, "b", ["admin"])).toBe(false);
+  });
+
+  it("keeps customer PII and writes to admin/cashier plus owner", () => {
+    for (const actor of [owner, adminA, cashierA]) {
+      expect(canReadCustomerPii(actor, "a")).toBe(true);
+      expect(canWriteCustomers(actor, "a")).toBe(true);
+      expect(canWriteVehicles(actor, "a")).toBe(true);
+    }
+    expect(canReadCustomerPii(mechanicA, "a")).toBe(false);
+    expect(canWriteCustomers(mechanicA, "a")).toBe(false);
+    expect(canWriteVehicles(mechanicA, "a")).toBe(false);
+    expect(canWriteCustomers(cashierA, "b")).toBe(false);
+  });
+
+  it("restricts mechanic management to owner/admin", () => {
+    expect(canManageMechanics(owner, "a")).toBe(true);
+    expect(canManageMechanics(adminA, "a")).toBe(true);
+    expect(canManageMechanics(cashierA, "a")).toBe(false);
+    expect(canManageMechanics(mechanicA, "a")).toBe(false);
+    expect(canReadMechanics(cashierA, "a")).toBe(true);
+    expect(canReadMechanics(mechanicA, "a")).toBe(false);
+  });
+
+  it("denies stock reads to mechanics and stock writes to cashiers", () => {
+    expect(canReadStock(owner, "a")).toBe(true);
+    expect(canReadStock(adminA, "a")).toBe(true);
+    expect(canReadStock(cashierA, "a")).toBe(true);
+    expect(canReadStock(mechanicA, "a")).toBe(false);
+    expect(canAdjustStock(adminA, "a")).toBe(true);
+    expect(canAdjustStock(cashierA, "a")).toBe(false);
+    expect(canAdjustStock(mechanicA, "a")).toBe(false);
+  });
+
+  it("allows imports for owner/admin and parts only for the owner", () => {
+    expect(canImportMasterData(owner, "a")).toBe(true);
+    expect(canImportMasterData(adminA, "a")).toBe(true);
+    expect(canImportMasterData(cashierA, "a")).toBe(false);
+    expect(canImportParts(owner)).toBe(true);
+    expect(canImportParts(adminA)).toBe(false);
+    expect(canImportParts(cashierA)).toBe(false);
+  });
+
+  it("reserves part financials for owner/admin/cashier", () => {
+    expect(canReadPartFinancials(owner, "a")).toBe(true);
+    expect(canReadPartFinancials(adminA, "a")).toBe(true);
+    expect(canReadPartFinancials(cashierA, "a")).toBe(true);
+    expect(canReadPartFinancials(mechanicA, "a")).toBe(false);
   });
 });

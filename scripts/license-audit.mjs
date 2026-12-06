@@ -32,6 +32,7 @@ const ALLOWED = new Set([
   "Python-2.0",
   "OFL-1.1",
   "PostgreSQL",
+  "Zlib",
 ]);
 
 const BUILD_ONLY = [
