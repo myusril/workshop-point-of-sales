@@ -34,7 +34,6 @@ Distribution: `Bundled` means installed and shipped in WP1; `Planned` means not 
 | `react` | 19.3.1 | MIT | UI runtime | Bundled |
 | `react-dom` | 19.3.1 | MIT | Web renderer | Bundled |
 | `tailwindcss` | 4.3.5 | MIT | Styling; generated CSS | Bundled |
-| `shadcn` (CLI) | 4.24.1 | MIT | Component scaffolding; components are copied into the repo | Source |
 | `@radix-ui/*` | pinned | MIT | Accessible primitives used by shadcn/ui | Bundled |
 | `lucide-react` | 1.88.0 | ISC | Icons | Bundled |
 | `class-variance-authority` | 0.7.1 | Apache-2.0 | Variant styling | Bundled |
@@ -69,7 +68,6 @@ Distribution: `Bundled` means installed and shipped in WP1; `Planned` means not 
 | `expo` | 58.1.1 | MIT | React Native toolchain/runtime | Bundled |
 | `expo-router` | 58.0.34 | MIT | File-based navigation | Bundled |
 | `react-native` | pinned by Expo SDK 58 | MIT | Native runtime | Bundled |
-| `gluestack-ui` (CLI) | 5.0.3 | MIT | Component scaffolding; components are copied into the repo | Source |
 | `@gluestack-ui/core` | 5.0.16 | MIT | Universal component primitives | Bundled |
 | `@gluestack-ui/config` | 1.1.20 | ISC | Default theme/config (planned; app uses core/utils) | Planned |
 | `@gluestack-ui/utils` | 5.0.6 | MIT | Hooks/utilities | Bundled |
@@ -118,11 +116,8 @@ NativeWind 5 requires the root `@expo/metro-config` → `lightningcss` 1.30.1 ov
 | `jest-expo` | pinned | MIT | Expo Jest preset | Build-time |
 | `playwright` | pinned | Apache-2.0 | Web E2E | Build-time |
 | `tsx` | pinned | MIT | Script runner | Build-time |
-| `dotenv` | pinned | BSD-2-Clause | Local env loading for scripts | Build-time |
-| `pino-pretty` | pinned | MIT | Human-readable dev logs | Build-time |
 | `@types/*` | pinned | MIT | Type declarations | Build-time |
 | `expo-dev-client` | pinned | MIT | Development build (planned; not installed in WP1) | Planned |
-| `expo-build-properties` | pinned | MIT | Native build config | Build-time |
 
 ## 5. Assets
 

@@ -61,8 +61,6 @@ This file records the third-party software and assets used by Workshop POS. It i
 | ESLint | MIT | https://github.com/eslint/eslint |
 | Prettier | MIT | https://github.com/prettier/prettier |
 | tsx | MIT | https://github.com/privatenumber/tsx |
-| dotenv | BSD-2-Clause | https://github.com/motdotla/dotenv |
-| pino-pretty | MIT | https://github.com/pinojs/pino-pretty |
 
 **License texts and copyright notices.** Each dependency's `LICENSE`/`NOTICE` file is retained in its package and must be reproduced in the release notices bundle. The release command `npm run license:notices` (implemented in WP1) generates the complete transitive list and copies the required texts into the distribution. Until then, this table is the direct-dependency record.
 
