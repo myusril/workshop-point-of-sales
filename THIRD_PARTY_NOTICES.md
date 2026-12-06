@@ -82,7 +82,7 @@ The container base OS contains separate programs under their own licenses (for e
 
 ## 3. unDraw illustrations
 
-Selected unDraw SVG illustrations are embedded as static assets for empty states, onboarding, and login. Source URLs and download dates are recorded in `apps/web/public/illustrations/SOURCES.md` (created with the assets).
+WP1 does not bundle unDraw SVGs yet; empty states use restrained CSS/Lucide. When unDraw assets are added, vendor selected SVGs under `apps/web/public/illustrations/` and `apps/mobile/assets/illustrations/`, and record source URLs/download dates in `SOURCES.md`.
 
 ### unDraw License
 

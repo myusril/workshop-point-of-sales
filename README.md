@@ -42,7 +42,8 @@ Full rationale and trade-offs: [ADR-0001](docs/adr/0001-stack-and-architecture.m
 | Document                                                                           | Purpose                                                                  |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | [docs/product/PRD.md](docs/product/PRD.md)                                         | Product scope, personas, EARS requirements, acceptance criteria, roadmap |
-| [docs/adr/0001-stack-and-architecture.md](docs/adr/0001-stack-and-architecture.md) | Stack, data model, API, deployment, alternatives                         |
+| [docs/adr/0001-stack-and-architecture.md](docs/adr/0001-stack-and-architecture.md) | Stack, data model, API, deployment, alternatives |
+| [docs/adr/0002-mobile-stack-pins-and-permissive-license-allowlist.md](docs/adr/0002-mobile-stack-pins-and-permissive-license-allowlist.md) | WP1 mobile stack pins and permissive-license allowlist expansion |
 | [docs/product/personal-data.md](docs/product/personal-data.md)                     | UU PDP engineering inventory; Buyer as Controller                        |
 | [docs/ops/license-inventory.md](docs/ops/license-inventory.md)                     | Permissive-license policy and dependency inventory                       |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)                                   | Third-party notices and asset licenses                                   |

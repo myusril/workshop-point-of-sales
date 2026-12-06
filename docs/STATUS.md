@@ -15,7 +15,7 @@
 - PostgreSQL 17 schema and baseline migration cover every ADR-0001 table, outlet-scoped uniques, and financial constraints.
 - Better Auth email/password with Owner flag, outlet memberships, RBAC helpers, and a `404` cross-outlet contract.
 - Docker Compose stack (`db`, `migrate`, `web`, `caddy`), health check, bootstrap/seed tooling, backup/restore, and license audit.
-- WP1 evidence: `npm ci`, typecheck, lint, format check, unit 19/19, integration 4/4, web build, license audit, Playwright 3/3, mobile Jest 9/9, and Android Expo export (4,369 modules, 8.1 MB Hermes bytecode) green; Compose `/api/health` 200; bootstrap login + `/api/v1/me` 200, unauthenticated 401; demo seed 2 outlets/3 customers/3 vehicles/1 transaction, stock reconciliation 0.
+- WP1 evidence: `npm ci`, typecheck, lint, format check, unit 23/23, integration 5/5, web build, license audit, Playwright 3/3, mobile Jest 9/9, and Android Expo export (4,369 modules, 8.1 MB Hermes bytecode) green; Compose `/api/health` 200; bootstrap login + `/api/v1/me` 200, unauthenticated 401; demo seed 2 outlets/3 customers/3 vehicles/1 transaction, stock reconciliation 0.
 - Better Auth telemetry is explicitly disabled (`telemetry.enabled: false`); no analytics, error tracking, or outbound telemetry is configured.
 - [ADR-0002](../adr/0002-mobile-stack-pins-and-permissive-license-allowlist.md) records the WP1 mobile stack pins (NativeWind 5.0.0-rc.2, react-native-css, lightningcss 1.30.1) and the permissive-license allowlist expansion; Founder ratification is requested at handover.
 - Discovery decisions are locked (below). Any change requires a new ADR or an explicit Founder decision.
