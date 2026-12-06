@@ -5,7 +5,7 @@ import { RefreshCw, TriangleAlert } from "lucide-react";
 import { messages } from "@/lib/messages";
 import { Button } from "@/components/ui/button";
 
-export default function DashboardError({
+export default function BackofficeError({
   error,
   reset,
 }: {
@@ -13,7 +13,7 @@ export default function DashboardError({
   reset: () => void;
 }) {
   return (
-    <main className="grid min-h-svh place-items-center bg-muted/30 px-4">
+    <div className="grid min-h-[60svh] place-items-center">
       <div className="w-full max-w-md rounded-xl border bg-card p-6 text-center shadow-sm">
         <span
           className="mx-auto grid size-12 place-items-center rounded-full bg-destructive/10 text-destructive-text"
@@ -37,10 +37,10 @@ export default function DashboardError({
             {messages.common.retry}
           </Button>
           <Button asChild variant="outline">
-            <Link href="/login">{messages.common.backToLogin}</Link>
+            <Link href="/dashboard">{messages.access.backToDashboard}</Link>
           </Button>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

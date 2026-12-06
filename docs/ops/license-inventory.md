@@ -9,7 +9,7 @@
 
 ## 1. Policy
 
-**Allowed application licenses:** MIT, MIT-0, Apache-2.0, ISC, BSD-2-Clause, BSD-3-Clause, 0BSD, BlueOak-1.0.0, CC0-1.0, Unlicense, Python-2.0, SIL OFL-1.1, PostgreSQL License. The expansion beyond the original examples is recorded in [ADR-0002](../adr/0002-mobile-stack-pins-and-permissive-license-allowlist.md) and is provisional pending Founder ratification.
+**Allowed application licenses:** MIT, MIT-0, Apache-2.0, ISC, BSD-2-Clause, BSD-3-Clause, 0BSD, BlueOak-1.0.0, CC0-1.0, Unlicense, Python-2.0, SIL OFL-1.1, PostgreSQL License, Zlib. Zlib is required by `pako` (`MIT AND Zlib`), a transitive of ExcelJS `jszip`; both alternatives are permissive. The expansion beyond the original examples is recorded in [ADR-0002](../adr/0002-mobile-stack-pins-and-permissive-license-allowlist.md) and is provisional pending Founder ratification.
 
 **Forbidden application licenses:** GPL-2.0/3.0, AGPL-3.0, SSPL, Commons Clause, Business Source License (BSL), Elastic License, Server Side Public License, and any commercial runtime asset that requires a paid license or telemetry.
 
@@ -58,7 +58,7 @@ Distribution: `Bundled` means installed and shipped in WP1; `Planned` means not 
 | `pg` | 8.23.1 | MIT | PostgreSQL driver | Bundled |
 | `better-auth` | 1.7.29 | MIT | Authentication | Bundled |
 | `@react-pdf/renderer` | 4.9.2 | MIT | Invoice PDF generation (planned WP3) | Planned |
-| `exceljs` | 4.4.0 | MIT | `.xlsx` import/export (planned WP2) | Planned |
+| `exceljs` | 4.4.0 | MIT | `.xlsx` template, preview, and error report (WP2) | Bundled |
 | `pino` | 10.4.0 | MIT | Structured JSON logging | Bundled |
 
 ## 3. Mobile runtime dependencies

@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
+  Building2,
   ChartColumn,
   ChevronRight,
   FlaskConical,
@@ -10,7 +12,9 @@ import {
   Menu,
   Package,
   ReceiptText,
+  UserCog,
   Users,
+  Wrench,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -25,9 +29,12 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
+type ShellRole = "owner" | "admin" | "cashier" | "mechanic" | "staff";
+
 type AppShellProps = {
   user: { name: string; email: string };
   roleLabel: string;
+  role: ShellRole;
   isOwner: boolean;
   outlets: OutletSummary[];
   activeOutlet: OutletSummary | null;
@@ -35,51 +42,138 @@ type AppShellProps = {
   children: React.ReactNode;
 };
 
-const upcomingNav: Array<{ label: string; icon: LucideIcon }> = [
-  { label: messages.nav.transactions, icon: ReceiptText },
-  { label: messages.nav.customers, icon: Users },
-  { label: messages.nav.inventory, icon: Package },
-  { label: messages.nav.reports, icon: ChartColumn },
-];
+function isActivePath(pathname: string, href: string): boolean {
+  return pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
+}
 
-function Navigation({ onNavigate }: { onNavigate?: () => void }) {
+function NavLink({
+  href,
+  label,
+  icon: Icon,
+  active,
+  onNavigate,
+}: {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  active: boolean;
+  onNavigate?: () => void;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      onClick={onNavigate}
+      className={cn(
+        "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
+        active
+          ? "bg-secondary text-secondary-foreground"
+          : "text-foreground hover:bg-accent hover:text-accent-foreground",
+      )}
+    >
+      <Icon className="size-4.5 shrink-0" aria-hidden />
+      {label}
+    </Link>
+  );
+}
+
+function UpcomingItem({ label, icon: Icon }: { label: string; icon: LucideIcon }) {
+  return (
+    <span
+      aria-disabled="true"
+      className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-muted-foreground"
+    >
+      <Icon className="size-4.5 shrink-0" aria-hidden />
+      <span className="truncate">{label}</span>
+      <Badge
+        variant="outline"
+        className="ml-auto border-dashed text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
+      >
+        {messages.shell.comingSoon}
+      </Badge>
+    </span>
+  );
+}
+
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="px-2.5 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      {children}
+    </p>
+  );
+}
+
+function Navigation({
+  pathname,
+  canViewInventory,
+  canUseSettings,
+  onNavigate,
+}: {
+  pathname: string;
+  canViewInventory: boolean;
+  canUseSettings: boolean;
+  onNavigate?: () => void;
+}) {
   return (
     <nav aria-label={messages.shell.primaryNavigation} className="space-y-5">
       <div className="space-y-1">
-        <Link
+        <NavLink
           href="/dashboard"
-          aria-current="page"
-          onClick={onNavigate}
-          className="flex items-center gap-2.5 rounded-md bg-secondary px-2.5 py-2 text-sm font-medium text-secondary-foreground"
-        >
-          <LayoutDashboard className="size-4.5" aria-hidden />
-          {messages.nav.dashboard}
-        </Link>
+          label={messages.nav.dashboard}
+          icon={LayoutDashboard}
+          active={isActivePath(pathname, "/dashboard")}
+          onNavigate={onNavigate}
+        />
       </div>
 
       <div className="space-y-1">
-        <div className="flex items-center justify-between gap-2 px-2.5 pb-1">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {messages.shell.operational}
-          </p>
-          <Badge
-            variant="outline"
-            className="border-dashed text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
-          >
-            {messages.shell.comingSoon}
-          </Badge>
-        </div>
-        {upcomingNav.map((item) => (
-          <span
-            key={item.label}
-            aria-disabled="true"
-            className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-muted-foreground"
-          >
-            <item.icon className="size-4.5" aria-hidden />
-            {item.label}
-          </span>
-        ))}
+        <SectionLabel>{messages.shell.operational}</SectionLabel>
+        <UpcomingItem label={messages.nav.transactions} icon={ReceiptText} />
+        <NavLink
+          href="/customers"
+          label={messages.nav.customers}
+          icon={Users}
+          active={isActivePath(pathname, "/customers")}
+          onNavigate={onNavigate}
+        />
+        {canViewInventory ? (
+          <NavLink
+            href="/inventory"
+            label={messages.nav.inventory}
+            icon={Package}
+            active={isActivePath(pathname, "/inventory")}
+            onNavigate={onNavigate}
+          />
+        ) : null}
+        <UpcomingItem label={messages.nav.reports} icon={ChartColumn} />
       </div>
+
+      {canUseSettings ? (
+        <div className="space-y-1">
+          <SectionLabel>{messages.nav.settings}</SectionLabel>
+          <NavLink
+            href="/settings/outlets"
+            label={messages.nav.outlets}
+            icon={Building2}
+            active={isActivePath(pathname, "/settings/outlets")}
+            onNavigate={onNavigate}
+          />
+          <NavLink
+            href="/settings/staff"
+            label={messages.nav.staff}
+            icon={UserCog}
+            active={isActivePath(pathname, "/settings/staff")}
+            onNavigate={onNavigate}
+          />
+          <NavLink
+            href="/settings/mechanics"
+            label={messages.nav.mechanics}
+            icon={Wrench}
+            active={isActivePath(pathname, "/settings/mechanics")}
+            onNavigate={onNavigate}
+          />
+        </div>
+      ) : null}
     </nav>
   );
 }
@@ -117,17 +211,44 @@ function UserPanel({
   );
 }
 
+function breadcrumbFor(pathname: string): { group: string; label: string } {
+  if (pathname.startsWith("/settings")) {
+    const label = pathname.startsWith("/settings/staff")
+      ? messages.nav.staff
+      : pathname.startsWith("/settings/mechanics")
+        ? messages.nav.mechanics
+        : messages.nav.outlets;
+    return { group: messages.nav.settings, label };
+  }
+  if (pathname.startsWith("/customers")) {
+    return { group: messages.shell.operational, label: messages.nav.customers };
+  }
+  if (pathname.startsWith("/inventory")) {
+    return { group: messages.shell.operational, label: messages.nav.inventory };
+  }
+  if (pathname.startsWith("/import")) {
+    return { group: messages.shell.operational, label: messages.pages.import };
+  }
+  return { group: messages.shell.operational, label: messages.nav.dashboard };
+}
+
 export function AppShell({
   user,
   roleLabel,
+  role,
   isOwner,
   outlets,
   activeOutlet,
   demoMode,
   children,
 }: AppShellProps) {
+  const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  const canViewInventory = role === "owner" || role === "admin" || role === "cashier";
+  const canUseSettings = role === "owner" || role === "admin";
+  const breadcrumb = breadcrumbFor(pathname);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -169,7 +290,11 @@ export function AppShell({
             activeOutletId={activeOutlet?.id ?? null}
             isOwner={isOwner}
           />
-          <Navigation />
+          <Navigation
+            pathname={pathname}
+            canViewInventory={canViewInventory}
+            canUseSettings={canUseSettings}
+          />
         </div>
         <div className="shrink-0 border-t p-3">
           <UserPanel user={user} roleLabel={roleLabel} className="p-2" />
@@ -214,9 +339,9 @@ export function AppShell({
             aria-label={messages.shell.breadcrumb}
             className="hidden items-center gap-1.5 text-sm lg:flex"
           >
-            <span className="text-muted-foreground">{messages.shell.operational}</span>
+            <span className="text-muted-foreground">{breadcrumb.group}</span>
             <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden />
-            <span className="font-medium">{messages.nav.dashboard}</span>
+            <span className="font-medium">{breadcrumb.label}</span>
           </nav>
 
           <div className="ml-auto flex items-center gap-1.5">
@@ -239,7 +364,12 @@ export function AppShell({
                 activeOutletId={activeOutlet?.id ?? null}
                 isOwner={isOwner}
               />
-              <Navigation onNavigate={() => setMenuOpen(false)} />
+              <Navigation
+                pathname={pathname}
+                canViewInventory={canViewInventory}
+                canUseSettings={canUseSettings}
+                onNavigate={() => setMenuOpen(false)}
+              />
               <UserPanel user={user} roleLabel={roleLabel} className="border-t pt-4" />
             </div>
           </div>

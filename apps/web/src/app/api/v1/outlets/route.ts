@@ -1,14 +1,21 @@
-import { createOutletSchema, outletSummarySchema } from "@workshop/contracts";
-import { apiFailure, ok, readJson, requireActor } from "@/server/http";
-import { createOutlet, listAccessibleOutlets } from "@/server/services/outlets";
+import {
+  createOutletSchema,
+  outletListQuerySchema,
+  outletListResponseSchema,
+  outletSummarySchema,
+} from "@workshop/contracts";
+import { apiFailure, ok, okList, readJson, requireActor } from "@/server/http";
+import { parseQuery } from "@/server/route-helpers";
+import { createOutlet, listOutletsPage } from "@/server/services/outlets";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
     const actor = await requireActor(request);
-    const outlets = await listAccessibleOutlets(actor);
-    return ok(outlets.map((outlet) => outletSummarySchema.parse(outlet)));
+    const query = parseQuery(request, outletListQuerySchema);
+    const parsed = outletListResponseSchema.parse(await listOutletsPage(actor, query));
+    return okList(parsed.data, parsed.nextCursor);
   } catch (error) {
     return apiFailure(error);
   }

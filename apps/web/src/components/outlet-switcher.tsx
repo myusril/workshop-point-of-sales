@@ -1,9 +1,10 @@
 "use client";
 
 import { useId } from "react";
+import { usePathname } from "next/navigation";
 import { ArrowRight, Building, Check } from "lucide-react";
 import type { OutletSummary } from "@workshop/contracts";
-import { selectOutlet } from "@/app/dashboard/actions";
+import { selectOutlet } from "@/app/(backoffice)/actions";
 import { messages } from "@/lib/messages";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -14,7 +15,23 @@ type OutletSwitcherProps = {
   isOwner: boolean;
 };
 
+const staticDestinations = [
+  "/dashboard",
+  "/customers",
+  "/inventory",
+  "/import",
+  "/settings/outlets",
+  "/settings/staff",
+  "/settings/mechanics",
+];
+
+function destinationFor(pathname: string): string {
+  if (pathname.startsWith("/customers/")) return "/customers";
+  return staticDestinations.includes(pathname) ? pathname : "/dashboard";
+}
+
 export function OutletSwitcher({ outlets, activeOutletId, isOwner }: OutletSwitcherProps) {
+  const pathname = usePathname();
   const hintId = useId();
   const selectId = useId();
   const activeOutlet = outlets.find((outlet) => outlet.id === activeOutletId) ?? outlets[0] ?? null;
@@ -52,6 +69,7 @@ export function OutletSwitcher({ outlets, activeOutletId, isOwner }: OutletSwitc
         </div>
       ) : (
         <form action={selectOutlet} className="space-y-1.5">
+          <input type="hidden" name="next" value={destinationFor(pathname)} />
           <label htmlFor={selectId} className="sr-only">
             {messages.shell.switchOutlet}
           </label>

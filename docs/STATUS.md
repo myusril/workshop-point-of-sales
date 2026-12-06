@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Date | 2026-12-06 |
-| Phase | WP1 complete (web + Android shell); WP2 next |
-| Next gate | WP2 — outlets, staff, master data, stock |
+| Phase | WP2 complete (master data, stock, Excel onboarding, web back office); WP3 next |
+| Next gate | WP3 — service transactions, payments, receipt/print, void |
 | Buyer | Prospective workshop business; demo first, purchase optional |
 | License | Proprietary; copyright transfers to Buyer at handover |
 | Deployment | Single-tenant Docker Compose |
@@ -16,8 +16,9 @@
 - Better Auth email/password with Owner flag, outlet memberships, RBAC helpers, and a `404` cross-outlet contract.
 - Docker Compose stack (`db`, `migrate`, `web`, `caddy`), health check, bootstrap/seed tooling, backup/restore, and license audit.
 - WP1 evidence: `npm ci`, typecheck, lint, format check, unit 23/23, integration 5/5, web build, license audit, Playwright 3/3, mobile Jest 9/9, and Android Expo export (4,369 modules, 8.1 MB Hermes bytecode) green; Compose `/api/health` 200; bootstrap login + `/api/v1/me` 200, unauthenticated 401; demo seed 2 outlets/3 customers/3 vehicles/1 transaction, stock reconciliation 0.
+- WP2 evidence: back-office shell plus customers/vehicles, global parts/per-outlet stock, staff/mechanic settings, and atomic `.xlsx` onboarding; 62 unit, 24 integration, 13 Playwright; 1,000-row import under 30 s; Owner-only outlet settings, mechanic name-only customer search, stock adjustment `409`; license audit green.
 - Better Auth telemetry is explicitly disabled (`telemetry.enabled: false`); no analytics, error tracking, or outbound telemetry is configured.
-- [ADR-0002](../adr/0002-mobile-stack-pins-and-permissive-license-allowlist.md) records the WP1 mobile stack pins (NativeWind 5.0.0-rc.2, react-native-css, lightningcss 1.30.1) and the permissive-license allowlist expansion; Founder ratification is requested at handover.
+- [ADR-0002](../adr/0002-mobile-stack-pins-and-permissive-license-allowlist.md) records the WP1 mobile stack pins (NativeWind 5.0.0-rc.2, react-native-css, lightningcss 1.30.1), the WP2 ExcelJS/Zlib amendment, and the permissive-license allowlist expansion; Founder ratification is requested at handover.
 - Discovery decisions are locked (below). Any change requires a new ADR or an explicit Founder decision.
 
 ## 2. Locked product decisions
@@ -49,7 +50,7 @@
 |---|---|---|---|
 | WP0 | PRD, ADR, privacy, license inventory, AGENTS, STATUS, env, gitignore | **Done** | Docs reviewed; zero neutrality violations |
 | WP1 | Monorepo, tooling, Docker Compose, DB schema/migrations, auth shell, health, seed skeleton, web + Android shell | **Done** | Aggregate gate green (incl. Android export); Compose health; bootstrap login; outlet-scope `404` test |
-| WP2 | Outlets/users, customers, vehicles, mechanics, parts, stock, Excel import | Planned | Import 1,000 rows; isolation matrix passes |
+| WP2 | Outlets/users, customers, vehicles, mechanics, parts, stock, Excel import | **Done** | Import 1,000 rows; isolation matrix passes |
 | WP3 | Service transactions, labour/parts lines, payments, receipt PDF/print, void, history | Planned | Four transaction shapes; stock/void reconciliation |
 | WP4 | Suppliers, PO, receiving, supplier invoices, payments, aging | Planned | Partial receive + partial payment reconcile |
 | WP5 | Web reports and exports | Planned | Sales/payments variance 0; formula-injection-safe exports |
@@ -127,4 +128,4 @@ WP1 must establish these scripts. Until a script exists, the gate is open — no
 
 ## 8. Next action
 
-WP1 is complete. Start WP2 from a new brief in an isolated worktree. The full authorization matrix expands as business endpoints land.
+WP2 is complete. Start WP3 from a new brief in an isolated worktree. The full authorization matrix expands as business endpoints land.
