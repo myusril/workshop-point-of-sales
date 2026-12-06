@@ -1,0 +1,16 @@
+{
+  "name": "@workshop/config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./eslint": "./eslint.config.mjs",
+    "./prettier": "./prettier.config.mjs",
+    "./tsconfig.base.json": "./tsconfig.base.json"
+  },
+  "files": [
+    "eslint.config.mjs",
+    "prettier.config.mjs",
+    "tsconfig.base.json"
+  ]
+}
