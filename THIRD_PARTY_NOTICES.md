@@ -1,0 +1,113 @@
+# Third-Party Notices — Workshop POS
+
+This file records the third-party software and assets used by Workshop POS. It is a **founding notice set**; the release build must regenerate it from the lockfile and asset list so that every transitive license text and copyright notice shipped with the product is included.
+
+- License policy and audit procedure: [docs/ops/license-inventory.md](docs/ops/license-inventory.md)
+- Application dependencies are permissive-only: MIT, Apache-2.0, ISC, BSD, OFL, PostgreSQL License.
+- No GPL, AGPL, SSPL, Commons Clause, BSL, Elastic License, or commercial runtime asset is used.
+- No runtime third-party service, analytics, error tracking, or AI/LLM processor is used.
+
+## 1. Application dependencies
+
+| Package / component | License | Upstream |
+|---|---|---|
+| Next.js | MIT | https://github.com/vercel/next.js |
+| React, React DOM | MIT | https://github.com/facebook/react |
+| TypeScript | Apache-2.0 | https://github.com/microsoft/TypeScript |
+| Tailwind CSS | MIT | https://github.com/tailwindlabs/tailwindcss |
+| shadcn/ui (copied components) | MIT | https://github.com/shadcn-ui/ui |
+| Radix UI primitives | MIT | https://github.com/radix-ui/primitives |
+| Lucide (web and React Native) | ISC | https://github.com/lucide-icons/lucide |
+| class-variance-authority | Apache-2.0 | https://github.com/joe-bell/cva |
+| clsx | MIT | https://github.com/lukeed/clsx |
+| tailwind-merge | MIT | https://github.com/dcastil/tailwind-merge |
+| next-themes | MIT | https://github.com/pacocoursey/next-themes |
+| Sonner | MIT | https://github.com/emilkowalski/sonner |
+| cmdk | MIT | https://github.com/pacocoursey/cmdk |
+| Vaul | MIT | https://github.com/emilkowalski/vaul |
+| React Day Picker | MIT | https://github.com/gpbl/react-day-picker |
+| Embla Carousel | MIT | https://github.com/davidjerleke/embla-carousel |
+| input-otp | MIT | https://github.com/guilherme-dvl/input-otp |
+| Recharts | MIT | https://github.com/recharts/recharts |
+| TanStack Query | MIT | https://github.com/TanStack/query |
+| TanStack Table | MIT | https://github.com/TanStack/table |
+| React Hook Form | MIT | https://github.com/react-hook-form/react-hook-form |
+| @hookform/resolvers | MIT | https://github.com/react-hook-form/resolvers |
+| Zod | MIT | https://github.com/colinhacks/zod |
+| date-fns | MIT | https://github.com/date-fns/date-fns |
+| Drizzle ORM | Apache-2.0 | https://github.com/drizzle-team/drizzle-orm |
+| Drizzle Kit | MIT | https://github.com/drizzle-team/drizzle-kit-mirror |
+| node-postgres (`pg`) | MIT | https://github.com/brianc/node-postgres |
+| Better Auth | MIT | https://github.com/better-auth/better-auth |
+| @react-pdf/renderer | MIT | https://github.com/diegomura/react-pdf |
+| ExcelJS | MIT | https://github.com/exceljs/exceljs |
+| Pino | MIT | https://github.com/pinojs/pino |
+| Expo / Expo Router / Expo modules | MIT | https://github.com/expo/expo |
+| React Native | MIT | https://github.com/facebook/react-native |
+| gluestack-ui | MIT | https://github.com/gluestack/gluestack-ui |
+| NativeWind | MIT | https://github.com/nativewind/nativewind |
+| react-native-thermal-printer | MIT | https://github.com/thiendangit/react-native-thermal-printer |
+| react-native-reanimated | MIT | https://github.com/software-mansion/react-native-reanimated |
+| react-native-gesture-handler | MIT | https://github.com/software-mansion/react-native-gesture-handler |
+| react-native-safe-area-context | MIT | https://github.com/th3rdwave/react-native-safe-area-context |
+| react-native-screens | MIT | https://github.com/software-mansion/react-native-screens |
+| @shopify/flash-list | MIT | https://github.com/Shopify/flash-list |
+| Vitest | MIT | https://github.com/vitest-dev/vitest |
+| Testing Library | MIT | https://github.com/testing-library |
+| Jest / jest-expo | MIT | https://github.com/jestjs/jest |
+| Playwright | Apache-2.0 | https://github.com/microsoft/playwright |
+| ESLint | MIT | https://github.com/eslint/eslint |
+| Prettier | MIT | https://github.com/prettier/prettier |
+| tsx | MIT | https://github.com/privatenumber/tsx |
+| dotenv | BSD-2-Clause | https://github.com/motdotla/dotenv |
+| pino-pretty | MIT | https://github.com/pinojs/pino-pretty |
+
+**License texts and copyright notices.** Each dependency's `LICENSE`/`NOTICE` file is retained in its package and must be reproduced in the release notices bundle. The release command `npm run license:notices` (implemented in WP1) generates the complete transitive list and copies the required texts into the distribution. Until then, this table is the direct-dependency record.
+
+## 2. Runtime images and infrastructure
+
+| Component | License | Notes |
+|---|---|---|
+| PostgreSQL 17 | PostgreSQL License | Database |
+| Caddy 2 | Apache-2.0 | TLS/reverse proxy |
+| Node.js 24 | MIT | Application runtime |
+| age (optional) | BSD-3-Clause | Optional backup encryption |
+| Docker Engine | Apache-2.0 | Host tooling; not distributed |
+
+The container base OS contains separate programs under their own licenses (for example, Alpine BusyBox GPL-2.0 and musl MIT). They are not linked into the application. See the base-image boundary note in the license inventory.
+
+## 3. unDraw illustrations
+
+Selected unDraw SVG illustrations are embedded as static assets for empty states, onboarding, and login. Source URLs and download dates are recorded in `apps/web/public/illustrations/SOURCES.md` (created with the assets).
+
+### unDraw License
+
+Copyright 2026 Katerina Limpitsouni
+
+All images, assets and vectors published on unDraw can be used for free. You can use them for noncommercial and commercial purposes. You do not need to ask permission from or provide credit to the creator or unDraw.
+
+More precisely, unDraw grants you a nonexclusive, worldwide copyright license to download, copy, modify, distribute, perform, and use the assets provided from unDraw for free, including for commercial purposes, without permission from or attributing the creator or unDraw. This license does not include the right to compile assets, vectors or images from unDraw to replicate a similar or competing service, in any form or distribute the assets in packs or otherwise. This extends to automated and non-automated ways to link, embed, scrape, search or download the assets included on the website without our consent.
+
+Additionally, this license explicitly prohibits the use of unDraw assets, vectors, and images for training, fine-tuning, or developing artificial intelligence, machine learning models, or similar technologies. This includes but is not limited to:
+
+- Using the assets as training data for generative AI models
+- Incorporating the assets into machine learning datasets
+- Fine-tuning a machine learning model
+- Using the assets to train, validate, or test AI systems
+- Any automated processing of the assets for AI/ML model development
+
+Any such use requires separate explicit written permission from unDraw.
+
+Brand logos included in unDraw assets are registered trademarks of their respective owners and are provided for representational purposes only; they must not be used otherwise.
+
+## 4. Fonts
+
+**Inter** is licensed under the SIL Open Font License, Version 1.1. The font is self-hosted; no font CDN is used. The OFL text and copyright notice must be distributed with the font files in the web and mobile builds. Official text: https://openfontlicense.org/open-font-license-official-text/
+
+## 5. No third-party runtime services
+
+The default deployment does not send personal data to analytics, error tracking, feature flags, push notification, email, SMS, payment gateway, AI/LLM, or cloud storage services. Optional Buyer-configured services (offsite backup, Google Play distribution, SMTP) are outside the default and must be recorded in `docs/product/personal-data.md` before use.
+
+## 6. Reporting
+
+License questions or notices should be directed to the repository owner until handover, and to the Buyer's designated contact after handover. Do not add a dependency or asset that is not on the allowlist without written approval and an ADR.
