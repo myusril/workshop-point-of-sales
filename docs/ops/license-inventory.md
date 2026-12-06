@@ -9,7 +9,7 @@
 
 ## 1. Policy
 
-**Allowed application licenses:** MIT, MIT-0, Apache-2.0, ISC, BSD-2-Clause, BSD-3-Clause, 0BSD, BlueOak-1.0.0, CC0-1.0, Unlicense, Python-2.0, SIL OFL-1.1, PostgreSQL License. The expansion beyond the original examples is recorded in [ADR-0002](../adr/0002-mobile-stack-pins-and-permissive-license-allowlist.md).
+**Allowed application licenses:** MIT, MIT-0, Apache-2.0, ISC, BSD-2-Clause, BSD-3-Clause, 0BSD, BlueOak-1.0.0, CC0-1.0, Unlicense, Python-2.0, SIL OFL-1.1, PostgreSQL License. The expansion beyond the original examples is recorded in [ADR-0002](../adr/0002-mobile-stack-pins-and-permissive-license-allowlist.md) and is provisional pending Founder ratification.
 
 **Forbidden application licenses:** GPL-2.0/3.0, AGPL-3.0, SSPL, Commons Clause, Business Source License (BSL), Elastic License, Server Side Public License, and any commercial runtime asset that requires a paid license or telemetry.
 
@@ -19,7 +19,7 @@
 2. Transitive dependencies are audited from the lockfile at release; a forbidden transitive license blocks the release.
 3. Assets (illustrations, fonts, icons) are vendored and recorded separately. No external CDN at runtime.
 4. No runtime third-party service, analytics, error tracking, feature flag, or AI/LLM processor.
-5. A license exception requires written Founder/Buyer approval and a new ADR. None are approved today.
+5. A license exception outside the list above requires written Founder/Buyer approval and a new ADR. The WP1 expansion is recorded in ADR-0002 and is provisional pending Founder ratification; it is not a blanket approval for future exceptions.
 6. The container base OS is a separate aggregate work, not linked application code. Its own licenses apply; see §7.
 7. Host tooling that is not distributed (git, npm CLI, Docker Engine) is outside this inventory.
 8. SPDX `OR` expressions pass when at least one alternative is allowed; `AND` requires every part. Dual-licensed packages such as `(BSD-3-Clause OR GPL-2.0)` are used under the permissive alternative; GPL/AGPL/SSPL-only packages fail the audit.
