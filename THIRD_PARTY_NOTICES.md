@@ -3,7 +3,7 @@
 This file records the third-party software and assets used by Workshop POS. It is a **founding notice set**; the release build must regenerate it from the lockfile and asset list so that every transitive license text and copyright notice shipped with the product is included.
 
 - License policy and audit procedure: [docs/ops/license-inventory.md](docs/ops/license-inventory.md)
-- Application dependencies are permissive-only: MIT, Apache-2.0, ISC, BSD, OFL, PostgreSQL License.
+- Application dependencies are permissive-only: MIT, MIT-0, Apache-2.0, ISC, BSD, BlueOak-1.0.0, CC0-1.0, Unlicense, Python-2.0, OFL, PostgreSQL License. Dual-licensed packages are used under the permissive alternative.
 - No GPL, AGPL, SSPL, Commons Clause, BSL, Elastic License, or commercial runtime asset is used.
 - No runtime third-party service, analytics, error tracking, or AI/LLM processor is used.
 
@@ -45,8 +45,10 @@ This file records the third-party software and assets used by Workshop POS. It i
 | Expo / Expo Router / Expo modules | MIT | https://github.com/expo/expo |
 | React Native | MIT | https://github.com/facebook/react-native |
 | gluestack-ui | MIT | https://github.com/gluestack/gluestack-ui |
-| NativeWind | MIT | https://github.com/nativewind/nativewind |
-| react-native-thermal-printer | MIT | https://github.com/thiendangit/react-native-thermal-printer |
+| NativeWind 5.0.0-rc.2 | MIT | https://github.com/nativewind/nativewind |
+| react-native-css 4.0.0-rc.1 | MIT | https://github.com/nativewind/react-native-css |
+| lightningcss 1.30.1 (mobile build) / 1.33.0 (web build) | MPL-2.0 | https://github.com/parcel-bundler/lightningcss |
+| react-native-thermal-printer (planned WP6) | MIT | https://github.com/thiendangit/react-native-thermal-printer |
 | react-native-reanimated | MIT | https://github.com/software-mansion/react-native-reanimated |
 | react-native-gesture-handler | MIT | https://github.com/software-mansion/react-native-gesture-handler |
 | react-native-safe-area-context | MIT | https://github.com/th3rdwave/react-native-safe-area-context |
@@ -63,6 +65,8 @@ This file records the third-party software and assets used by Workshop POS. It i
 | pino-pretty | MIT | https://github.com/pinojs/pino-pretty |
 
 **License texts and copyright notices.** Each dependency's `LICENSE`/`NOTICE` file is retained in its package and must be reproduced in the release notices bundle. The release command `npm run license:notices` (implemented in WP1) generates the complete transitive list and copies the required texts into the distribution. Until then, this table is the direct-dependency record.
+
+**Build-only note.** `lightningcss` is a build-time CSS compiler. It is not included in the web standalone server bundle or the Android bundle; MPL-2.0 therefore does not apply to the distributed runtime. The Android build pins `lightningcss` 1.30.1 via a scoped root `@expo/metro-config` override because 1.33.0 cannot parse NativeWind 5 CSS; web keeps 1.33.0.
 
 ## 2. Runtime images and infrastructure
 

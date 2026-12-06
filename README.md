@@ -2,7 +2,7 @@
 
 A proprietary, single-tenant Point of Sale for a car workshop business with multiple isolated outlets. Web back office with Next.js + shadcn/ui; Android operations app with Expo/React Native + gluestack-ui.
 
-**Status:** founding documentation is complete; the application scaffold is not implemented yet. See [docs/STATUS.md](docs/STATUS.md).
+**Status:** WP1 is complete (monorepo, web + Android shells, auth, outlets, schema, Compose, tests). Business modules follow. See [docs/STATUS.md](docs/STATUS.md).
 
 ## What it does
 
@@ -30,6 +30,7 @@ graph LR
 ```
 
 - Monorepo: `apps/web`, `apps/mobile`, `packages/contracts`, `packages/domain`, `packages/config`.
+- Web: Next.js 16 + shadcn/ui. Mobile: Expo SDK 58 + Expo Router + gluestack-ui v5 + NativeWind 5 RC.
 - REST `/api/v1` with shared Zod contracts; web uses the same server service layer directly.
 - Better Auth, Drizzle ORM, PostgreSQL 17, Docker Compose (`db`, `migrate`, `web`, `caddy`).
 - No runtime third-party processor, analytics, error tracking, or external LLM.
@@ -38,20 +39,22 @@ Full rationale and trade-offs: [ADR-0001](docs/adr/0001-stack-and-architecture.m
 
 ## Documentation
 
-| Document | Purpose |
-|---|---|
-| [docs/product/PRD.md](docs/product/PRD.md) | Product scope, personas, EARS requirements, acceptance criteria, roadmap |
-| [docs/adr/0001-stack-and-architecture.md](docs/adr/0001-stack-and-architecture.md) | Stack, data model, API, deployment, alternatives |
-| [docs/product/personal-data.md](docs/product/personal-data.md) | UU PDP engineering inventory; Buyer as Controller |
-| [docs/ops/license-inventory.md](docs/ops/license-inventory.md) | Permissive-license policy and dependency inventory |
-| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Third-party notices and asset licenses |
-| [docs/ops/incident-response.md](docs/ops/incident-response.md) | Breach/incident runbook |
-| [docs/STATUS.md](docs/STATUS.md) | Current state, roadmap, open decisions, handover checklist |
-| [AGENTS.md](AGENTS.md) | Stack adapter, invariants, handover neutrality, quality gates |
+| Document                                                                           | Purpose                                                                  |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [docs/product/PRD.md](docs/product/PRD.md)                                         | Product scope, personas, EARS requirements, acceptance criteria, roadmap |
+| [docs/adr/0001-stack-and-architecture.md](docs/adr/0001-stack-and-architecture.md) | Stack, data model, API, deployment, alternatives                         |
+| [docs/product/personal-data.md](docs/product/personal-data.md)                     | UU PDP engineering inventory; Buyer as Controller                        |
+| [docs/ops/license-inventory.md](docs/ops/license-inventory.md)                     | Permissive-license policy and dependency inventory                       |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)                                   | Third-party notices and asset licenses                                   |
+| [docs/ops/incident-response.md](docs/ops/incident-response.md)                     | Breach/incident runbook                                                  |
+| [docs/STATUS.md](docs/STATUS.md)                                                   | Current state, roadmap, open decisions, handover checklist               |
+| [AGENTS.md](AGENTS.md)                                                             | Stack adapter, invariants, handover neutrality, quality gates            |
 
-## Quick start (planned)
+## Quick start
 
-The commands below are the target contract and land in WP1. They do not work until the scaffold is implemented.
+Requires Node 24 and npm 11+. Copy `.env.example` to `.env` and replace every
+placeholder. For a database running on the host, point `DATABASE_URL` at
+`localhost`; inside Compose it must use the `db` hostname.
 
 ```bash
 cp .env.example .env
@@ -60,21 +63,80 @@ npm ci
 npm run db:migrate
 npm run bootstrap:owner
 npm run dev
+# http://localhost:3000/login
 ```
 
-Production-style local stack:
+Production-style local stack (PostgreSQL 17, one-shot migrator, web, Caddy):
 
 ```bash
 docker compose up -d --build
 curl -fsS http://localhost:3000/api/health
+docker compose --profile tools run --rm tools npm run bootstrap:owner
+docker compose --profile tools run --rm tools npm run db:seed:demo
 ```
 
-Mobile (Android development build):
+`SEED_DEMO_DATA=true` is required for demo data; the seed refuses otherwise and
+uses synthetic names, `example.com` emails, and fictional plates/phones.
+
+### Quality gates
 
 ```bash
-npm run mobile:prebuild
-npm run mobile:android
+npm run typecheck
+npm run lint
+npm run format:check
+npm run test
+npm run test:mobile
+npm run mobile:export
+npm run test:integration
+npm run build
+npm run license:audit
+npm run test:e2e
+# Aggregate gate:
+sh scripts/check.sh
 ```
+
+`test:integration` and `test:e2e` start disposable PostgreSQL 17 containers
+unless `TEST_DATABASE_URL` / `E2E_DATABASE_URL` is supplied. Docker is required
+for those paths.
+
+### Database and operations
+
+```bash
+npm run db:generate   # schema -> drizzle/ SQL migration (forward-only)
+npm run db:migrate
+scripts/backup.sh
+RESTORE_DATABASE_URL=postgres://... scripts/restore.sh backups/<file>.dump --yes
+npm run license:audit
+npm run license:notices
+```
+
+### Android app
+
+The WP1 Android shell includes login, outlet context, SecureStore bearer auth,
+and a home placeholder. Business flows and Bluetooth printing follow in later
+work packages. The workflow is a local development build, never Expo Go or EAS,
+because Bluetooth printing will be a native module:
+
+```bash
+# Prerequisites: JDK 17, Android SDK + platform tools, an emulator or device.
+npm run mobile:prebuild    # expo prebuild --platform android
+npm run mobile:android     # expo run:android (development build)
+npm run mobile:export      # bundle-only gate; no device required
+```
+
+The mobile stack pins NativeWind 5.0.0-rc.2 (required by gluestack-ui v5). Root
+`package.json` overrides `@expo/metro-config`'s `lightningcss` to 1.30.1 because
+1.33.0 cannot parse NativeWind 5 CSS; web keeps 1.33.0. Do not remove the
+override without re-running `npm run mobile:export`.
+
+Set `EXPO_PUBLIC_API_URL` to the HTTPS API origin. The Android app uses
+`Authorization: Bearer <token>` for `/api/v1/*` and stores the token in
+`expo-secure-store`.
+
+For a physical Android device on the LAN, set the server's
+`BETTER_AUTH_TRUSTED_ORIGINS` to the same origin as `EXPO_PUBLIC_API_URL`
+(comma-separated for multiple origins), for example
+`http://192.168.1.50:3000`. Production should trust only the public app origin.
 
 ## Repository layout
 

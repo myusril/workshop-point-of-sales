@@ -1,0 +1,10 @@
+[
+  {
+    "name": "forbidden-fixture",
+    "version": "0.0.0",
+    "license": "GPL-3.0-only",
+    "dev": false,
+    "optional": false,
+    "link": false
+  }
+]

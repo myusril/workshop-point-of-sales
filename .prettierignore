@@ -1,0 +1,28 @@
+node_modules
+.next
+out
+dist
+build
+coverage
+playwright-report
+test-results
+blob-report
+package-lock.json
+drizzle/meta
+apps/mobile/android
+apps/mobile/ios
+licenses-output
+backups
+
+# Founding policy documents are maintained by hand
+THIRD_PARTY_NOTICES.md
+
+# Out-of-bounds policy/architecture documents are maintained by hand
+AGENTS.md
+README.md
+docs/adr/
+docs/ops/
+docs/product/
+LICENSE
+.brief/
+docs/STATUS.md

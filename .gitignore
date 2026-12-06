@@ -15,6 +15,7 @@ next-env.d.ts
 # Expo / React Native
 .expo/
 .expo-shared/
+apps/mobile/.expo-export/
 apps/mobile/android/
 apps/mobile/ios/
 *.jks
@@ -22,6 +23,9 @@ apps/mobile/ios/
 *.p8
 *.p12
 *.mobileprovision
+
+# Next.js generates this per-app agent note during dev/build
+apps/web/AGENTS.md
 
 # Tests and coverage
 coverage/

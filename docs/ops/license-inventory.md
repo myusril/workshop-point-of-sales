@@ -9,7 +9,7 @@
 
 ## 1. Policy
 
-**Allowed application licenses:** MIT, Apache-2.0, ISC, BSD-2-Clause, BSD-3-Clause, 0BSD, SIL OFL-1.1, PostgreSQL License.
+**Allowed application licenses:** MIT, MIT-0, Apache-2.0, ISC, BSD-2-Clause, BSD-3-Clause, 0BSD, BlueOak-1.0.0, CC0-1.0, Unlicense, Python-2.0, SIL OFL-1.1, PostgreSQL License. The expansion beyond the original examples is recorded in [ADR-0002](../adr/0002-mobile-stack-pins-and-permissive-license-allowlist.md).
 
 **Forbidden application licenses:** GPL-2.0/3.0, AGPL-3.0, SSPL, Commons Clause, Business Source License (BSL), Elastic License, Server Side Public License, and any commercial runtime asset that requires a paid license or telemetry.
 
@@ -22,6 +22,7 @@
 5. A license exception requires written Founder/Buyer approval and a new ADR. None are approved today.
 6. The container base OS is a separate aggregate work, not linked application code. Its own licenses apply; see §7.
 7. Host tooling that is not distributed (git, npm CLI, Docker Engine) is outside this inventory.
+8. SPDX `OR` expressions pass when at least one alternative is allowed; `AND` requires every part. Dual-licensed packages such as `(BSD-3-Clause OR GPL-2.0)` are used under the permissive alternative; GPL/AGPL/SSPL-only packages fail the audit.
 
 ## 2. Web runtime dependencies
 
@@ -69,10 +70,11 @@
 | `@gluestack-ui/core` | 5.0.16 | MIT | Universal component primitives | Bundled |
 | `@gluestack-ui/config` | 1.1.20 | ISC | Default theme/config | Bundled |
 | `@gluestack-ui/utils` | 5.0.6 | MIT | Hooks/utilities | Bundled |
-| `nativewind` | 4.2.7 | MIT | Tailwind styling for React Native | Bundled |
-| `tailwindcss` | 4.3.5 | MIT | Styling | Bundled |
+| `nativewind` | 5.0.0-rc.2 | MIT | Tailwind styling for React Native; pinned RC required by gluestack-ui v5 | Bundled |
+| `react-native-css` | 4.0.0-rc.1 | MIT | NativeWind 5 CSS compiler/runtime | Bundled |
+| `tailwindcss` | 4.1.18 | MIT | Mobile styling | Bundled |
 | `lucide-react-native` | 1.88.0 | ISC | Icons | Bundled |
-| `react-native-thermal-printer` | 2.3.6 | MIT | Android ESC/POS Bluetooth printing | Bundled (native module) |
+| `react-native-thermal-printer` | 2.3.6 | MIT | Android ESC/POS Bluetooth printing (planned WP6; not installed in WP1) | Planned |
 | `expo-secure-store` | 58.0.3 | MIT | Secure token storage | Bundled |
 | `expo-print` | 58.0.9 | MIT | HTML → PDF fallback | Bundled |
 | `expo-sharing` | 58.0.24 | MIT | Share PDF/receipt | Bundled |
@@ -91,12 +93,15 @@
 | `react-hook-form` | pinned | MIT | Forms | Bundled |
 | `zod` | 4.6.7 | MIT | Validation | Bundled |
 
+NativeWind 5 requires the root `@expo/metro-config` → `lightningcss` 1.30.1 override; 1.33.0 fails to parse NativeWind 5 CSS (`Specifier` deserialize error). lightningcss is build-time only and is excluded from the Android bundle; the runtime audit passes. Web keeps 1.33.0 and excludes it from the standalone server bundle.
+
 ## 4. Shared and build/test tooling
 
 | Package | Version | License | Use | Distribution |
 |---|---|---|---|---|
 | `typescript` | pinned | Apache-2.0 | Type system/compiler | Build-time |
 | `drizzle-kit` | 0.31.11 | MIT | Migration generation | Build-time |
+| `lightningcss` | 1.30.1 (mobile) / 1.33.0 (web) | MPL-2.0 | Build-time CSS compiler; excluded from distributed web/mobile bundles | Build-time |
 | `eslint` | pinned | MIT | Lint | Build-time |
 | `prettier` | pinned | MIT | Format | Build-time |
 | `vitest` | pinned | MIT | Unit/integration tests (web/shared) | Build-time |

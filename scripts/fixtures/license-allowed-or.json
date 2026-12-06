@@ -1,0 +1,10 @@
+[
+  {
+    "name": "dual-license-fixture",
+    "version": "0.0.0",
+    "license": "(BSD-3-Clause OR GPL-2.0)",
+    "dev": false,
+    "optional": false,
+    "link": false
+  }
+]

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Accepted; mobile stack pins amended by ADR-0002 |
 | Date | 2026-12-06 |
 | Deciders | Product founder; engineering |
 | Related | [PRD](../product/PRD.md), [personal-data](../product/personal-data.md), [license inventory](../ops/license-inventory.md) |
@@ -53,12 +53,15 @@ Use **npm workspaces** with a committed `package-lock.json`. No Turborepo/Nx in 
 - **Tailwind CSS 4** + **shadcn/ui** components vendored into the repo; Radix primitives; **Lucide** icons.
 - Server Components for reads; Server Actions for web mutations; both call a server-only service layer.
 - **Recharts** with shadcn chart primitives for reports; **TanStack Table** for data grids; **react-hook-form + Zod** for forms.
-- Self-hosted **Inter** via `next/font`; no font CDN.
+- Self-hosted **Inter** via `@fontsource-variable/inter`; no font CDN.
 - Light-first theme with dark mode; neutral slate + amber accent; tokens rebrandable.
 
 ### 3. Mobile
 
-- **Expo SDK 58** with **Expo Router**; **React Native**; **gluestack-ui v5** copy-paste components with **NativeWind/Tailwind**.
+- **Expo SDK 58** with **Expo Router**; **React Native 0.88**; **gluestack-ui v5** copy-paste components.
+- See [ADR-0002](0002-mobile-stack-pins-and-permissive-license-allowlist.md) for the WP1 NativeWind/lightningcss pins and the permissive-license allowlist expansion.
+- **NativeWind 5.0.0-rc.2** + **react-native-css 4.0.0-rc.1** + Tailwind 4.1.18 are pinned because gluestack-ui v5 requires NativeWind 5; NativeWind 4.2.7 is the stable Tailwind 3 line and is incompatible.
+- Root `package.json` has a scoped override: `@expo/metro-config` → `lightningcss` 1.30.1. lightningcss 1.33.0 fails to parse NativeWind 5 CSS with `failed to deserialize; expected an object-like struct named Specifier`; 1.30.1 bundles the Android app successfully. Web keeps lightningcss 1.33.0. Do not remove the override without re-running the Android export.
 - Android-first. iOS is not in the MVP.
 - **TanStack Query** for server state; **react-hook-form + Zod** for forms; **expo-secure-store** for bearer tokens.
 - **expo-print** + **expo-sharing** for PDF fallback; **react-native-thermal-printer** (MIT) for Android ESC/POS Bluetooth.
@@ -224,6 +227,7 @@ Critical invariants:
 - Outlet isolation is enforced in application code, not RLS; a missed scope check is a risk. Mitigation: repository contract + authorization matrix tests.
 - No draft editing means correcting a started job requires void + re-create; acceptable for the buyer's workflow.
 - Bluetooth printing is Android-only and requires a native build; iOS is deferred.
+- NativeWind 5 is a pinned release candidate, and the Android bundle depends on a scoped lightningcss 1.30.1 override; upgrading either requires re-running the mobile export and the web build.
 - Synchronous Excel import has hard limits; large historical datasets must be split.
 - Single-instance Compose has no high availability; RTO depends on backup/restore discipline.
 - Better Auth without email means password resets are admin-managed.
@@ -238,6 +242,7 @@ Critical invariants:
 6. Re-run the license audit in CI and regenerate `THIRD_PARTY_NOTICES.md` at release.
 7. Reassess Postgres RLS if the team grows or the threat model changes.
 8. Revisit iOS Bluetooth, offline queue, vehicle photos, barcode, and WhatsApp only with explicit buyer funding.
+9. Track NativeWind 5 stable and lightningcss compatibility; remove the scoped `@expo/metro-config` override when upstream supports lightningcss 1.33+, then re-run `npm run mobile:export` and the web build.
 
 ## References
 

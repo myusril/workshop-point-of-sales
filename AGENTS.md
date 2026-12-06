@@ -20,7 +20,7 @@ A **single-tenant, buyer-hosted workshop POS** for a car workshop business with 
 |---|---|
 | Monorepo | npm workspaces, committed `package-lock.json`, Node 24 |
 | Web | Next.js 16 App Router, React 19, TypeScript strict, Tailwind CSS 4, shadcn/ui, Radix, Lucide, Recharts, TanStack Table/Query, react-hook-form, Zod |
-| Mobile | Expo SDK 58, Expo Router, React Native, gluestack-ui v5 (copy-paste), NativeWind/Tailwind, Lucide RN, expo-secure-store, expo-print/sharing, react-native-thermal-printer (Android) |
+| Mobile | Expo SDK 58, Expo Router, React Native 0.88, gluestack-ui v5 (copy-paste), NativeWind 5.0.0-rc.2/Tailwind 4.1.18, Lucide RN, expo-secure-store; Bluetooth/print modules land in WP6 |
 | API | Next.js Route Handlers `/api/v1`, REST + JSON, shared Zod contracts |
 | Database | PostgreSQL 17, Drizzle ORM/Kit, forward-only SQL migrations |
 | Auth | Better Auth, email/password, session cookie (web), bearer token (mobile), no public signup |
@@ -28,6 +28,8 @@ A **single-tenant, buyer-hosted workshop POS** for a car workshop business with 
 | Excel | ExcelJS `.xlsx` |
 | Logs | Pino JSON with redaction; no SaaS telemetry |
 | Deploy | Docker Compose: `db`, `migrate`, `web`, `caddy` |
+
+NativeWind 5 RC is required by gluestack-ui v5. Root `package.json` pins `@expo/metro-config`'s `lightningcss` to 1.30.1; 1.33.0 fails to parse NativeWind 5 CSS. Web keeps 1.33.0. Do not remove the override without re-running `npm run mobile:export` and the web build.
 
 Do not upgrade a major version, replace a core library, or add a runtime service without an ADR and Founder approval.
 
@@ -62,6 +64,7 @@ WP1 establishes these scripts. If a command is missing, implement it before clai
 | `npm run test:mobile` | Mobile component tests |
 | `npm run mobile:prebuild` | Expo prebuild for the Android native project |
 | `npm run mobile:android` | Build/run the Android development build |
+| `npm run mobile:export` | Android bundle gate; no device or emulator required |
 | `npm run test:integration` | DB-backed service tests |
 | `npm run test:e2e` | Playwright web E2E |
 | `npm run build` | Production web build |
@@ -120,7 +123,7 @@ Never weaken a gate: no `--no-verify`, no skipped tests, no lowered coverage, no
 
 ## 7. Licensing
 
-- Allowed: MIT, Apache-2.0, ISC, BSD-2/3-Clause, 0BSD, SIL OFL-1.1, PostgreSQL License.
+- Allowed: MIT, MIT-0, Apache-2.0, ISC, BSD-2/3-Clause, 0BSD, BlueOak-1.0.0, CC0-1.0, Unlicense, Python-2.0, SIL OFL-1.1, PostgreSQL License. SPDX `OR` passes if any alternative is allowed; GPL/AGPL/SSPL-only fails. See ADR-0002 for the WP1 expansion.
 - Forbidden: GPL, AGPL, SSPL, Commons Clause, BSL, Elastic License, commercial runtime assets.
 - Check the license before adding any dependency. Update `docs/ops/license-inventory.md` and `THIRD_PARTY_NOTICES.md`.
 - Assets: unDraw illustrations are vendored for UI use only. No tooling or agent may feed these SVGs to model training, fine-tuning, or dataset creation, and they must not be redistributed as an asset pack. Fonts are self-hosted under OFL. No external CDN.
