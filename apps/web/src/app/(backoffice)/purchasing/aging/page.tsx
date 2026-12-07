@@ -7,11 +7,16 @@ import { getBackofficeContext } from "@/lib/backoffice-context";
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import { messages } from "@/lib/messages";
 import { getAgingReport } from "@/server/services/aging";
+import { getPayablesAgingReport } from "@/server/services/reports/payables-aging";
+import { resolveReportScope } from "@/server/services/reports/scope";
 import { listSuppliersPage } from "@/server/services/suppliers";
 import { AccessDenied } from "@/components/access-denied";
 import { EmptyState } from "@/components/empty-state";
 import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
+import { ExportLink } from "@/components/reports/report-controls";
+import { buildReportHref } from "@/components/reports/filters";
+import { Alert } from "@/components/ui/alert";
 import {
   AgingBucketBadge,
   bucketLabel,
@@ -41,6 +46,7 @@ type SearchParams = Promise<{
   q?: string;
   supplierId?: string;
   cursor?: string;
+  outletId?: string;
 }>;
 
 const bucketKeys = [
@@ -55,12 +61,14 @@ function agingHref(filters: {
   bucket: string;
   q: string;
   supplierId: string;
+  outletId?: string;
   cursor?: string;
 }): string {
   const params = new URLSearchParams();
   if (filters.bucket !== "all") params.set("bucket", filters.bucket);
   if (filters.q) params.set("q", filters.q);
   if (filters.supplierId) params.set("supplierId", filters.supplierId);
+  if (filters.outletId) params.set("outletId", filters.outletId);
   if (filters.cursor) params.set("cursor", filters.cursor);
   const query = params.toString();
   return query ? `/purchasing/aging?${query}` : "/purchasing/aging";
@@ -85,7 +93,16 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
   }
 
   const params = await searchParams;
-  const q = (params.q ?? "").trim().slice(0, 120);
+  const consolidated = context.isOwner && params.outletId === "all";
+  const requestedOutletId =
+    context.isOwner &&
+    params.outletId &&
+    params.outletId !== "all" &&
+    uuidSchema.safeParse(params.outletId).success
+      ? params.outletId
+      : context.activeOutlet.id;
+  const selectedOutletId = consolidated ? "all" : requestedOutletId;
+  const q = consolidated ? "" : (params.q ?? "").trim().slice(0, 120);
   const supplierId =
     params.supplierId && uuidSchema.safeParse(params.supplierId).success ? params.supplierId : "";
   const parsed = agingQuerySchema.safeParse({
@@ -100,11 +117,35 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
     : agingQuerySchema.parse({ bucket: "all", limit: 20, ...(q ? { q } : {}) });
   const bucket = query.bucket;
 
-  const [report, suppliers] = await Promise.all([
-    getAgingReport(context.actor, context.activeOutlet.id, query),
-    listSuppliersPage(context.actor, context.activeOutlet.id, { status: "all", limit: 100 }),
-  ]);
-  const filtered = bucket !== "all" || q !== "" || supplierId !== "";
+  const suppliersPromise = listSuppliersPage(
+    context.actor,
+    consolidated ? context.activeOutlet.id : selectedOutletId,
+    { status: "all", limit: 100 },
+  );
+  const consolidatedReport = consolidated
+    ? await getPayablesAgingReport(context.actor, await resolveReportScope(context.actor, "all"), {
+        outletId: "all",
+        bucket: query.bucket,
+        limit: 20,
+        ...(supplierId ? { supplierId } : {}),
+      })
+    : null;
+  const report = consolidated ? null : await getAgingReport(context.actor, selectedOutletId, query);
+  const suppliers = await suppliersPromise;
+  const filtered = bucket !== "all" || q !== "" || supplierId !== "" || consolidated;
+  const consolidatedData =
+    consolidatedReport && "totals" in consolidatedReport.data ? consolidatedReport.data : null;
+
+  const asOf = consolidatedData?.asOf ?? report?.data.asOf ?? "";
+  const totalPayables = consolidatedData?.totals.totalPayables ?? report?.data.totalPayables ?? 0;
+  const totalOutstanding =
+    consolidatedData?.totals.totalOutstanding ?? report?.data.totalOutstanding ?? "0.00";
+  const bucketSummaries = consolidatedData?.totals.buckets ?? report?.data.buckets ?? [];
+  const exportHref = buildReportHref("/api/v1/reports/payables-aging/export.xlsx", {
+    outletId: selectedOutletId,
+    bucket: bucket === "all" ? undefined : bucket,
+    supplierId: supplierId || undefined,
+  });
 
   return (
     <div className="space-y-6">
@@ -112,36 +153,38 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
         eyebrow={messages.purchasing.eyebrow}
         title={messages.purchasing.aging.title}
         description={messages.purchasing.aging.subtitle}
+        actions={<ExportLink href={exportHref} hint={messages.reports.aging.exportHint} />}
       />
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border bg-card px-4 py-3 text-sm shadow-sm">
         <p>
           <span className="text-muted-foreground">{messages.purchasing.aging.asOf}: </span>
-          <span className="font-medium">{formatDate(report.data.asOf)}</span>
+          <span className="font-medium">{formatDate(asOf)}</span>
         </p>
         <p>
           <span className="text-muted-foreground">{messages.purchasing.aging.totalPayables}: </span>
-          <span className="font-medium tabular-nums">
-            {formatNumber(report.data.totalPayables)}
-          </span>
+          <span className="font-medium tabular-nums">{formatNumber(totalPayables)}</span>
         </p>
         <p>
           <span className="text-muted-foreground">
             {messages.purchasing.aging.totalOutstanding}:{" "}
           </span>
-          <span className="font-semibold tabular-nums">
-            {formatMoney(report.data.totalOutstanding)}
-          </span>
+          <span className="font-semibold tabular-nums">{formatMoney(totalOutstanding)}</span>
         </p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {report.data.buckets.map((summary) => {
+        {bucketSummaries.map((summary) => {
           const active = bucket === summary.bucket;
           return (
             <Link
               key={summary.bucket}
-              href={agingHref({ bucket: summary.bucket, q, supplierId })}
+              href={agingHref({
+                bucket: summary.bucket,
+                q,
+                supplierId,
+                outletId: consolidated ? "all" : selectedOutletId,
+              })}
               aria-current={active ? "page" : undefined}
               className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
@@ -183,19 +226,38 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
       <form
         method="get"
         role="search"
-        className="grid gap-3 rounded-xl border bg-card p-3 shadow-sm lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+        className="grid gap-3 rounded-xl border bg-card p-3 shadow-sm md:grid-cols-2 xl:grid-cols-5"
       >
-        <div className="space-y-1.5">
-          <Label htmlFor="aging-search">{messages.purchasing.aging.searchLabel}</Label>
-          <Input
-            id="aging-search"
-            name="q"
-            type="search"
-            defaultValue={q}
-            maxLength={120}
-            placeholder={messages.purchasing.aging.searchPlaceholder}
-          />
-        </div>
+        {context.isOwner ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="aging-outlet">{messages.reports.aging.selectorLabel}</Label>
+            <Select
+              id="aging-outlet"
+              name="outletId"
+              defaultValue={consolidated ? "all" : selectedOutletId}
+            >
+              <option value="all">{messages.reports.aging.consolidated}</option>
+              {context.outlets.map((outlet) => (
+                <option key={outlet.id} value={outlet.id}>
+                  {outlet.code} · {outlet.name}
+                </option>
+              ))}
+            </Select>
+          </div>
+        ) : null}
+        {!consolidated ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="aging-search">{messages.purchasing.aging.searchLabel}</Label>
+            <Input
+              id="aging-search"
+              name="q"
+              type="search"
+              defaultValue={q}
+              maxLength={120}
+              placeholder={messages.purchasing.aging.searchPlaceholder}
+            />
+          </div>
+        ) : null}
         <div className="space-y-1.5">
           <Label htmlFor="aging-bucket">{messages.purchasing.aging.filterLabel}</Label>
           <Select id="aging-bucket" name="bucket" defaultValue={bucket}>
@@ -231,7 +293,85 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
         </div>
       </form>
 
-      {report.data.payables.length === 0 ? (
+      {consolidated ? (
+        <div className="space-y-4">
+          {consolidatedData ? (
+            <Table aria-label={messages.reports.aging.bucketTableCaption}>
+              <TableCaption>{messages.reports.aging.bucketTableCaption}</TableCaption>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{messages.reports.aging.outlet}</TableHead>
+                  {bucketKeys.map((key) => (
+                    <TableHead key={key} className="text-right">
+                      {messages.purchasing.bucket[key]}
+                    </TableHead>
+                  ))}
+                  <TableHead className="text-right">{messages.reports.aging.payables}</TableHead>
+                  <TableHead className="text-right">{messages.reports.aging.outstanding}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {consolidatedData.outlets.map((row) => (
+                  <TableRow key={row.outlet.id}>
+                    <TableCell className="font-medium">
+                      <span className="block">{row.outlet.name}</span>
+                      <span className="text-xs tabular-nums text-muted-foreground">
+                        {row.outlet.code}
+                      </span>
+                    </TableCell>
+                    {bucketKeys.map((key) => (
+                      <TableCell key={key} className="text-right tabular-nums">
+                        {formatMoney(
+                          row.buckets.find((summary) => summary.bucket === key)?.outstanding ??
+                            "0.00",
+                        )}
+                      </TableCell>
+                    ))}
+                    <TableCell className="text-right tabular-nums">
+                      {formatNumber(row.totalPayables)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatMoney(row.totalOutstanding)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+                <TableRow className="bg-muted/40 font-semibold">
+                  <TableCell>{messages.reports.common.total}</TableCell>
+                  {bucketKeys.map((key) => (
+                    <TableCell key={key} className="text-right tabular-nums">
+                      {formatMoney(
+                        consolidatedData.totals.buckets.find((summary) => summary.bucket === key)
+                          ?.outstanding ?? "0.00",
+                      )}
+                    </TableCell>
+                  ))}
+                  <TableCell className="text-right tabular-nums">
+                    {formatNumber(consolidatedData.totals.totalPayables)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatMoney(consolidatedData.totals.totalOutstanding)}
+                  </TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          ) : null}
+          <Alert variant="info" title={messages.reports.aging.selectOutletTitle}>
+            <p>{messages.reports.aging.selectOutletDescription}</p>
+            <Button asChild variant="outline" size="sm" className="mt-2">
+              <Link
+                href={agingHref({
+                  bucket,
+                  q: "",
+                  supplierId,
+                  outletId: context.activeOutlet.id,
+                })}
+              >
+                {messages.reports.aging.selectOutletTitle}
+              </Link>
+            </Button>
+          </Alert>
+        </div>
+      ) : report && report.data.payables.length === 0 ? (
         <EmptyState
           icon={ChartColumn}
           title={messages.purchasing.aging.emptyTitle}
@@ -244,7 +384,7 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
             ) : undefined
           }
         />
-      ) : (
+      ) : report ? (
         <>
           <Table aria-label={messages.purchasing.aging.table.caption}>
             <TableCaption>{messages.purchasing.aging.table.caption}</TableCaption>
@@ -325,6 +465,7 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
                     bucket,
                     q,
                     supplierId,
+                    outletId: selectedOutletId,
                     cursor: report.nextCursor,
                   })}
                 >
@@ -334,7 +475,7 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
             </div>
           ) : null}
         </>
-      )}
+      ) : null}
     </div>
   );
 }

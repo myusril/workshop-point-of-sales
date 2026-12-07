@@ -80,24 +80,6 @@ function NavLink({
   );
 }
 
-function UpcomingItem({ label, icon: Icon }: { label: string; icon: LucideIcon }) {
-  return (
-    <span
-      aria-disabled="true"
-      className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-muted-foreground"
-    >
-      <Icon className="size-4.5 shrink-0" aria-hidden />
-      <span className="truncate">{label}</span>
-      <Badge
-        variant="outline"
-        className="ml-auto border-dashed text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
-      >
-        {messages.shell.comingSoon}
-      </Badge>
-    </span>
-  );
-}
-
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
     <p className="px-2.5 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -112,6 +94,7 @@ function Navigation({
   canViewInventory,
   canUsePurchasing,
   canUseSettings,
+  reportLinks,
   onNavigate,
 }: {
   pathname: string;
@@ -119,6 +102,7 @@ function Navigation({
   canViewInventory: boolean;
   canUsePurchasing: boolean;
   canUseSettings: boolean;
+  reportLinks: { href: string; label: string; icon: LucideIcon }[];
   onNavigate?: () => void;
 }) {
   return (
@@ -160,8 +144,23 @@ function Navigation({
             onNavigate={onNavigate}
           />
         ) : null}
-        <UpcomingItem label={messages.nav.reports} icon={ChartColumn} />
       </div>
+
+      {reportLinks.length > 0 ? (
+        <div className="space-y-1">
+          <SectionLabel>{messages.nav.reports}</SectionLabel>
+          {reportLinks.map((link) => (
+            <NavLink
+              key={link.href}
+              href={link.href}
+              label={link.label}
+              icon={link.icon}
+              active={isActivePath(pathname, link.href)}
+              onNavigate={onNavigate}
+            />
+          ))}
+        </div>
+      ) : null}
 
       {canUsePurchasing ? (
         <div className="space-y-1">
@@ -261,6 +260,20 @@ function UserPanel({
 }
 
 function breadcrumbFor(pathname: string): { group: string; label: string } {
+  if (pathname.startsWith("/reports")) {
+    const label = pathname.startsWith("/reports/daily-sales")
+      ? messages.reports.nav.dailySales
+      : pathname.startsWith("/reports/revenue")
+        ? messages.reports.nav.revenue
+        : pathname.startsWith("/reports/mechanic-workload")
+          ? messages.reports.nav.mechanicWorkload
+          : pathname.startsWith("/reports/stock")
+            ? messages.reports.nav.stock
+            : pathname.startsWith("/reports/void-log")
+              ? messages.reports.nav.voidLog
+              : messages.reports.index.title;
+    return { group: messages.nav.reports, label };
+  }
   if (pathname.startsWith("/purchasing")) {
     const label = pathname.startsWith("/purchasing/suppliers")
       ? messages.nav.suppliers
@@ -312,6 +325,45 @@ export function AppShell({
   const canViewInventory = role === "owner" || role === "admin" || role === "cashier";
   const canUsePurchasing = role === "owner" || role === "admin";
   const canUseSettings = role === "owner" || role === "admin";
+  const reportLinks =
+    role === "owner" || role === "admin"
+      ? [
+          {
+            href: "/reports/daily-sales",
+            label: messages.reports.nav.dailySales,
+            icon: ReceiptText,
+          },
+          { href: "/reports/revenue", label: messages.reports.nav.revenue, icon: Wallet },
+          {
+            href: "/reports/mechanic-workload",
+            label: messages.reports.nav.mechanicWorkload,
+            icon: Wrench,
+          },
+          { href: "/reports/stock", label: messages.reports.nav.stock, icon: Package },
+          { href: "/purchasing/aging", label: messages.reports.nav.aging, icon: ChartColumn },
+          {
+            href: "/reports/void-log",
+            label: messages.reports.nav.voidLog,
+            icon: ClipboardList,
+          },
+        ]
+      : role === "cashier"
+        ? [
+            {
+              href: "/reports/daily-sales",
+              label: messages.reports.nav.dailySales,
+              icon: ReceiptText,
+            },
+          ]
+        : role === "mechanic"
+          ? [
+              {
+                href: "/reports/mechanic-workload",
+                label: messages.reports.nav.myWorkload,
+                icon: Wrench,
+              },
+            ]
+          : [];
   const breadcrumb = breadcrumbFor(pathname);
 
   useEffect(() => {
@@ -364,6 +416,7 @@ export function AppShell({
             canViewInventory={canViewInventory}
             canUsePurchasing={canUsePurchasing}
             canUseSettings={canUseSettings}
+            reportLinks={reportLinks}
           />
         </div>
         <div className="shrink-0 border-t p-3">
@@ -444,6 +497,7 @@ export function AppShell({
                 canViewInventory={canViewInventory}
                 canUsePurchasing={canUsePurchasing}
                 canUseSettings={canUseSettings}
+                reportLinks={reportLinks}
                 onNavigate={() => setMenuOpen(false)}
               />
               <UserPanel user={user} roleLabel={roleLabel} className="border-t pt-4" />

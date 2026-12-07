@@ -10,6 +10,7 @@ export * from "./suppliers";
 export * from "./purchase-orders";
 export * from "./payables";
 export * from "./aging";
+export * from "./reports";
 
 export const roleSchema = z.enum(["owner", "admin", "cashier", "mechanic"]);
 export type Role = z.infer<typeof roleSchema>;
