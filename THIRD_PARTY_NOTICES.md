@@ -48,7 +48,8 @@ This file records the third-party software and assets used by Workshop POS. It i
 | NativeWind 5.0.0-rc.2 | MIT | https://github.com/nativewind/nativewind |
 | react-native-css 4.0.0-rc.1 | MIT | https://github.com/nativewind/react-native-css |
 | lightningcss 1.30.1 (mobile build) / 1.33.0 (web build) | MPL-2.0 | https://github.com/parcel-bundler/lightningcss |
-| react-native-thermal-printer (planned WP6) | MIT | https://github.com/thiendangit/react-native-thermal-printer |
+| Bluetooth ESC/POS transport (`apps/mobile/modules/bluetooth-escpos`, in-repo module) | Proprietary / UNLICENSED (not third-party) | In-repo Kotlin RFCOMM transport + TypeScript ESC/POS builder |
+| AndroidX core-ktx | Apache-2.0 | https://developer.android.com/jetpack/androidx |
 | react-native-reanimated | MIT | https://github.com/software-mansion/react-native-reanimated |
 | react-native-gesture-handler | MIT | https://github.com/software-mansion/react-native-gesture-handler |
 | react-native-safe-area-context | MIT | https://github.com/th3rdwave/react-native-safe-area-context |

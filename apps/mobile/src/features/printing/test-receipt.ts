@@ -1,0 +1,75 @@
+import type { OutletDetail, TransactionDetail } from "@workshop/contracts";
+
+/** Synthetic receipt for the settings test print; no real customer data. */
+export function buildTestReceiptTransaction(
+  outlet: Pick<OutletDetail, "id" | "taxRate" | "taxInclusive">,
+): TransactionDetail {
+  return {
+    id: "00000000-0000-4000-8000-000000000001",
+    outletId: outlet.id,
+    invoiceNumber: "UJI-0001",
+    status: "final",
+    paymentStatus: "paid",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    customer: {
+      id: "00000000-0000-4000-8000-000000000002",
+      name: "Pelanggan Uji",
+      phone: "000",
+      email: null,
+      address: null,
+    },
+    vehicle: {
+      id: "00000000-0000-4000-8000-000000000003",
+      plateNumber: "B 0000 UJI",
+      make: "Contoh",
+      model: "Uji",
+      modelYear: 2026,
+      color: null,
+      lastOdometer: null,
+    },
+    odometer: 1000,
+    notes: null,
+    subtotal: "100000.00",
+    discountAmount: "0.00",
+    taxRate: outlet.taxRate,
+    taxInclusive: outlet.taxInclusive,
+    taxAmount: "0.00",
+    total: "100000.00",
+    paidAmount: "100000.00",
+    balance: "0.00",
+    items: [
+      {
+        id: "00000000-0000-4000-8000-000000000004",
+        lineType: "labour",
+        description: "Cetak uji",
+        part: null,
+        mechanic: null,
+        quantity: "1",
+        unitPrice: "100000.00",
+        discountAmount: "0.00",
+        lineTotal: "100000.00",
+        unitCost: null,
+      },
+    ],
+    payments: [
+      {
+        id: "00000000-0000-4000-8000-000000000005",
+        method: "cash",
+        amount: "100000.00",
+        tenderedAmount: "100000.00",
+        changeAmount: "0.00",
+        reference: null,
+        paidAt: new Date().toISOString(),
+        voidedAt: null,
+        voidedBy: null,
+      },
+    ],
+    createdBy: { id: "00000000-0000-4000-8000-000000000006", name: "Uji" },
+    voidedAt: null,
+    voidedBy: null,
+    voidReason: null,
+    refundMethod: null,
+    refundReference: null,
+  };
+}
