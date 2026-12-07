@@ -31,6 +31,7 @@
     "db:migrate": "node --env-file-if-exists=.env scripts/migrate.mjs",
     "db:seed:demo": "node --env-file-if-exists=.env --import tsx scripts/seed-demo.ts",
     "bootstrap:owner": "node --env-file-if-exists=.env --import tsx scripts/bootstrap-owner.ts",
+    "retention:report": "node --env-file-if-exists=.env --import tsx scripts/retention-report.ts",
     "license:audit": "node scripts/license-audit.mjs",
     "license:notices": "node scripts/generate-notices.mjs",
     "check": "sh scripts/check.sh",

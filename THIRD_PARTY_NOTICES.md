@@ -3,6 +3,7 @@
 This file records the third-party software and assets used by Workshop POS. It is a **founding notice set**; the release build must regenerate it from the lockfile and asset list so that every transitive license text and copyright notice shipped with the product is included.
 
 - License policy and audit procedure: [docs/ops/license-inventory.md](docs/ops/license-inventory.md)
+- Generated release package table: [docs/handover/third-party-notices.generated.md](docs/handover/third-party-notices.generated.md) (from `npm run license:notices`; do not hand-edit)
 - Application dependencies are permissive-only: MIT, MIT-0, Apache-2.0, ISC, BSD, BlueOak-1.0.0, CC0-1.0, Unlicense, Python-2.0, OFL, PostgreSQL License. Dual-licensed packages are used under the permissive alternative.
 - No GPL, AGPL, SSPL, Commons Clause, BSL, Elastic License, or commercial runtime asset is used.
 - No runtime third-party service, analytics, error tracking, or AI/LLM processor is used.

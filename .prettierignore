@@ -14,6 +14,9 @@ apps/mobile/ios
 licenses-output
 backups
 
+# Generated release table; regenerate with npm run license:notices
+docs/handover/third-party-notices.generated.md
+
 # Founding policy documents are maintained by hand
 THIRD_PARTY_NOTICES.md
 

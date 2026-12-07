@@ -75,7 +75,8 @@ WP1 establishes these scripts. If a command is missing, implement it before clai
 | `npm run license:audit` | Permissive-license gate |
 | `npm run license:notices` | Regenerate third-party notices |
 | `docker compose up -d` | Local/production stack |
-| `scripts/backup.sh` / `scripts/restore.sh` | Backup/restore |
+| `scripts/backup.sh` / `scripts/restore.sh` | Backup (7 daily + 4 weekly) / distinct-target restore |
+| `npm run retention:report` | Read-only retention report; never deletes or anonymises |
 
 Never weaken a gate: no `--no-verify`, no skipped tests, no lowered coverage, no disabled lint/type rules, no widened `any` to make a check pass.
 
@@ -184,4 +185,7 @@ Do not run the full suite mid-WP; use narrow checks during work and the aggregat
 - [Personal data](docs/product/personal-data.md)
 - [License inventory](docs/ops/license-inventory.md)
 - [Incident response](docs/ops/incident-response.md)
+- [Backup and restore](docs/ops/backup-restore.md)
+- [Retention report](docs/ops/retention.md)
+- [Handover pack](docs/handover.md)
 - [Status](docs/STATUS.md)

@@ -91,7 +91,7 @@ export default async function DashboardPage() {
           </section>
 
           <div className="grid gap-6 lg:grid-cols-3">
-            <Card className="lg:col-span-2">
+            <Card className="min-w-0 lg:col-span-2">
               <CardHeader>
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div className="space-y-1.5">
@@ -181,7 +181,7 @@ export default async function DashboardPage() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="min-w-0">
               <CardHeader>
                 <CardTitle>{messages.dashboard.outletPanelTitle}</CardTitle>
                 <CardDescription>{messages.dashboard.outletPanelDescription}</CardDescription>
