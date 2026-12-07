@@ -25,6 +25,15 @@ export function formatQuantity(value: bigint): string {
   return negative ? `-${result}` : result;
 }
 
+/** Format thousandths with exactly three decimals for API snapshots. */
+export function formatQuantityFixed(value: bigint): string {
+  const negative = value < 0n;
+  const absolute = negative ? -value : value;
+  const whole = absolute / QUANTITY_SCALE;
+  const fraction = absolute % QUANTITY_SCALE;
+  return `${negative ? "-" : ""}${whole}.${fraction.toString().padStart(3, "0")}`;
+}
+
 export function isPositiveQuantity(value: bigint): boolean {
   return value > 0n;
 }

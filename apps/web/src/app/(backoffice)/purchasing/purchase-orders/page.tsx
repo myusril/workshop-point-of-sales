@@ -1,0 +1,294 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ClipboardList, Search } from "lucide-react";
+import { purchaseOrderStatusFilterSchema, uuidSchema } from "@workshop/contracts";
+import { getBackofficeContext } from "@/lib/backoffice-context";
+import { formatDate, formatMoney } from "@/lib/format";
+import { messages } from "@/lib/messages";
+import { listPurchaseOrdersPage } from "@/server/services/purchase-orders";
+import { listSuppliersPage } from "@/server/services/suppliers";
+import { AccessDenied } from "@/components/access-denied";
+import { EmptyState } from "@/components/empty-state";
+import { NoOutlet } from "@/components/no-outlet";
+import { PageHeader } from "@/components/page-header";
+import { PurchaseOrderStatusBadge } from "@/components/purchasing/status";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: messages.pages.purchaseOrders };
+
+type SearchParams = Promise<{
+  q?: string;
+  status?: string;
+  supplierId?: string;
+  from?: string;
+  to?: string;
+  cursor?: string;
+}>;
+
+const isoDate = /^\d{4}-\d{2}-\d{2}$/;
+
+function ordersHref(filters: {
+  q: string;
+  status: string;
+  supplierId: string;
+  from: string;
+  to: string;
+  cursor?: string;
+}): string {
+  const params = new URLSearchParams();
+  if (filters.q) params.set("q", filters.q);
+  if (filters.status !== "all") params.set("status", filters.status);
+  if (filters.supplierId) params.set("supplierId", filters.supplierId);
+  if (filters.from) params.set("from", filters.from);
+  if (filters.to) params.set("to", filters.to);
+  if (filters.cursor) params.set("cursor", filters.cursor);
+  const query = params.toString();
+  return query ? `/purchasing/purchase-orders?${query}` : "/purchasing/purchase-orders";
+}
+
+export default async function PurchaseOrdersPage({ searchParams }: { searchParams: SearchParams }) {
+  const context = await getBackofficeContext();
+  if (!context) redirect("/login");
+  if (!(context.isOwner || context.role === "admin")) return <AccessDenied />;
+
+  if (!context.activeOutlet) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow={messages.purchasing.eyebrow}
+          title={messages.purchasing.orders.title}
+          description={messages.purchasing.orders.subtitle}
+        />
+        <NoOutlet description={messages.errors.outletMissing} />
+      </div>
+    );
+  }
+
+  const params = await searchParams;
+  const q = (params.q ?? "").trim().slice(0, 120);
+  const parsedStatus = purchaseOrderStatusFilterSchema.safeParse(params.status);
+  const status = parsedStatus.success ? parsedStatus.data : "all";
+  const supplierId =
+    params.supplierId && uuidSchema.safeParse(params.supplierId).success ? params.supplierId : "";
+  const rawFrom = params.from && isoDate.test(params.from) ? params.from : "";
+  const rawTo = params.to && isoDate.test(params.to) ? params.to : "";
+  const rangeInvalid = Boolean(rawFrom && rawTo && rawFrom > rawTo);
+  const from = rangeInvalid ? "" : rawFrom;
+  const to = rangeInvalid ? "" : rawTo;
+
+  const [page, suppliers] = await Promise.all([
+    listPurchaseOrdersPage(context.actor, context.activeOutlet.id, {
+      q: q || undefined,
+      status,
+      ...(supplierId ? { supplierId } : {}),
+      ...(from ? { from } : {}),
+      ...(to ? { to } : {}),
+      cursor: params.cursor,
+      limit: 20,
+    }),
+    listSuppliersPage(context.actor, context.activeOutlet.id, { status: "all", limit: 100 }),
+  ]);
+  const filtered = q !== "" || status !== "all" || supplierId !== "" || from !== "" || to !== "";
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow={messages.purchasing.eyebrow}
+        title={messages.purchasing.orders.title}
+        description={messages.purchasing.orders.subtitle}
+        actions={
+          <Button asChild>
+            <Link href="/purchasing/purchase-orders/new">
+              <ClipboardList className="size-4" aria-hidden />
+              {messages.purchasing.orders.newOrder}
+            </Link>
+          </Button>
+        }
+      />
+
+      <form
+        method="get"
+        role="search"
+        className="grid gap-3 rounded-xl border bg-card p-3 shadow-sm lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_auto]"
+      >
+        <div className="space-y-1.5">
+          <Label htmlFor="po-search">{messages.purchasing.orders.searchLabel}</Label>
+          <Input
+            id="po-search"
+            name="q"
+            type="search"
+            defaultValue={q}
+            maxLength={120}
+            placeholder={messages.purchasing.orders.searchPlaceholder}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="po-status">{messages.purchasing.orders.filters.status}</Label>
+          <Select id="po-status" name="status" defaultValue={status}>
+            <option value="all">{messages.purchasing.orders.filters.statusAll}</option>
+            <option value="ordered">{messages.purchasing.status.ordered}</option>
+            <option value="partially_received">
+              {messages.purchasing.status.partially_received}
+            </option>
+            <option value="received">{messages.purchasing.status.received}</option>
+          </Select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="po-supplier">{messages.purchasing.orders.filters.supplier}</Label>
+          <Select id="po-supplier" name="supplierId" defaultValue={supplierId}>
+            <option value="">{messages.purchasing.orders.filters.supplierAll}</option>
+            {suppliers.data.map((supplier) => (
+              <option key={supplier.id} value={supplier.id}>
+                {supplier.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="po-from">{messages.purchasing.orders.filters.from}</Label>
+          <Input id="po-from" name="from" type="date" defaultValue={rawFrom} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="po-to">{messages.purchasing.orders.filters.to}</Label>
+          <Input id="po-to" name="to" type="date" defaultValue={rawTo} />
+        </div>
+        <div className="flex items-end gap-2">
+          <Button type="submit" variant="outline">
+            <Search className="size-4" aria-hidden />
+            {messages.purchasing.orders.filters.apply}
+          </Button>
+          {filtered || rangeInvalid ? (
+            <Button asChild variant="ghost">
+              <Link href="/purchasing/purchase-orders">{messages.common.reset}</Link>
+            </Button>
+          ) : null}
+        </div>
+      </form>
+
+      {rangeInvalid ? (
+        <Alert variant="error" role="alert">
+          {messages.purchasing.orders.filters.dateRange}
+        </Alert>
+      ) : null}
+
+      {page.data.length === 0 ? (
+        filtered ? (
+          <EmptyState
+            icon={Search}
+            title={messages.purchasing.orders.emptyFilteredTitle}
+            description={messages.purchasing.orders.emptyFilteredDescription}
+            action={
+              <Button asChild variant="outline">
+                <Link href="/purchasing/purchase-orders">{messages.common.reset}</Link>
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={ClipboardList}
+            title={messages.purchasing.orders.emptyTitle}
+            description={messages.purchasing.orders.emptyDescription}
+            action={
+              <Button asChild>
+                <Link href="/purchasing/purchase-orders/new">
+                  {messages.purchasing.orders.newOrder}
+                </Link>
+              </Button>
+            }
+          />
+        )
+      ) : (
+        <>
+          <Table aria-label={messages.purchasing.orders.table.caption}>
+            <TableCaption>{messages.purchasing.orders.table.caption}</TableCaption>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{messages.purchasing.orders.table.number}</TableHead>
+                <TableHead>{messages.purchasing.orders.table.date}</TableHead>
+                <TableHead>{messages.purchasing.orders.table.supplier}</TableHead>
+                <TableHead>{messages.purchasing.orders.table.status}</TableHead>
+                <TableHead className="text-right">
+                  {messages.purchasing.orders.table.total}
+                </TableHead>
+                <TableHead>{messages.purchasing.orders.table.progress}</TableHead>
+                <TableHead className="text-right">
+                  {messages.purchasing.orders.table.action}
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {page.data.map((order) => (
+                <TableRow key={order.id}>
+                  <TableCell className="font-medium">
+                    <Link
+                      href={`/purchasing/purchase-orders/${order.id}`}
+                      className="tabular-nums underline-offset-4 hover:underline"
+                    >
+                      {order.poNumber}
+                    </Link>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-muted-foreground">
+                    {formatDate(order.orderDate)}
+                  </TableCell>
+                  <TableCell>{order.supplier.name}</TableCell>
+                  <TableCell>
+                    <PurchaseOrderStatusBadge status={order.status} />
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatMoney(order.total)}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-muted-foreground">
+                    {messages.purchasing.common.progress
+                      .replace("{received}", String(order.receivedLineCount))
+                      .replace("{total}", String(order.lineCount))}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button asChild variant="outline" size="sm">
+                      <Link href={`/purchasing/purchase-orders/${order.id}`}>
+                        {messages.common.open}
+                      </Link>
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+
+          {page.nextCursor ? (
+            <div className="flex justify-end">
+              <Button asChild variant="outline">
+                <Link
+                  href={ordersHref({
+                    q,
+                    status,
+                    supplierId,
+                    from,
+                    to,
+                    cursor: page.nextCursor,
+                  })}
+                >
+                  {messages.common.loadMore}
+                </Link>
+              </Button>
+            </div>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+}

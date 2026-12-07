@@ -1,3 +1,5 @@
+import { parseQuantity, QUANTITY_SCALE } from "./quantity";
+
 /**
  * Exact IDR money arithmetic. Values are stored as a bigint count of cents
  * (scale 2) so no binary floating point ever touches an amount.
@@ -44,6 +46,16 @@ export function compareMoney(left: bigint, right: bigint): -1 | 0 | 1 {
 
 export function isNonNegativeMoney(value: bigint): boolean {
   return value >= 0n;
+}
+
+/** PO line total in cents: round(quantity × unitCost), half-up at the boundary. */
+export function calculatePurchaseOrderLineTotalCents(quantity: string, unitCost: string): bigint {
+  return roundHalfUpDiv(parseQuantity(quantity) * parseMoney(unitCost), QUANTITY_SCALE);
+}
+
+/** PO line total as a fixed 2-decimal string for display, storage, and sums. */
+export function calculatePurchaseOrderLineTotal(quantity: string, unitCost: string): string {
+  return formatMoney(calculatePurchaseOrderLineTotalCents(quantity, unitCost));
 }
 
 /** Round half away from zero, matching the documented half-up boundary. */

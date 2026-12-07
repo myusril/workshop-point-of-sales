@@ -24,7 +24,16 @@ import {
   users,
   vehicles,
 } from "../apps/web/src/server/db/schema";
-import { formatMoney, formatQuantity, parseMoney, parseQuantity } from "@workshop/domain";
+import {
+  calculatePurchaseOrderLineTotal,
+  formatDocumentNumber,
+  formatGoodsReceiptNumber,
+  formatMoney,
+  formatQuantity,
+  parseMoney,
+  parseQuantity,
+  periodForInstant,
+} from "@workshop/domain";
 
 if (process.env.SEED_DEMO_DATA !== "true") {
   console.error("Refusing to seed: set SEED_DEMO_DATA=true explicitly.");
@@ -58,6 +67,7 @@ async function seed(): Promise<void> {
   if (existing[0]) {
     await ensureDemoStaff(db);
     await ensureDemoTransactions(db);
+    await ensureDemoPurchasing(db);
     console.log("Demo data already present; staff accounts and transaction shapes ensured.");
     return;
   }
@@ -296,7 +306,7 @@ async function seed(): Promise<void> {
       .values({
         outletId: outletA,
         purchaseOrderId,
-        receiptNumber: "GR/202612/0001",
+        receiptNumber: "GR/202612/PO/202612/0001/01",
         receivedAt: seededAt,
         receivedBy: owner.id,
         notes: "Penerimaan demo sintetis",
@@ -359,15 +369,19 @@ async function seed(): Promise<void> {
       })
       .returning({ id: supplierInvoices.id });
     const supplierInvoiceId = requireId(supplierInvoice, "supplier invoice");
-    await tx.insert(supplierPayments).values({
-      outletId: outletA,
-      supplierInvoiceId,
-      amount: "912500.00",
-      method: "transfer",
-      reference: "DEMO-TRF-0001",
-      paidAt: seededAt,
-      createdBy: owner.id,
-    });
+    const [supplierPayment] = await tx
+      .insert(supplierPayments)
+      .values({
+        outletId: outletA,
+        supplierInvoiceId,
+        amount: "912500.00",
+        method: "transfer",
+        reference: "DEMO-TRF-0001",
+        paidAt: seededAt,
+        createdBy: owner.id,
+      })
+      .returning({ id: supplierPayments.id });
+    const supplierPaymentId = requireId(supplierPayment, "supplier payment");
 
     const [transaction] = await tx
       .insert(serviceTransactions)
@@ -475,9 +489,31 @@ async function seed(): Promise<void> {
       {
         outletId: outletA,
         actorUserId: owner.id,
-        action: "supplier.payment.create",
+        action: "supplier_invoice.create",
+        entityType: "supplier_invoice",
+        entityId: supplierInvoiceId,
+        metadata: {
+          supplierInvoiceId,
+          invoiceNumber: "SUP/202612/0001",
+          supplierId,
+          purchaseOrderId,
+          total: "1825000.00",
+          dueDate: "2027-01-05",
+        },
+      },
+      {
+        outletId: outletA,
+        actorUserId: owner.id,
+        action: "supplier_payment.record",
         entityType: "supplier_payment",
-        metadata: { amount: "912500.00", synthetic: true },
+        entityId: supplierPaymentId,
+        metadata: {
+          supplierPaymentId,
+          supplierInvoiceId,
+          supplierId,
+          method: "transfer",
+          amount: "912500.00",
+        },
       },
       {
         outletId: outletA,
@@ -492,6 +528,7 @@ async function seed(): Promise<void> {
 
   await ensureDemoStaff(db);
   await ensureDemoTransactions(db);
+  await ensureDemoPurchasing(db);
 
   const [counts] = await db
     .select({
@@ -911,6 +948,353 @@ async function ensureDemoTransactions(db: Database): Promise<void> {
     .update(vehicles)
     .set({ lastOdometer: 85400, updatedAt: seededAt })
     .where(and(eq(vehicles.id, vehicle.id), sql`${vehicles.lastOdometer} < 85400`));
+}
+
+async function ensureDemoPurchasing(db: Database): Promise<void> {
+  const [outlet] = await db
+    .select({ id: outlets.id })
+    .from(outlets)
+    .where(eq(outlets.code, "DEMO-JKT"))
+    .limit(1);
+  if (!outlet) return;
+
+  const [alreadySeeded] = await db
+    .select({ id: supplierInvoices.id })
+    .from(supplierInvoices)
+    .where(eq(supplierInvoices.invoiceNumber, "SUP/INV/DEMO/001"))
+    .limit(1);
+  if (alreadySeeded) return;
+
+  const [existingSupplier] = await db
+    .select({ id: suppliers.id })
+    .from(suppliers)
+    .where(eq(suppliers.outletId, outlet.id))
+    .limit(1);
+
+  const [owner] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.isOwner, true))
+    .limit(1);
+  if (!owner) return;
+
+  const partRows = await db
+    .select({ id: parts.id, sku: parts.sku })
+    .from(parts)
+    .where(sql`${parts.sku} IN ('OLI-001','FLT-001','BRK-001')`);
+  const partBySku = new Map(partRows.map((row) => [row.sku, row.id]));
+  const oil = partBySku.get("OLI-001");
+  const filter = partBySku.get("FLT-001");
+  const brake = partBySku.get("BRK-001");
+  if (!oil || !filter || !brake) return;
+
+  const seededAt = new Date("2026-12-06T09:00:00+07:00");
+  const period = periodForInstant(seededAt);
+  const today = jakartaDayOffset(0);
+  const issuedAt = new Date(`${today}T00:00:00+07:00`);
+
+  const specs = [
+    {
+      lines: [
+        { partId: oil, quantityOrdered: "10.000", unitCost: "65000.00", received: "4.000" },
+        { partId: filter, quantityOrdered: "5.000", unitCost: "35000.00", received: "2.000" },
+      ],
+      invoiceNumber: "SUP/INV/DEMO/001",
+      dueOffsetDays: 30,
+      paidAmount: "200000.00",
+    },
+    {
+      lines: [
+        { partId: brake, quantityOrdered: "4.000", unitCost: "300000.00", received: "4.000" },
+      ],
+      invoiceNumber: "SUP/INV/DEMO/002",
+      dueOffsetDays: -20,
+      paidAmount: null,
+    },
+    {
+      lines: [
+        { partId: filter, quantityOrdered: "10.000", unitCost: "35000.00", received: "10.000" },
+      ],
+      invoiceNumber: "SUP/INV/DEMO/003",
+      dueOffsetDays: -120,
+      paidAmount: null,
+    },
+  ];
+
+  await db.transaction(async (tx) => {
+    let supplierId = existingSupplier?.id;
+    if (!supplierId) {
+      const [createdSupplier] = await tx
+        .insert(suppliers)
+        .values({
+          outletId: outlet.id,
+          name: "Pemasok Demo Nusantara",
+          contactName: "Kontak Demo",
+          phone: "+62 812 0000 0999",
+          email: "pemasok.demo@example.com",
+          address: "Jl. Pemasok Demo No. 1",
+          notes: "Data demo sintetis",
+        })
+        .returning({ id: suppliers.id });
+      if (!createdSupplier) throw new Error("Seed supplier failed");
+      supplierId = createdSupplier.id;
+    }
+
+    await tx
+      .insert(documentSequences)
+      .values({ outletId: outlet.id, docType: "purchase_order", period, lastNumber: 0 })
+      .onConflictDoNothing();
+    const [sequence] = await tx
+      .select({ id: documentSequences.id, lastNumber: documentSequences.lastNumber })
+      .from(documentSequences)
+      .where(
+        and(
+          eq(documentSequences.outletId, outlet.id),
+          eq(documentSequences.docType, "purchase_order"),
+          eq(documentSequences.period, period),
+        ),
+      )
+      .for("update")
+      .limit(1);
+    if (!sequence) throw new Error("Seed purchase order sequence missing");
+
+    const auditRows: (typeof auditEvents.$inferInsert)[] = [];
+
+    let nextNumber = sequence.lastNumber;
+    for (const [index, spec] of specs.entries()) {
+      nextNumber += 1;
+      const poNumber = formatDocumentNumber({
+        prefix: "PO",
+        period,
+        sequence: nextNumber,
+        width: 4,
+      });
+      const total = spec.lines.reduce(
+        (sum, line) =>
+          sum + parseMoney(calculatePurchaseOrderLineTotal(line.quantityOrdered, line.unitCost)),
+        0n,
+      );
+      const [purchaseOrder] = await tx
+        .insert(purchaseOrders)
+        .values({
+          outletId: outlet.id,
+          supplierId: supplierId,
+          poNumber,
+          status: spec.lines.every((line) => line.received === line.quantityOrdered)
+            ? "received"
+            : "partially_received",
+          orderDate: seededAt,
+          total: formatMoney(total),
+          notes: "PO demo sintetis",
+          createdBy: owner.id,
+        })
+        .returning({ id: purchaseOrders.id });
+      if (!purchaseOrder) throw new Error("Seed purchase order failed");
+
+      const lineRows = await tx
+        .insert(purchaseOrderLines)
+        .values(
+          spec.lines.map((line) => ({
+            purchaseOrderId: purchaseOrder.id,
+            partId: line.partId,
+            quantityOrdered: line.quantityOrdered,
+            quantityReceived: line.received,
+            unitCost: line.unitCost,
+            lineTotal: calculatePurchaseOrderLineTotal(line.quantityOrdered, line.unitCost),
+          })),
+        )
+        .returning({ id: purchaseOrderLines.id, partId: purchaseOrderLines.partId });
+
+      const receiptNumber = formatGoodsReceiptNumber({
+        period,
+        purchaseOrderNumber: poNumber,
+        sequence: 1,
+      });
+      const [receipt] = await tx
+        .insert(goodsReceipts)
+        .values({
+          outletId: outlet.id,
+          purchaseOrderId: purchaseOrder.id,
+          receiptNumber,
+          receivedAt: seededAt,
+          receivedBy: owner.id,
+          notes: "Penerimaan demo sintetis",
+        })
+        .returning({ id: goodsReceipts.id });
+      if (!receipt) throw new Error("Seed goods receipt failed");
+
+      await tx.insert(goodsReceiptLines).values(
+        lineRows.map((line) => {
+          const specLine = spec.lines.find((candidate) => candidate.partId === line.partId);
+          if (!specLine) throw new Error("Seed receipt line mismatch");
+          return {
+            goodsReceiptId: receipt.id,
+            purchaseOrderLineId: line.id,
+            partId: line.partId,
+            quantityReceived: specLine.received,
+            unitCost: specLine.unitCost,
+          };
+        }),
+      );
+
+      for (const line of [...spec.lines].sort((left, right) =>
+        left.partId.localeCompare(right.partId),
+      )) {
+        await tx
+          .insert(inventoryStock)
+          .values({
+            outletId: outlet.id,
+            partId: line.partId,
+            quantityOnHand: "0",
+            minimumQuantity: "0",
+          })
+          .onConflictDoNothing();
+        const [stock] = await tx
+          .select({ id: inventoryStock.id, quantityOnHand: inventoryStock.quantityOnHand })
+          .from(inventoryStock)
+          .where(
+            and(eq(inventoryStock.outletId, outlet.id), eq(inventoryStock.partId, line.partId)),
+          )
+          .for("update")
+          .limit(1);
+        if (!stock) throw new Error("Seed stock row missing");
+        const next = parseQuantity(stock.quantityOnHand) + parseQuantity(line.received);
+        await tx
+          .update(inventoryStock)
+          .set({ quantityOnHand: formatQuantity(next), updatedAt: seededAt })
+          .where(eq(inventoryStock.id, stock.id));
+        await tx.insert(stockMovements).values({
+          outletId: outlet.id,
+          partId: line.partId,
+          type: "receipt",
+          quantityDelta: line.received,
+          unitCost: line.unitCost,
+          referenceType: "goods_receipt",
+          referenceId: receipt.id,
+          note: null,
+          createdBy: owner.id,
+        });
+      }
+
+      auditRows.push(
+        {
+          outletId: outlet.id,
+          actorUserId: owner.id,
+          action: "purchase_order.create",
+          entityType: "purchase_order",
+          entityId: purchaseOrder.id,
+          metadata: {
+            purchaseOrderId: purchaseOrder.id,
+            poNumber,
+            supplierId: supplierId,
+            lineCount: spec.lines.length,
+            total: formatMoney(total),
+          },
+        },
+        {
+          outletId: outlet.id,
+          actorUserId: owner.id,
+          action: "goods_receipt.create",
+          entityType: "goods_receipt",
+          entityId: receipt.id,
+          metadata: {
+            goodsReceiptId: receipt.id,
+            receiptNumber,
+            purchaseOrderId: purchaseOrder.id,
+            lineCount: spec.lines.length,
+          },
+        },
+      );
+
+      const dueDate = jakartaDayOffset(spec.dueOffsetDays);
+      const [invoice] = await tx
+        .insert(supplierInvoices)
+        .values({
+          outletId: outlet.id,
+          supplierId: supplierId,
+          purchaseOrderId: purchaseOrder.id,
+          invoiceNumber: spec.invoiceNumber,
+          issuedAt,
+          dueDate,
+          total: formatMoney(total),
+          paidAmount: spec.paidAmount ?? "0.00",
+          status:
+            spec.paidAmount === null
+              ? "unpaid"
+              : parseMoney(spec.paidAmount) >= total
+                ? "paid"
+                : "partial",
+          notes: "Utang demo sintetis",
+        })
+        .returning({ id: supplierInvoices.id });
+      if (!invoice) throw new Error("Seed supplier invoice failed");
+
+      auditRows.push({
+        outletId: outlet.id,
+        actorUserId: owner.id,
+        action: "supplier_invoice.create",
+        entityType: "supplier_invoice",
+        entityId: invoice.id,
+        metadata: {
+          supplierInvoiceId: invoice.id,
+          invoiceNumber: spec.invoiceNumber,
+          supplierId: supplierId,
+          purchaseOrderId: purchaseOrder.id,
+          total: formatMoney(total),
+          dueDate,
+        },
+      });
+
+      if (spec.paidAmount !== null) {
+        const [payment] = await tx
+          .insert(supplierPayments)
+          .values({
+            outletId: outlet.id,
+            supplierInvoiceId: invoice.id,
+            amount: spec.paidAmount,
+            method: "transfer",
+            reference: `DEMO-SUP-TRF-${String(index + 1).padStart(3, "0")}`,
+            paidAt: seededAt,
+            createdBy: owner.id,
+          })
+          .returning({ id: supplierPayments.id });
+        if (!payment) throw new Error("Seed supplier payment failed");
+        auditRows.push({
+          outletId: outlet.id,
+          actorUserId: owner.id,
+          action: "supplier_payment.record",
+          entityType: "supplier_payment",
+          entityId: payment.id,
+          metadata: {
+            supplierPaymentId: payment.id,
+            supplierInvoiceId: invoice.id,
+            supplierId: supplierId,
+            method: "transfer",
+            amount: spec.paidAmount,
+          },
+        });
+      }
+    }
+
+    await tx
+      .update(documentSequences)
+      .set({ lastNumber: nextNumber, updatedAt: seededAt })
+      .where(eq(documentSequences.id, sequence.id));
+    await tx.insert(auditEvents).values(auditRows);
+  });
+}
+
+function jakartaDayOffset(offsetDays: number): string {
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const [year, month, day] = today.split("-").map(Number);
+  return new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, (day ?? 1) + offsetDays))
+    .toISOString()
+    .slice(0, 10);
 }
 
 async function ensureDemoStaff(db: Database): Promise<void> {

@@ -7,13 +7,16 @@ import {
   Building2,
   ChartColumn,
   ChevronRight,
+  ClipboardList,
   FlaskConical,
   LayoutDashboard,
   Menu,
   Package,
   ReceiptText,
+  Truck,
   UserCog,
   Users,
+  Wallet,
   Wrench,
   X,
   type LucideIcon,
@@ -107,12 +110,14 @@ function Navigation({
   pathname,
   canViewTransactions,
   canViewInventory,
+  canUsePurchasing,
   canUseSettings,
   onNavigate,
 }: {
   pathname: string;
   canViewTransactions: boolean;
   canViewInventory: boolean;
+  canUsePurchasing: boolean;
   canUseSettings: boolean;
   onNavigate?: () => void;
 }) {
@@ -157,6 +162,40 @@ function Navigation({
         ) : null}
         <UpcomingItem label={messages.nav.reports} icon={ChartColumn} />
       </div>
+
+      {canUsePurchasing ? (
+        <div className="space-y-1">
+          <SectionLabel>{messages.nav.purchasing}</SectionLabel>
+          <NavLink
+            href="/purchasing/suppliers"
+            label={messages.nav.suppliers}
+            icon={Truck}
+            active={isActivePath(pathname, "/purchasing/suppliers")}
+            onNavigate={onNavigate}
+          />
+          <NavLink
+            href="/purchasing/purchase-orders"
+            label={messages.nav.purchaseOrders}
+            icon={ClipboardList}
+            active={isActivePath(pathname, "/purchasing/purchase-orders")}
+            onNavigate={onNavigate}
+          />
+          <NavLink
+            href="/purchasing/payables"
+            label={messages.nav.payables}
+            icon={Wallet}
+            active={isActivePath(pathname, "/purchasing/payables")}
+            onNavigate={onNavigate}
+          />
+          <NavLink
+            href="/purchasing/aging"
+            label={messages.nav.aging}
+            icon={ChartColumn}
+            active={isActivePath(pathname, "/purchasing/aging")}
+            onNavigate={onNavigate}
+          />
+        </div>
+      ) : null}
 
       {canUseSettings ? (
         <div className="space-y-1">
@@ -222,6 +261,16 @@ function UserPanel({
 }
 
 function breadcrumbFor(pathname: string): { group: string; label: string } {
+  if (pathname.startsWith("/purchasing")) {
+    const label = pathname.startsWith("/purchasing/suppliers")
+      ? messages.nav.suppliers
+      : pathname.startsWith("/purchasing/purchase-orders")
+        ? messages.nav.purchaseOrders
+        : pathname.startsWith("/purchasing/payables")
+          ? messages.nav.payables
+          : messages.nav.aging;
+    return { group: messages.nav.purchasing, label };
+  }
   if (pathname.startsWith("/settings")) {
     const label = pathname.startsWith("/settings/staff")
       ? messages.nav.staff
@@ -261,6 +310,7 @@ export function AppShell({
 
   const canViewTransactions = role === "owner" || role === "admin" || role === "cashier";
   const canViewInventory = role === "owner" || role === "admin" || role === "cashier";
+  const canUsePurchasing = role === "owner" || role === "admin";
   const canUseSettings = role === "owner" || role === "admin";
   const breadcrumb = breadcrumbFor(pathname);
 
@@ -312,6 +362,7 @@ export function AppShell({
             pathname={pathname}
             canViewTransactions={canViewTransactions}
             canViewInventory={canViewInventory}
+            canUsePurchasing={canUsePurchasing}
             canUseSettings={canUseSettings}
           />
         </div>
@@ -391,6 +442,7 @@ export function AppShell({
                 pathname={pathname}
                 canViewTransactions={canViewTransactions}
                 canViewInventory={canViewInventory}
+                canUsePurchasing={canUsePurchasing}
                 canUseSettings={canUseSettings}
                 onNavigate={() => setMenuOpen(false)}
               />

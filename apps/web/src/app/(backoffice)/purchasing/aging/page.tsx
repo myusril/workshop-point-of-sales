@@ -1,0 +1,340 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ChartColumn, Search } from "lucide-react";
+import { agingQuerySchema, uuidSchema } from "@workshop/contracts";
+import { getBackofficeContext } from "@/lib/backoffice-context";
+import { formatDate, formatMoney, formatNumber } from "@/lib/format";
+import { messages } from "@/lib/messages";
+import { getAgingReport } from "@/server/services/aging";
+import { listSuppliersPage } from "@/server/services/suppliers";
+import { AccessDenied } from "@/components/access-denied";
+import { EmptyState } from "@/components/empty-state";
+import { NoOutlet } from "@/components/no-outlet";
+import { PageHeader } from "@/components/page-header";
+import {
+  AgingBucketBadge,
+  bucketLabel,
+  daysOverdueLabel,
+  PayableStatusBadge,
+} from "@/components/purchasing/status";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: messages.pages.aging };
+
+type SearchParams = Promise<{
+  bucket?: string;
+  q?: string;
+  supplierId?: string;
+  cursor?: string;
+}>;
+
+const bucketKeys = [
+  "current",
+  "overdue_1_30",
+  "overdue_31_60",
+  "overdue_61_90",
+  "overdue_90_plus",
+] as const;
+
+function agingHref(filters: {
+  bucket: string;
+  q: string;
+  supplierId: string;
+  cursor?: string;
+}): string {
+  const params = new URLSearchParams();
+  if (filters.bucket !== "all") params.set("bucket", filters.bucket);
+  if (filters.q) params.set("q", filters.q);
+  if (filters.supplierId) params.set("supplierId", filters.supplierId);
+  if (filters.cursor) params.set("cursor", filters.cursor);
+  const query = params.toString();
+  return query ? `/purchasing/aging?${query}` : "/purchasing/aging";
+}
+
+export default async function AgingPage({ searchParams }: { searchParams: SearchParams }) {
+  const context = await getBackofficeContext();
+  if (!context) redirect("/login");
+  if (!(context.isOwner || context.role === "admin")) return <AccessDenied />;
+
+  if (!context.activeOutlet) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow={messages.purchasing.eyebrow}
+          title={messages.purchasing.aging.title}
+          description={messages.purchasing.aging.subtitle}
+        />
+        <NoOutlet description={messages.errors.outletMissing} />
+      </div>
+    );
+  }
+
+  const params = await searchParams;
+  const q = (params.q ?? "").trim().slice(0, 120);
+  const supplierId =
+    params.supplierId && uuidSchema.safeParse(params.supplierId).success ? params.supplierId : "";
+  const parsed = agingQuerySchema.safeParse({
+    bucket: params.bucket ?? "all",
+    ...(q ? { q } : {}),
+    ...(supplierId ? { supplierId } : {}),
+    cursor: params.cursor,
+    limit: 20,
+  });
+  const query = parsed.success
+    ? parsed.data
+    : agingQuerySchema.parse({ bucket: "all", limit: 20, ...(q ? { q } : {}) });
+  const bucket = query.bucket;
+
+  const [report, suppliers] = await Promise.all([
+    getAgingReport(context.actor, context.activeOutlet.id, query),
+    listSuppliersPage(context.actor, context.activeOutlet.id, { status: "all", limit: 100 }),
+  ]);
+  const filtered = bucket !== "all" || q !== "" || supplierId !== "";
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow={messages.purchasing.eyebrow}
+        title={messages.purchasing.aging.title}
+        description={messages.purchasing.aging.subtitle}
+      />
+
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border bg-card px-4 py-3 text-sm shadow-sm">
+        <p>
+          <span className="text-muted-foreground">{messages.purchasing.aging.asOf}: </span>
+          <span className="font-medium">{formatDate(report.data.asOf)}</span>
+        </p>
+        <p>
+          <span className="text-muted-foreground">{messages.purchasing.aging.totalPayables}: </span>
+          <span className="font-medium tabular-nums">
+            {formatNumber(report.data.totalPayables)}
+          </span>
+        </p>
+        <p>
+          <span className="text-muted-foreground">
+            {messages.purchasing.aging.totalOutstanding}:{" "}
+          </span>
+          <span className="font-semibold tabular-nums">
+            {formatMoney(report.data.totalOutstanding)}
+          </span>
+        </p>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        {report.data.buckets.map((summary) => {
+          const active = bucket === summary.bucket;
+          return (
+            <Link
+              key={summary.bucket}
+              href={agingHref({ bucket: summary.bucket, q, supplierId })}
+              aria-current={active ? "page" : undefined}
+              className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
+              <Card
+                className={
+                  active
+                    ? "h-full border-accent-foreground/50 ring-1 ring-accent-foreground/30"
+                    : "h-full transition-colors hover:bg-muted/30"
+                }
+              >
+                <CardHeader className="gap-1 p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    {bucketLabel(summary.bucket)}
+                  </p>
+                  <CardTitle className="text-xl tabular-nums">
+                    {formatMoney(summary.outstanding)}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-1 p-4 pt-0 text-xs text-muted-foreground">
+                  <p>
+                    {messages.purchasing.aging.payableCount.replace(
+                      "{count}",
+                      formatNumber(summary.payableCount),
+                    )}
+                  </p>
+                  <p className="tabular-nums">
+                    {messages.purchasing.aging.bucketTotal.replace(
+                      "{total}",
+                      formatMoney(summary.total),
+                    )}
+                  </p>
+                </CardContent>
+              </Card>
+            </Link>
+          );
+        })}
+      </div>
+
+      <form
+        method="get"
+        role="search"
+        className="grid gap-3 rounded-xl border bg-card p-3 shadow-sm lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+      >
+        <div className="space-y-1.5">
+          <Label htmlFor="aging-search">{messages.purchasing.aging.searchLabel}</Label>
+          <Input
+            id="aging-search"
+            name="q"
+            type="search"
+            defaultValue={q}
+            maxLength={120}
+            placeholder={messages.purchasing.aging.searchPlaceholder}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="aging-bucket">{messages.purchasing.aging.filterLabel}</Label>
+          <Select id="aging-bucket" name="bucket" defaultValue={bucket}>
+            <option value="all">{messages.purchasing.bucket.all}</option>
+            {bucketKeys.map((key) => (
+              <option key={key} value={key}>
+                {messages.purchasing.bucket[key]}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="aging-supplier">{messages.purchasing.aging.supplier}</Label>
+          <Select id="aging-supplier" name="supplierId" defaultValue={supplierId}>
+            <option value="">{messages.purchasing.aging.supplierAll}</option>
+            {suppliers.data.map((supplier) => (
+              <option key={supplier.id} value={supplier.id}>
+                {supplier.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div className="flex items-end gap-2">
+          <Button type="submit" variant="outline">
+            <Search className="size-4" aria-hidden />
+            {messages.purchasing.aging.apply}
+          </Button>
+          {filtered ? (
+            <Button asChild variant="ghost">
+              <Link href="/purchasing/aging">{messages.common.reset}</Link>
+            </Button>
+          ) : null}
+        </div>
+      </form>
+
+      {report.data.payables.length === 0 ? (
+        <EmptyState
+          icon={ChartColumn}
+          title={messages.purchasing.aging.emptyTitle}
+          description={messages.purchasing.aging.emptyDescription}
+          action={
+            filtered ? (
+              <Button asChild variant="outline">
+                <Link href="/purchasing/aging">{messages.common.reset}</Link>
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <>
+          <Table aria-label={messages.purchasing.aging.table.caption}>
+            <TableCaption>{messages.purchasing.aging.table.caption}</TableCaption>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{messages.purchasing.aging.table.invoice}</TableHead>
+                <TableHead>{messages.purchasing.aging.table.supplier}</TableHead>
+                <TableHead>{messages.purchasing.aging.table.order}</TableHead>
+                <TableHead>{messages.purchasing.aging.table.due}</TableHead>
+                <TableHead>{messages.purchasing.aging.table.days}</TableHead>
+                <TableHead>{messages.purchasing.aging.table.bucket}</TableHead>
+                <TableHead className="text-right">
+                  {messages.purchasing.aging.table.total}
+                </TableHead>
+                <TableHead className="text-right">{messages.purchasing.aging.table.paid}</TableHead>
+                <TableHead className="text-right">
+                  {messages.purchasing.aging.table.outstanding}
+                </TableHead>
+                <TableHead>{messages.purchasing.aging.table.status}</TableHead>
+                <TableHead className="text-right">
+                  {messages.purchasing.aging.table.action}
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {report.data.payables.map((payable) => (
+                <TableRow key={payable.id}>
+                  <TableCell className="font-medium">
+                    <Link
+                      href={`/purchasing/payables/${payable.id}`}
+                      className="underline-offset-4 hover:underline"
+                    >
+                      {payable.invoiceNumber}
+                    </Link>
+                  </TableCell>
+                  <TableCell>{payable.supplier.name}</TableCell>
+                  <TableCell className="tabular-nums text-muted-foreground">
+                    {payable.purchaseOrder.poNumber}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-muted-foreground">
+                    {formatDate(payable.dueDate)}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {daysOverdueLabel(payable.daysOverdue)}
+                  </TableCell>
+                  <TableCell>
+                    <AgingBucketBadge bucket={payable.bucket} />
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatMoney(payable.total)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatMoney(payable.paidAmount)}
+                  </TableCell>
+                  <TableCell className="text-right font-medium tabular-nums">
+                    {formatMoney(payable.outstanding)}
+                  </TableCell>
+                  <TableCell>
+                    <PayableStatusBadge status={payable.status} />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button asChild variant="outline" size="sm">
+                      <Link href={`/purchasing/payables/${payable.id}`}>
+                        {messages.common.open}
+                      </Link>
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+
+          {report.nextCursor ? (
+            <div className="flex justify-end">
+              <Button asChild variant="outline">
+                <Link
+                  href={agingHref({
+                    bucket,
+                    q,
+                    supplierId,
+                    cursor: report.nextCursor,
+                  })}
+                >
+                  {messages.common.loadMore}
+                </Link>
+              </Button>
+            </div>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+}

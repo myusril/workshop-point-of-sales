@@ -121,3 +121,42 @@ export function canRequestTransactionReceipt(actor: Actor, outletId: string): bo
 export function canOverrideTransactionValues(actor: Actor, outletId: string): boolean {
   return hasOutletRole(actor, outletId, ["admin"]);
 }
+
+/* ------------------------------------------------------------ WP4 purchasing */
+
+/** The whole purchasing surface is Owner/Admin; supplier contact is PII. */
+export function canReadSuppliers(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin"]);
+}
+
+export function canWriteSuppliers(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin"]);
+}
+
+export function canReadPurchaseOrders(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin"]);
+}
+
+export function canWritePurchaseOrders(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin"]);
+}
+
+export function canReceivePurchaseOrders(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin"]);
+}
+
+export function canReadSupplierInvoices(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin"]);
+}
+
+export function canWriteSupplierInvoices(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin"]);
+}
+
+export function canRecordSupplierPayments(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin"]);
+}
+
+export function canReadAging(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin"]);
+}
