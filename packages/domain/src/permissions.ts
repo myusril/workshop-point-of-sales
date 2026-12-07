@@ -94,3 +94,30 @@ export function canImportParts(actor: Actor): boolean {
 export function canReadPartFinancials(actor: Actor, outletId: string): boolean {
   return hasOutletRole(actor, outletId, ["admin", "cashier"]);
 }
+
+/* ---------------------------------------------------------- WP3 transactions */
+
+export function canCreateTransaction(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin", "cashier"]);
+}
+
+export function canReadTransactionFinancials(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin", "cashier"]);
+}
+
+export function canRecordTransactionPayment(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin", "cashier"]);
+}
+
+export function canVoidTransaction(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin"]);
+}
+
+export function canRequestTransactionReceipt(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin", "cashier"]);
+}
+
+/** Owner/Admin only: stock override, price override, and discounts. */
+export function canOverrideTransactionValues(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin"]);
+}

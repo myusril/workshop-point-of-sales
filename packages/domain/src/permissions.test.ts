@@ -10,6 +10,12 @@ import {
   canReadPartFinancials,
   canReadStock,
   canWriteCustomers,
+  canCreateTransaction,
+  canOverrideTransactionValues,
+  canReadTransactionFinancials,
+  canRecordTransactionPayment,
+  canRequestTransactionReceipt,
+  canVoidTransaction,
   canWriteVehicles,
   hasOutletRole,
   type Actor,
@@ -95,5 +101,35 @@ describe("permissions", () => {
     expect(canReadPartFinancials(adminA, "a")).toBe(true);
     expect(canReadPartFinancials(cashierA, "a")).toBe(true);
     expect(canReadPartFinancials(mechanicA, "a")).toBe(false);
+  });
+});
+
+describe("WP3 transaction permissions", () => {
+  it("lets owner/admin/cashier create, pay, and read transactions", () => {
+    for (const actor of [owner, adminA, cashierA]) {
+      expect(canCreateTransaction(actor, "a")).toBe(true);
+      expect(canReadTransactionFinancials(actor, "a")).toBe(true);
+      expect(canRecordTransactionPayment(actor, "a")).toBe(true);
+      expect(canRequestTransactionReceipt(actor, "a")).toBe(true);
+    }
+    expect(canCreateTransaction(mechanicA, "a")).toBe(false);
+    expect(canReadTransactionFinancials(mechanicA, "a")).toBe(false);
+    expect(canRecordTransactionPayment(mechanicA, "a")).toBe(false);
+    expect(canRequestTransactionReceipt(mechanicA, "a")).toBe(false);
+  });
+
+  it("reserves void and value overrides for owner/admin", () => {
+    expect(canVoidTransaction(owner, "a")).toBe(true);
+    expect(canVoidTransaction(adminA, "a")).toBe(true);
+    expect(canVoidTransaction(cashierA, "a")).toBe(false);
+    expect(canVoidTransaction(mechanicA, "a")).toBe(false);
+    expect(canOverrideTransactionValues(owner, "a")).toBe(true);
+    expect(canOverrideTransactionValues(adminA, "a")).toBe(true);
+    expect(canOverrideTransactionValues(cashierA, "a")).toBe(false);
+  });
+
+  it("does not carry outlet access across outlets", () => {
+    expect(canCreateTransaction(cashierA, "b")).toBe(false);
+    expect(canVoidTransaction(adminA, "b")).toBe(false);
   });
 });

@@ -2,9 +2,9 @@
 
 | Field | Value |
 |---|---|
-| Date | 2026-12-06 |
-| Phase | WP2 complete (master data, stock, Excel onboarding, web back office); WP3 next |
-| Next gate | WP3 — service transactions, payments, receipt/print, void |
+| Date | 2026-12-07 |
+| Phase | WP3 complete (sales core: transactions, payments, receipts, void, history); WP4 next |
+| Next gate | WP4 — suppliers, PO, receiving, supplier invoices, payments, aging |
 | Buyer | Prospective workshop business; demo first, purchase optional |
 | License | Proprietary; copyright transfers to Buyer at handover |
 | Deployment | Single-tenant Docker Compose |
@@ -17,6 +17,7 @@
 - Docker Compose stack (`db`, `migrate`, `web`, `caddy`), health check, bootstrap/seed tooling, backup/restore, and license audit.
 - WP1 evidence: `npm ci`, typecheck, lint, format check, unit 23/23, integration 5/5, web build, license audit, Playwright 3/3, mobile Jest 9/9, and Android Expo export (4,369 modules, 8.1 MB Hermes bytecode) green; Compose `/api/health` 200; bootstrap login + `/api/v1/me` 200, unauthenticated 401; demo seed 2 outlets/3 customers/3 vehicles/1 transaction, stock reconciliation 0.
 - WP2 evidence: back-office shell plus customers/vehicles, global parts/per-outlet stock, staff/mechanic settings, and atomic `.xlsx` onboarding; 62 unit, 24 integration, 13 Playwright; 1,000-row import under 30 s; Owner-only outlet settings, mechanic name-only customer search, stock adjustment `409`; license audit green.
+- WP3 evidence: sales core with labour/part/mixed final transactions, per-outlet invoice numbering, idempotent create/payment, DP/settlement, audited void/refund, history, and A4/thermal receipts; 79 unit, 47 integration, 24 Playwright; four shapes, 100 mixed + 10 voids reconciliation, 20 concurrent invoice numbers; one Founder-approved stock-check migration; `@react-pdf/renderer` 4.9.2 MIT; license audit green.
 - Better Auth telemetry is explicitly disabled (`telemetry.enabled: false`); no analytics, error tracking, or outbound telemetry is configured.
 - [ADR-0002](../adr/0002-mobile-stack-pins-and-permissive-license-allowlist.md) records the WP1 mobile stack pins (NativeWind 5.0.0-rc.2, react-native-css, lightningcss 1.30.1), the WP2 ExcelJS/Zlib amendment, and the permissive-license allowlist expansion; Founder ratification is requested at handover.
 - Discovery decisions are locked (below). Any change requires a new ADR or an explicit Founder decision.
@@ -51,7 +52,7 @@
 | WP0 | PRD, ADR, privacy, license inventory, AGENTS, STATUS, env, gitignore | **Done** | Docs reviewed; zero neutrality violations |
 | WP1 | Monorepo, tooling, Docker Compose, DB schema/migrations, auth shell, health, seed skeleton, web + Android shell | **Done** | Aggregate gate green (incl. Android export); Compose health; bootstrap login; outlet-scope `404` test |
 | WP2 | Outlets/users, customers, vehicles, mechanics, parts, stock, Excel import | **Done** | Import 1,000 rows; isolation matrix passes |
-| WP3 | Service transactions, labour/parts lines, payments, receipt PDF/print, void, history | Planned | Four transaction shapes; stock/void reconciliation |
+| WP3 | Service transactions, labour/parts lines, payments, receipt PDF/print, void, history | **Done** | Four transaction shapes; stock/void reconciliation |
 | WP4 | Suppliers, PO, receiving, supplier invoices, payments, aging | Planned | Partial receive + partial payment reconcile |
 | WP5 | Web reports and exports | Planned | Sales/payments variance 0; formula-injection-safe exports |
 | WP6 | Android app: auth, transaction creation, history, Bluetooth printing | Planned | Demo on reference device; PDF fallback |
@@ -116,7 +117,7 @@ WP1 must establish these scripts. Until a script exists, the gate is open — no
 
 ## 7. Known limitations
 
-- Business modules (transactions, inventory, purchasing, reports, imports, printing) are not implemented; WP1 is the authenticated outlet shell only.
+- WP3 delivers the web sales core (transactions, payments, receipts, void, history); purchasing/payables, reports/exports, Android operations, and Bluetooth printing remain WP4–WP6.
 - Single-instance deployment; no high availability.
 - Android-only Bluetooth printing; iOS deferred.
 - Synchronous Excel import limited to 10 MB / 5,000 rows per sheet.
@@ -128,4 +129,4 @@ WP1 must establish these scripts. Until a script exists, the gate is open — no
 
 ## 8. Next action
 
-WP2 is complete. Start WP3 from a new brief in an isolated worktree. The full authorization matrix expands as business endpoints land.
+WP3 is complete. Start WP4 from a new brief in an isolated worktree. The full authorization matrix expands as business endpoints land.

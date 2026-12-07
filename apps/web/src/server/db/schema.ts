@@ -241,7 +241,6 @@ export const inventoryStock = pgTable(
   },
   (table) => [
     uniqueIndex("inventory_stock_outlet_part_unique").on(table.outletId, table.partId),
-    check("inventory_stock_on_hand_non_negative", sql`${table.quantityOnHand} >= 0`),
     check("inventory_stock_minimum_non_negative", sql`${table.minimumQuantity} >= 0`),
   ],
 );

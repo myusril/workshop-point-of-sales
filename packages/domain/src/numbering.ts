@@ -1,3 +1,6 @@
+export const SERVICE_INVOICE_PREFIX = "INV";
+export const SERVICE_INVOICE_SEQUENCE_WIDTH = 4;
+
 const PERIOD_PATTERN = /^\d{4}(0[1-9]|1[0-2])$/;
 
 /** Returns the YYYYMM business period for an instant in Asia/Jakarta. */

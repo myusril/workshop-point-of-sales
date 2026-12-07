@@ -28,3 +28,14 @@ export function formatQuantity(value: bigint): string {
 export function isPositiveQuantity(value: bigint): boolean {
   return value > 0n;
 }
+
+const SIGNED_QUANTITY_PATTERN = /^-?\d{1,11}(\.\d{1,3})?$/;
+
+/** Parse a signed on-hand quantity, including a negative override balance. */
+export function parseSignedQuantity(value: string): bigint {
+  if (!SIGNED_QUANTITY_PATTERN.test(value)) {
+    throw new Error("Invalid quantity value");
+  }
+  const negative = value.startsWith("-");
+  return negative ? -parseQuantity(value.slice(1)) : parseQuantity(value);
+}

@@ -57,7 +57,7 @@ Distribution: `Bundled` means installed and shipped in WP1; `Planned` means not 
 | `drizzle-orm` | 0.45.4 | Apache-2.0 | SQL ORM | Bundled |
 | `pg` | 8.23.1 | MIT | PostgreSQL driver | Bundled |
 | `better-auth` | 1.7.29 | MIT | Authentication | Bundled |
-| `@react-pdf/renderer` | 4.9.2 | MIT | Invoice PDF generation (planned WP3) | Planned |
+| `@react-pdf/renderer` | 4.9.2 | MIT | Invoice PDF generation (WP3) | Bundled |
 | `exceljs` | 4.4.0 | MIT | `.xlsx` template, preview, and error report (WP2) | Bundled |
 | `pino` | 10.4.0 | MIT | Structured JSON logging | Bundled |
 
