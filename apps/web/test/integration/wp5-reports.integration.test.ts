@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import {
   dailySalesResponseSchema,
+  type DailySalesResponse,
   mechanicWorkloadResponseSchema,
   payablesAgingReportResponseSchema,
   revenueResponseSchema,
@@ -634,16 +635,22 @@ describe("daily sales performance", () => {
       from generate_series(1, 10000) as n
     `);
 
-    const started = performance.now();
-    const { body } = await getJson(
-      "daily-sales",
-      { outletId: fx.outletBId, from: fx.range.from, to: fx.range.to },
-      fx.cookies.owner,
-    );
-    const elapsed = performance.now() - started;
-    const data = dailySalesResponseSchema.parse(body).data;
-    expect(data.totals.transactionCount).toBe(10002);
-    expect(data.totals.variance).toBe("0.00");
-    expect(elapsed).toBeLessThan(5000);
+    let data: DailySalesResponse["data"] | undefined;
+    const durations: number[] = [];
+    for (let run = 0; run < 20; run += 1) {
+      const started = performance.now();
+      const { body } = await getJson(
+        "daily-sales",
+        { outletId: fx.outletBId, from: fx.range.from, to: fx.range.to },
+        fx.cookies.owner,
+      );
+      durations.push(performance.now() - started);
+      if (run === 0) data = dailySalesResponseSchema.parse(body).data;
+    }
+    const sorted = [...durations].sort((left, right) => left - right);
+    const p95 = sorted[Math.ceil(sorted.length * 0.95) - 1]!;
+    expect(data?.totals.transactionCount).toBe(10002);
+    expect(data?.totals.variance).toBe("0.00");
+    expect(p95).toBeLessThanOrEqual(1000);
   });
 });

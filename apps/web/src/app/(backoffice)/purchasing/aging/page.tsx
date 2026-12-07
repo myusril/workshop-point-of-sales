@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ChartColumn, Search } from "lucide-react";
 import { agingQuerySchema, uuidSchema } from "@workshop/contracts";
 import { getBackofficeContext } from "@/lib/backoffice-context";
@@ -8,7 +8,6 @@ import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import { messages } from "@/lib/messages";
 import { getAgingReport } from "@/server/services/aging";
 import { getPayablesAgingReport } from "@/server/services/reports/payables-aging";
-import { resolveReportScope } from "@/server/services/reports/scope";
 import { listSuppliersPage } from "@/server/services/suppliers";
 import { AccessDenied } from "@/components/access-denied";
 import { EmptyState } from "@/components/empty-state";
@@ -16,6 +15,7 @@ import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
 import { ExportLink } from "@/components/reports/report-controls";
 import { buildReportHref } from "@/components/reports/filters";
+import { guardReport } from "@/components/reports/guard";
 import { Alert } from "@/components/ui/alert";
 import {
   AgingBucketBadge,
@@ -93,15 +93,16 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
   }
 
   const params = await searchParams;
-  const consolidated = context.isOwner && params.outletId === "all";
-  const requestedOutletId =
-    context.isOwner &&
-    params.outletId &&
-    params.outletId !== "all" &&
-    uuidSchema.safeParse(params.outletId).success
-      ? params.outletId
-      : context.activeOutlet.id;
-  const selectedOutletId = consolidated ? "all" : requestedOutletId;
+  const requestedOutletId = params.outletId ?? context.activeOutlet.id;
+  const guard = await guardReport(context.actor, "payables-aging", requestedOutletId);
+  if (!guard.ok) {
+    if (guard.status === 403) return <AccessDenied />;
+    return notFound();
+  }
+  const consolidated = guard.scope.mode === "consolidated";
+  const selectedOutletId = consolidated
+    ? "all"
+    : (guard.scope.outlets[0]?.id ?? context.activeOutlet.id);
   const q = consolidated ? "" : (params.q ?? "").trim().slice(0, 120);
   const supplierId =
     params.supplierId && uuidSchema.safeParse(params.supplierId).success ? params.supplierId : "";
@@ -123,7 +124,7 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
     { status: "all", limit: 100 },
   );
   const consolidatedReport = consolidated
-    ? await getPayablesAgingReport(context.actor, await resolveReportScope(context.actor, "all"), {
+    ? await getPayablesAgingReport(context.actor, guard.scope, {
         outletId: "all",
         bucket: query.bucket,
         limit: 20,

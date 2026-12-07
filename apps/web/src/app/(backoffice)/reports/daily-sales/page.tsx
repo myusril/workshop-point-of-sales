@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { ClipboardList } from "lucide-react";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import { messages } from "@/lib/messages";
 import { getDailySalesReport } from "@/server/services/reports/daily-sales";
 import { AccessDenied } from "@/components/access-denied";
+import { EmptyState } from "@/components/empty-state";
 import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
 import {
@@ -98,6 +100,7 @@ export default async function DailySalesReportPage({
   }
 
   const report = result.value;
+  const empty = report.totals.transactionCount === 0 && report.void.count === 0;
   const exportHref = buildReportHref("/api/v1/reports/daily-sales/export.xlsx", {
     outletId: outlet.outletId,
     from: range.from,
@@ -160,99 +163,119 @@ export default async function DailySalesReportPage({
         />
       </ReportKpiGrid>
 
-      <Table aria-label={messages.reports.dailySales.table.caption}>
-        <TableCaption>{messages.reports.dailySales.table.caption}</TableCaption>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{messages.reports.dailySales.table.outlet}</TableHead>
-            <TableHead className="text-right">
-              {messages.reports.dailySales.table.transactions}
-            </TableHead>
-            <TableHead className="text-right">{messages.reports.dailySales.table.labour}</TableHead>
-            <TableHead className="text-right">{messages.reports.dailySales.table.parts}</TableHead>
-            <TableHead className="text-right">
-              {messages.reports.dailySales.table.subtotal}
-            </TableHead>
-            <TableHead className="text-right">
-              {messages.reports.dailySales.table.discount}
-            </TableHead>
-            <TableHead className="text-right">{messages.reports.dailySales.table.tax}</TableHead>
-            <TableHead className="text-right">{messages.reports.dailySales.table.total}</TableHead>
-            <TableHead className="text-right">{messages.reports.dailySales.table.paid}</TableHead>
-            <TableHead className="text-right">
-              {messages.reports.dailySales.table.outstanding}
-            </TableHead>
-            <TableHead className="text-right">
-              {messages.reports.dailySales.table.refunds}
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {report.rows.map((row) => (
-            <TableRow key={row.outlet.id}>
-              <TableCell className="font-medium">
-                <span className="block">{row.outlet.name}</span>
-                <span className="text-xs tabular-nums text-muted-foreground">
-                  {row.outlet.code}
-                </span>
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {formatNumber(row.transactionCount)}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {formatMoney(row.labourTotal)}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {formatMoney(row.partsTotal)}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">{formatMoney(row.subtotal)}</TableCell>
-              <TableCell className="text-right tabular-nums">{formatMoney(row.discount)}</TableCell>
-              <TableCell className="text-right tabular-nums">{formatMoney(row.tax)}</TableCell>
-              <TableCell className="text-right font-medium tabular-nums">
-                {formatMoney(row.total)}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">{formatMoney(row.paid)}</TableCell>
-              <TableCell className="text-right tabular-nums">
-                {formatMoney(row.outstanding)}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">{formatMoney(row.refunds)}</TableCell>
+      {empty ? (
+        <EmptyState
+          icon={ClipboardList}
+          title={messages.reports.dailySales.emptyTitle}
+          description={messages.reports.dailySales.emptyDescription}
+        />
+      ) : (
+        <Table aria-label={messages.reports.dailySales.table.caption}>
+          <TableCaption>{messages.reports.dailySales.table.caption}</TableCaption>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{messages.reports.dailySales.table.outlet}</TableHead>
+              <TableHead className="text-right">
+                {messages.reports.dailySales.table.transactions}
+              </TableHead>
+              <TableHead className="text-right">
+                {messages.reports.dailySales.table.labour}
+              </TableHead>
+              <TableHead className="text-right">
+                {messages.reports.dailySales.table.parts}
+              </TableHead>
+              <TableHead className="text-right">
+                {messages.reports.dailySales.table.subtotal}
+              </TableHead>
+              <TableHead className="text-right">
+                {messages.reports.dailySales.table.discount}
+              </TableHead>
+              <TableHead className="text-right">{messages.reports.dailySales.table.tax}</TableHead>
+              <TableHead className="text-right">
+                {messages.reports.dailySales.table.total}
+              </TableHead>
+              <TableHead className="text-right">{messages.reports.dailySales.table.paid}</TableHead>
+              <TableHead className="text-right">
+                {messages.reports.dailySales.table.outstanding}
+              </TableHead>
+              <TableHead className="text-right">
+                {messages.reports.dailySales.table.refunds}
+              </TableHead>
             </TableRow>
-          ))}
-          <TableRow className="bg-muted/40 font-semibold">
-            <TableCell>{messages.reports.common.total}</TableCell>
-            <TableCell className="text-right tabular-nums">
-              {formatNumber(report.totals.transactionCount)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              {formatMoney(report.totals.labourTotal)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              {formatMoney(report.totals.partsTotal)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              {formatMoney(report.totals.subtotal)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              {formatMoney(report.totals.discount)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              {formatMoney(report.totals.tax)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              {formatMoney(report.totals.total)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              {formatMoney(report.totals.paid)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              {formatMoney(report.totals.outstanding)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              {formatMoney(report.totals.refunds)}
-            </TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {report.rows.map((row) => (
+              <TableRow key={row.outlet.id}>
+                <TableCell className="font-medium">
+                  <span className="block">{row.outlet.name}</span>
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {row.outlet.code}
+                  </span>
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatNumber(row.transactionCount)}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatMoney(row.labourTotal)}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatMoney(row.partsTotal)}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatMoney(row.subtotal)}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatMoney(row.discount)}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">{formatMoney(row.tax)}</TableCell>
+                <TableCell className="text-right font-medium tabular-nums">
+                  {formatMoney(row.total)}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">{formatMoney(row.paid)}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatMoney(row.outstanding)}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatMoney(row.refunds)}
+                </TableCell>
+              </TableRow>
+            ))}
+            <TableRow className="bg-muted/40 font-semibold">
+              <TableCell>{messages.reports.common.total}</TableCell>
+              <TableCell className="text-right tabular-nums">
+                {formatNumber(report.totals.transactionCount)}
+              </TableCell>
+              <TableCell className="text-right tabular-nums">
+                {formatMoney(report.totals.labourTotal)}
+              </TableCell>
+              <TableCell className="text-right tabular-nums">
+                {formatMoney(report.totals.partsTotal)}
+              </TableCell>
+              <TableCell className="text-right tabular-nums">
+                {formatMoney(report.totals.subtotal)}
+              </TableCell>
+              <TableCell className="text-right tabular-nums">
+                {formatMoney(report.totals.discount)}
+              </TableCell>
+              <TableCell className="text-right tabular-nums">
+                {formatMoney(report.totals.tax)}
+              </TableCell>
+              <TableCell className="text-right tabular-nums">
+                {formatMoney(report.totals.total)}
+              </TableCell>
+              <TableCell className="text-right tabular-nums">
+                {formatMoney(report.totals.paid)}
+              </TableCell>
+              <TableCell className="text-right tabular-nums">
+                {formatMoney(report.totals.outstanding)}
+              </TableCell>
+              <TableCell className="text-right tabular-nums">
+                {formatMoney(report.totals.refunds)}
+              </TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
+      )}
 
       {includeVoid.value && report.void.rows ? (
         <section

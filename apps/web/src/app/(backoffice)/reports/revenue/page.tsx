@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { ChartColumn } from "lucide-react";
 import type { RevenueLineTypeRow, RevenueMethodRow } from "@workshop/contracts";
+import { formatMoney as formatMoneyValue, parseMoney } from "@workshop/domain";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { formatDate, formatMoney, formatNumber, formatQuantity } from "@/lib/format";
 import { messages } from "@/lib/messages";
 import { getRevenueReport } from "@/server/services/reports/revenue";
 import { AccessDenied } from "@/components/access-denied";
+import { EmptyState } from "@/components/empty-state";
 import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
 import {
@@ -175,6 +178,10 @@ export default async function RevenueReportPage({ searchParams }: { searchParams
   }
 
   const report = result.value;
+  const empty =
+    report.totals.methods.every(
+      (method) => method.paymentCount === 0 && method.amount === "0.00",
+    ) && report.totals.lineTypes.every((line) => line.lineCount === 0 && line.amount === "0.00");
   const exportHref = buildReportHref("/api/v1/reports/revenue/export.xlsx", {
     outletId: outlet.outletId,
     from: range.from,
@@ -222,30 +229,43 @@ export default async function RevenueReportPage({ searchParams }: { searchParams
         />
       </ReportSummary>
 
-      <div className="space-y-4">
-        <h2 className="text-base font-semibold">{messages.reports.revenue.methods.title}</h2>
-        <MethodTable
-          methods={report.totals.methods}
-          total={report.totals.paymentTotal}
-          caption={messages.reports.revenue.methods.caption}
+      {empty ? (
+        <EmptyState
+          icon={ChartColumn}
+          title={messages.reports.revenue.emptyTitle}
+          description={messages.reports.revenue.emptyDescription}
         />
-      </div>
+      ) : (
+        <>
+          <div className="space-y-4">
+            <h2 className="text-base font-semibold">{messages.reports.revenue.methods.title}</h2>
+            <MethodTable
+              methods={report.totals.methods}
+              total={report.totals.paymentTotal}
+              caption={messages.reports.revenue.methods.caption}
+            />
+          </div>
 
-      <div className="space-y-4">
-        <h2 className="text-base font-semibold">{messages.reports.revenue.lines.title}</h2>
-        <LineTypeTable
-          rows={report.totals.lineTypes}
-          caption={messages.reports.revenue.lines.caption}
-        />
-      </div>
+          <div className="space-y-4">
+            <h2 className="text-base font-semibold">{messages.reports.revenue.lines.title}</h2>
+            <LineTypeTable
+              rows={report.totals.lineTypes}
+              caption={messages.reports.revenue.lines.caption}
+            />
+          </div>
+        </>
+      )}
 
-      {consolidated ? (
+      {!empty && consolidated ? (
         <section aria-labelledby="revenue-outlet-title" className="space-y-4">
           <h2 id="revenue-outlet-title" className="text-base font-semibold">
             {messages.reports.common.consolidated}
           </h2>
           {report.rows.map((row) => {
-            const outletTotal = row.methods.reduce((sum, method) => sum + Number(method.amount), 0);
+            const outletTotal = row.methods.reduce(
+              (sum, method) => sum + parseMoney(method.amount),
+              0n,
+            );
             return (
               <div key={row.outlet.id} className="space-y-3 rounded-xl border p-4">
                 <h3 className="text-sm font-semibold">
@@ -256,7 +276,7 @@ export default async function RevenueReportPage({ searchParams }: { searchParams
                 </h3>
                 <MethodTable
                   methods={row.methods}
-                  total={String(outletTotal)}
+                  total={formatMoneyValue(outletTotal)}
                   caption={`${messages.reports.revenue.methods.caption} ${row.outlet.name}`}
                 />
                 <LineTypeTable

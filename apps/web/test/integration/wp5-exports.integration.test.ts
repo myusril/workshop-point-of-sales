@@ -313,7 +313,7 @@ describe("report exports", () => {
     const ok = await download("stock", movementQuery, fx.cookies.owner);
     const elapsed = performance.now() - startedAt;
     expect(ok.response.status).toBe(200);
-    expect(elapsed).toBeLessThan(15_000);
+    expect(elapsed).toBeLessThanOrEqual(5_000);
     const sheet = (await readWorkbook(ok.buffer)).worksheets[0]!;
     expect(sheet.rowCount).toBe(10_004);
     expect((await latestAudit())?.metadata).toMatchObject({

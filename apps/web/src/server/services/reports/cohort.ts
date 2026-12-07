@@ -1,12 +1,6 @@
 import { and, eq, gte, isNull, lte, sql } from "drizzle-orm";
 import type { PaymentMethod } from "@workshop/contracts";
-import {
-  formatMoney,
-  formatQuantity,
-  parseMoney,
-  parseQuantity,
-  type Actor,
-} from "@workshop/domain";
+import { formatMoney, formatQuantity, parseMoney, parseQuantity } from "@workshop/domain";
 import { getDb } from "../../db/index";
 import { payments, serviceTransactionItems, serviceTransactions } from "../../db/schema";
 
@@ -224,6 +218,3 @@ export function money(value: bigint): string {
 export function quantity(value: bigint): string {
   return formatQuantity(value);
 }
-
-/** The report core never needs the actor for cohort maths; kept for call-site symmetry. */
-export type CohortActor = Actor;
