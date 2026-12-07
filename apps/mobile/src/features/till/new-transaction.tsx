@@ -209,7 +209,7 @@ export function NewTransactionScreen() {
     <Screen
       footer={
         <Button
-          className="h-12"
+          className="h-[48px]"
           disabled={submitting || lines.length === 0}
           onPress={confirmSubmit}
           accessibilityLabel="Simpan transaksi"
@@ -927,7 +927,7 @@ function PartForm({
                 key={row.part.id}
                 size="sm"
                 variant={selected?.part.id === row.part.id ? "default" : "outline"}
-                className="min-h-12 justify-start"
+                className="min-h-[48px] justify-start"
                 onPress={() => setSelected(row)}
               >
                 <VStack space="xs" className="items-start">

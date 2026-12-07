@@ -73,7 +73,7 @@ export default function MechanicHomeRoute() {
                 <Button
                   key={item.id}
                   variant={item.id === outlet?.id ? "default" : "outline"}
-                  className="min-h-12"
+                  className="min-h-[48px]"
                   onPress={() => selectOutlet(item.id)}
                   accessibilityState={{ selected: item.id === outlet?.id }}
                 >
