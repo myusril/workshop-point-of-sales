@@ -10,7 +10,7 @@ import { canReadSuppliers, canWriteSuppliers, type Actor } from "@workshop/domai
 import { getDb } from "../db/index";
 import { auditEvents, suppliers } from "../db/schema";
 import { ApiError, forbidden, notFound } from "../errors";
-import { decodeCursor, encodeCursor } from "../pagination";
+import { cursorString, decodeCursor, encodeCursor } from "../pagination";
 import { resolveActiveOutlet } from "./outlet-scope";
 
 const supplierListColumns = {
@@ -103,12 +103,7 @@ export async function listSuppliersPage(
   }
   if (query.cursor) {
     const cursor = decodeCursor(query.cursor);
-    const name = cursor.keys[0];
-    if (name === null || name === undefined) {
-      throw new ApiError(422, "VALIDATION_FAILED", "Cursor tidak valid", [
-        { path: "cursor", message: "Cursor tidak valid" },
-      ]);
-    }
+    const name = cursorString(cursor.keys[0] ?? null);
     conditions.push(
       or(
         gt(suppliers.name, name),

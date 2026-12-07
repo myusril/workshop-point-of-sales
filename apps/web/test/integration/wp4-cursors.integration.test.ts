@@ -67,4 +67,31 @@ describe("WP4 cursor validation", () => {
     );
     await expectInvalidCursor(response);
   });
+
+  it("rejects a rollover supplier-invoice cursor date", async () => {
+    const cursor = encodeCursor(["2025-02-30"], fixture.supplierAId);
+    const response = await listSupplierInvoices(
+      listRequest("/supplier-invoices", cursor),
+      routeContext({ id: fixture.outletAId }),
+    );
+    await expectInvalidCursor(response);
+  });
+
+  it("rejects a rollover aging cursor date", async () => {
+    const cursor = encodeCursor(["2025-02-30"], fixture.supplierAId);
+    const response = await aging(
+      listRequest("/supplier-invoices/aging", cursor),
+      routeContext({ id: fixture.outletAId }),
+    );
+    await expectInvalidCursor(response);
+  });
+
+  it("rejects control characters in a supplier cursor name", async () => {
+    const cursor = encodeCursor(["\u0000"], fixture.supplierAId);
+    const response = await listSuppliers(
+      listRequest("/suppliers", cursor),
+      routeContext({ id: fixture.outletAId }),
+    );
+    await expectInvalidCursor(response);
+  });
 });

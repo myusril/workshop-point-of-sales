@@ -46,12 +46,28 @@ export function cursorDate(value: string | null): Date {
 
 export function cursorDateString(value: string | null): string {
   if (value === null) throw invalidCursor();
-  if (Number.isNaN(new Date(value).getTime())) throw invalidCursor();
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) throw invalidCursor();
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    throw invalidCursor();
+  }
   return value;
 }
 
 export function cursorString(value: string | null): string {
   if (value === null) throw invalidCursor();
+  for (const char of value) {
+    const code = char.codePointAt(0) ?? 0;
+    if (code <= 0x1f || code === 0x7f) throw invalidCursor();
+  }
   return value;
 }
 
