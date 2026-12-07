@@ -11,6 +11,7 @@ import { listCustomerVehiclesPage } from "@/server/services/vehicles";
 import { ApiError } from "@/server/errors";
 import { CustomerDialog } from "@/components/customers/customer-dialog";
 import { VehicleDialog } from "@/components/customers/vehicle-dialog";
+import { VehicleHistoryLink } from "@/components/transactions/vehicle-history-link";
 import { EmptyState } from "@/components/empty-state";
 import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
@@ -82,6 +83,8 @@ export default async function CustomerDetailPage({
   );
   const notice = query.notice ? noticeByKey[query.notice] : undefined;
   const canWrite = context.canWriteCustomers;
+  const canViewHistory =
+    context.role === "owner" || context.role === "admin" || context.role === "cashier";
 
   const nextVehiclesHref = vehicles.nextCursor
     ? `/customers/${customer.id}?vehicleCursor=${encodeURIComponent(vehicles.nextCursor)}`
@@ -207,7 +210,7 @@ export default async function CustomerDetailPage({
                     <TableHead className="text-right">
                       {messages.customers.detail.odometer}
                     </TableHead>
-                    {canWrite ? (
+                    {canWrite || canViewHistory ? (
                       <TableHead className="text-right">
                         {messages.customers.detail.action}
                       </TableHead>
@@ -236,15 +239,25 @@ export default async function CustomerDetailPage({
                             ? messages.common.notAvailable
                             : `${formatNumber(vehicle.lastOdometer)} ${messages.customers.detail.odometerUnit}`}
                         </TableCell>
-                        {canWrite ? (
+                        {canWrite || canViewHistory ? (
                           <TableCell className="text-right">
-                            <VehicleDialog
-                              mode="edit"
-                              customerId={customer.id}
-                              vehicle={vehicle}
-                              triggerLabel={messages.common.edit}
-                              triggerVariant="outline"
-                            />
+                            <div className="flex flex-wrap justify-end gap-2">
+                              {canViewHistory ? (
+                                <VehicleHistoryLink
+                                  vehicleId={vehicle.id}
+                                  plate={vehicle.plateNumber}
+                                />
+                              ) : null}
+                              {canWrite ? (
+                                <VehicleDialog
+                                  mode="edit"
+                                  customerId={customer.id}
+                                  vehicle={vehicle}
+                                  triggerLabel={messages.common.edit}
+                                  triggerVariant="outline"
+                                />
+                              ) : null}
+                            </div>
                           </TableCell>
                         ) : null}
                       </TableRow>

@@ -65,3 +65,88 @@ export function calculateLineTotal({ quantity, unitPrice, discount = 0n }: LineT
   const total = gross - discount;
   return total < 0n ? 0n : total;
 }
+
+export type TransactionLineInput = {
+  /** Quantity in thousandths. */
+  quantity: bigint;
+  /** Unit price in cents. */
+  unitPrice: bigint;
+  /** Absolute line discount in cents. */
+  discount?: bigint;
+};
+
+export type TransactionLineTotals = {
+  gross: bigint;
+  discount: bigint;
+  total: bigint;
+};
+
+export type TransactionTotalsInput = {
+  lines: readonly TransactionLineInput[];
+  /** Header-level discount in cents. */
+  transactionDiscount?: bigint;
+  ratePercent: string;
+  inclusive: boolean;
+};
+
+export type TransactionTotalsResult = {
+  lines: TransactionLineTotals[];
+  subtotal: bigint;
+  lineDiscountTotal: bigint;
+  transactionDiscount: bigint;
+  discountAmount: bigint;
+  netSubtotal: bigint;
+  taxAmount: bigint;
+  total: bigint;
+};
+
+/**
+ * Transaction totals: gross line amounts, line discounts, one header discount,
+ * tax once on the net subtotal, half-up at the documented boundary.
+ */
+export function calculateTransactionTotals({
+  lines,
+  transactionDiscount = 0n,
+  ratePercent,
+  inclusive,
+}: TransactionTotalsInput): TransactionTotalsResult {
+  if (lines.length === 0) {
+    throw new Error("A transaction needs at least one line");
+  }
+  if (transactionDiscount < 0n) {
+    throw new Error("Transaction discount must not be negative");
+  }
+
+  let subtotal = 0n;
+  let lineDiscountTotal = 0n;
+  const lineTotals = lines.map((line) => {
+    const discount = line.discount ?? 0n;
+    if (line.quantity <= 0n) throw new Error("Quantity must be positive");
+    if (line.unitPrice < 0n || discount < 0n) {
+      throw new Error("Price and discount must not be negative");
+    }
+    const gross = roundHalfUpDiv(line.quantity * line.unitPrice, 1000n);
+    if (discount > gross) throw new Error("Line discount exceeds the line gross amount");
+    subtotal += gross;
+    lineDiscountTotal += discount;
+    return { gross, discount, total: gross - discount };
+  });
+
+  if (transactionDiscount > subtotal - lineDiscountTotal) {
+    throw new Error("Transaction discount exceeds the discounted subtotal");
+  }
+  const discountAmount = lineDiscountTotal + transactionDiscount;
+  const netSubtotal = subtotal - discountAmount;
+  const tax = calculateTax({ subtotal: netSubtotal, ratePercent, inclusive });
+
+  return {
+    lines: lineTotals,
+    subtotal,
+    lineDiscountTotal,
+    transactionDiscount,
+    discountAmount,
+    netSubtotal,
+    taxAmount: tax.tax,
+    total: inclusive ? netSubtotal : netSubtotal + tax.tax,
+  };
+}

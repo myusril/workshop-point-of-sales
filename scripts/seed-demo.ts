@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { closeDb, getDb, type Database } from "../apps/web/src/server/db/index";
 import { provisionUser } from "../apps/web/src/server/auth-users";
 import {
@@ -24,7 +24,7 @@ import {
   users,
   vehicles,
 } from "../apps/web/src/server/db/schema";
-import { parseMoney } from "@workshop/domain";
+import { formatMoney, formatQuantity, parseMoney, parseQuantity } from "@workshop/domain";
 
 if (process.env.SEED_DEMO_DATA !== "true") {
   console.error("Refusing to seed: set SEED_DEMO_DATA=true explicitly.");
@@ -57,7 +57,8 @@ async function seed(): Promise<void> {
     .limit(1);
   if (existing[0]) {
     await ensureDemoStaff(db);
-    console.log("Demo data already present; staff accounts ensured if configured.");
+    await ensureDemoTransactions(db);
+    console.log("Demo data already present; staff accounts and transaction shapes ensured.");
     return;
   }
 
@@ -481,7 +482,7 @@ async function seed(): Promise<void> {
       {
         outletId: outletA,
         actorUserId: owner.id,
-        action: "service_transaction.create",
+        action: "transaction.create",
         entityType: "service_transaction",
         entityId: transactionId,
         metadata: { synthetic: true },
@@ -490,6 +491,7 @@ async function seed(): Promise<void> {
   });
 
   await ensureDemoStaff(db);
+  await ensureDemoTransactions(db);
 
   const [counts] = await db
     .select({
@@ -504,6 +506,411 @@ async function seed(): Promise<void> {
     .limit(1);
 
   console.log("Demo data seeded:", counts);
+}
+
+type DemoItem =
+  | {
+      kind: "labour";
+      description: string;
+      mechanicId: string;
+      quantity: string;
+      unitPrice: string;
+      lineTotal: string;
+    }
+  | {
+      kind: "part";
+      partId: string;
+      description: string;
+      unitCost: string;
+      quantity: string;
+      unitPrice: string;
+      lineTotal: string;
+    };
+
+type DemoPayment = {
+  method: "cash" | "transfer" | "qris" | "debit" | "credit";
+  amount: string;
+  tenderedAmount?: string;
+  changeAmount?: string;
+  reference?: string;
+};
+
+type DemoTransaction = {
+  invoiceNumber: string;
+  status: "final" | "void";
+  paymentStatus: "unpaid" | "partial" | "paid";
+  subtotal: string;
+  taxAmount: string;
+  total: string;
+  odometer: number;
+  notes: string;
+  items: DemoItem[];
+  payments: DemoPayment[];
+  void?: { reason: string; refundMethod: "cash" | "transfer"; refundReference: string };
+};
+
+async function ensureDemoTransactions(db: Database): Promise<void> {
+  const [outlet] = await db
+    .select({ id: outlets.id })
+    .from(outlets)
+    .where(eq(outlets.code, "DEMO-JKT"))
+    .limit(1);
+  if (!outlet) return;
+
+  const [customer] = await db
+    .select({ id: customers.id })
+    .from(customers)
+    .where(and(eq(customers.outletId, outlet.id), eq(customers.normalizedPhone, "080000000001")))
+    .limit(1);
+  const [vehicle] = await db
+    .select({ id: vehicles.id })
+    .from(vehicles)
+    .where(and(eq(vehicles.outletId, outlet.id), eq(vehicles.normalizedPlate, "B9001TST")))
+    .limit(1);
+  const [mechanic] = await db
+    .select({ id: mechanics.id })
+    .from(mechanics)
+    .where(and(eq(mechanics.outletId, outlet.id), eq(mechanics.name, "Mekanik Demo Jakarta 1")))
+    .limit(1);
+  const partRows = await db
+    .select({ id: parts.id, sku: parts.sku, name: parts.name })
+    .from(parts)
+    .where(sql`${parts.sku} IN ('OLI-001','FLT-001','BRK-001')`);
+  const partBySku = new Map(partRows.map((row) => [row.sku, row]));
+  const oil = partBySku.get("OLI-001");
+  const filter = partBySku.get("FLT-001");
+  const brake = partBySku.get("BRK-001");
+  const [owner] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.isOwner, true))
+    .limit(1);
+  if (!customer || !vehicle || !mechanic || !oil || !filter || !brake || !owner) return;
+
+  const seededAt = new Date("2026-12-06T10:00:00+07:00");
+  const specs: DemoTransaction[] = [
+    {
+      invoiceNumber: "INV/202612/0002",
+      status: "final",
+      paymentStatus: "unpaid",
+      subtotal: "150000.00",
+      taxAmount: "16500.00",
+      total: "166500.00",
+      odometer: 85100,
+      notes: "Servis tenaga kerja demo sintetis",
+      items: [
+        {
+          kind: "labour",
+          description: "Jasa servis ringan",
+          mechanicId: mechanic.id,
+          quantity: "1.000",
+          unitPrice: "150000.00",
+          lineTotal: "150000.00",
+        },
+      ],
+      payments: [],
+    },
+    {
+      invoiceNumber: "INV/202612/0003",
+      status: "final",
+      paymentStatus: "partial",
+      subtotal: "190000.00",
+      taxAmount: "20900.00",
+      total: "210900.00",
+      odometer: 85200,
+      notes: "Penjualan sparepart demo sintetis",
+      items: [
+        {
+          kind: "part",
+          partId: oil.id,
+          description: oil.name,
+          unitCost: "65000.00",
+          quantity: "2.000",
+          unitPrice: "95000.00",
+          lineTotal: "190000.00",
+        },
+      ],
+      payments: [{ method: "transfer", amount: "100000.00", reference: "DEMO-TRF-0003" }],
+    },
+    {
+      invoiceNumber: "INV/202612/0004",
+      status: "final",
+      paymentStatus: "paid",
+      subtotal: "360000.00",
+      taxAmount: "39600.00",
+      total: "399600.00",
+      odometer: 85300,
+      notes: "Servis campuran demo sintetis",
+      items: [
+        {
+          kind: "labour",
+          description: "Jasa servis berkala",
+          mechanicId: mechanic.id,
+          quantity: "2.000",
+          unitPrice: "150000.00",
+          lineTotal: "300000.00",
+        },
+        {
+          kind: "part",
+          partId: filter.id,
+          description: filter.name,
+          unitCost: "35000.00",
+          quantity: "1.000",
+          unitPrice: "60000.00",
+          lineTotal: "60000.00",
+        },
+      ],
+      payments: [
+        {
+          method: "cash",
+          amount: "200000.00",
+          tenderedAmount: "250000.00",
+          changeAmount: "50000.00",
+        },
+        { method: "transfer", amount: "199600.00", reference: "DEMO-TRF-0004" },
+      ],
+    },
+    {
+      invoiceNumber: "INV/202612/0005",
+      status: "void",
+      paymentStatus: "partial",
+      subtotal: "450000.00",
+      taxAmount: "49500.00",
+      total: "499500.00",
+      odometer: 85400,
+      notes: "Contoh pembatalan demo sintetis",
+      items: [
+        {
+          kind: "part",
+          partId: brake.id,
+          description: brake.name,
+          unitCost: "300000.00",
+          quantity: "1.000",
+          unitPrice: "450000.00",
+          lineTotal: "450000.00",
+        },
+      ],
+      payments: [
+        {
+          method: "cash",
+          amount: "100000.00",
+          tenderedAmount: "100000.00",
+          changeAmount: "0.00",
+        },
+      ],
+      void: {
+        reason: "Salah input data demo sintetis",
+        refundMethod: "cash",
+        refundReference: "DEMO-REF-0005",
+      },
+    },
+  ];
+
+  for (const spec of specs) {
+    const [existing] = await db
+      .select({ id: serviceTransactions.id })
+      .from(serviceTransactions)
+      .where(
+        and(
+          eq(serviceTransactions.outletId, outlet.id),
+          eq(serviceTransactions.invoiceNumber, spec.invoiceNumber),
+        ),
+      )
+      .limit(1);
+    if (existing) continue;
+
+    await db.transaction(async (tx) => {
+      const [transaction] = await tx
+        .insert(serviceTransactions)
+        .values({
+          outletId: outlet.id,
+          customerId: customer.id,
+          vehicleId: vehicle.id,
+          invoiceNumber: spec.invoiceNumber,
+          status: spec.status,
+          paymentStatus: spec.paymentStatus,
+          subtotal: spec.subtotal,
+          discountAmount: "0.00",
+          taxRate: "11.00",
+          taxInclusive: false,
+          taxAmount: spec.taxAmount,
+          total: spec.total,
+          odometer: spec.odometer,
+          notes: spec.notes,
+          voidedAt: spec.void ? seededAt : null,
+          voidedBy: spec.void ? owner.id : null,
+          voidReason: spec.void?.reason ?? null,
+          refundMethod: spec.void?.refundMethod ?? null,
+          refundReference: spec.void?.refundReference ?? null,
+          createdBy: owner.id,
+        })
+        .returning({ id: serviceTransactions.id });
+      if (!transaction) throw new Error(`Seed transaction failed: ${spec.invoiceNumber}`);
+
+      await tx.insert(serviceTransactionItems).values(
+        spec.items.map((item) =>
+          item.kind === "labour"
+            ? {
+                transactionId: transaction.id,
+                lineType: "labour" as const,
+                partId: null,
+                description: item.description,
+                mechanicId: item.mechanicId,
+                quantity: item.quantity,
+                unitPrice: item.unitPrice,
+                unitCost: null,
+                discountAmount: "0.00",
+                lineTotal: item.lineTotal,
+              }
+            : {
+                transactionId: transaction.id,
+                lineType: "part" as const,
+                partId: item.partId,
+                description: item.description,
+                mechanicId: null,
+                quantity: item.quantity,
+                unitPrice: item.unitPrice,
+                unitCost: item.unitCost,
+                discountAmount: "0.00",
+                lineTotal: item.lineTotal,
+              },
+        ),
+      );
+
+      for (const payment of spec.payments) {
+        const [paymentRow] = await tx
+          .insert(payments)
+          .values({
+            outletId: outlet.id,
+            transactionId: transaction.id,
+            method: payment.method,
+            amount: payment.amount,
+            tenderedAmount: payment.tenderedAmount ?? null,
+            changeAmount: payment.changeAmount ?? null,
+            reference: payment.reference ?? null,
+            paidAt: seededAt,
+            createdBy: owner.id,
+            voidedAt: spec.void ? seededAt : null,
+            voidedBy: spec.void ? owner.id : null,
+          })
+          .returning({ id: payments.id });
+        if (!paymentRow) throw new Error("Seed payment failed");
+        await tx.insert(auditEvents).values({
+          outletId: outlet.id,
+          actorUserId: owner.id,
+          action: "payment.record",
+          entityType: "payment",
+          entityId: paymentRow.id,
+          metadata: {
+            paymentId: paymentRow.id,
+            method: payment.method,
+            amount: payment.amount,
+          },
+        });
+      }
+
+      for (const item of spec.items) {
+        if (item.kind !== "part") continue;
+        const quantity = parseQuantity(item.quantity);
+        const deltas = spec.void
+          ? [
+              { type: "sale" as const, delta: -quantity },
+              { type: "void" as const, delta: quantity },
+            ]
+          : [{ type: "sale" as const, delta: -quantity }];
+        for (const movement of deltas) {
+          await tx
+            .insert(inventoryStock)
+            .values({
+              outletId: outlet.id,
+              partId: item.partId,
+              quantityOnHand: "0",
+              minimumQuantity: "0",
+            })
+            .onConflictDoNothing();
+          const [stock] = await tx
+            .select({ id: inventoryStock.id, quantityOnHand: inventoryStock.quantityOnHand })
+            .from(inventoryStock)
+            .where(
+              and(eq(inventoryStock.outletId, outlet.id), eq(inventoryStock.partId, item.partId)),
+            )
+            .for("update")
+            .limit(1);
+          if (!stock) throw new Error("Seed stock row missing");
+          const next = parseQuantity(stock.quantityOnHand) + movement.delta;
+          await tx
+            .update(inventoryStock)
+            .set({ quantityOnHand: formatQuantity(next), updatedAt: seededAt })
+            .where(eq(inventoryStock.id, stock.id));
+          await tx.insert(stockMovements).values({
+            outletId: outlet.id,
+            partId: item.partId,
+            type: movement.type,
+            quantityDelta: formatQuantity(movement.delta),
+            unitCost: item.unitCost,
+            referenceType: "service_transaction",
+            referenceId: transaction.id,
+            note: null,
+            createdBy: owner.id,
+          });
+        }
+      }
+
+      await tx.insert(auditEvents).values({
+        outletId: outlet.id,
+        actorUserId: owner.id,
+        action: "transaction.create",
+        entityType: "service_transaction",
+        entityId: transaction.id,
+        metadata: {
+          invoiceNumber: spec.invoiceNumber,
+          itemCount: spec.items.length,
+          labourLineCount: spec.items.filter((item) => item.kind === "labour").length,
+          partLineCount: spec.items.filter((item) => item.kind === "part").length,
+          subtotal: spec.subtotal,
+          discountAmount: "0.00",
+          taxAmount: spec.taxAmount,
+          total: spec.total,
+          synthetic: true,
+        },
+      });
+
+      if (spec.void) {
+        await tx.insert(auditEvents).values({
+          outletId: outlet.id,
+          actorUserId: owner.id,
+          action: "transaction.void",
+          entityType: "service_transaction",
+          entityId: transaction.id,
+          metadata: {
+            paymentCount: spec.payments.length,
+            refundedAmount: formatMoney(
+              spec.payments.reduce((sum, payment) => sum + parseMoney(payment.amount), 0n),
+            ),
+            refundMethod: spec.void.refundMethod,
+            partLineCount: spec.items.filter((item) => item.kind === "part").length,
+            stockRestoredCount: spec.items.filter((item) => item.kind === "part").length,
+            synthetic: true,
+          },
+        });
+      }
+    });
+  }
+
+  await db
+    .update(documentSequences)
+    .set({ lastNumber: sql`greatest(${documentSequences.lastNumber}, 5)` })
+    .where(
+      and(
+        eq(documentSequences.outletId, outlet.id),
+        eq(documentSequences.docType, "service_invoice"),
+        eq(documentSequences.period, "202612"),
+      ),
+    );
+  await db
+    .update(vehicles)
+    .set({ lastOdometer: 85400, updatedAt: seededAt })
+    .where(and(eq(vehicles.id, vehicle.id), sql`${vehicles.lastOdometer} < 85400`));
 }
 
 async function ensureDemoStaff(db: Database): Promise<void> {

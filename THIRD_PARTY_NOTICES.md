@@ -39,7 +39,7 @@ This file records the third-party software and assets used by Workshop POS. It i
 | Drizzle Kit | MIT | https://github.com/drizzle-team/drizzle-kit-mirror |
 | node-postgres (`pg`) | MIT | https://github.com/brianc/node-postgres |
 | Better Auth | MIT | https://github.com/better-auth/better-auth |
-| @react-pdf/renderer | MIT | https://github.com/diegomura/react-pdf |
+| @react-pdf/renderer (bundled for WP3 invoice PDF) | MIT | https://github.com/diegomura/react-pdf |
 | ExcelJS (bundled for WP2 `.xlsx` import/export) | MIT | https://github.com/exceljs/exceljs |
 | Pino | MIT | https://github.com/pinojs/pino |
 | Expo / Expo Router / Expo modules | MIT | https://github.com/expo/expo |

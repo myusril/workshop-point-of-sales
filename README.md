@@ -2,7 +2,7 @@
 
 A proprietary, single-tenant Point of Sale for a car workshop business with multiple isolated outlets. Web back office with Next.js + shadcn/ui; Android operations app with Expo/React Native + gluestack-ui.
 
-**Status:** WP2 is complete (master data, stock, Excel onboarding, web back office); WP3 next. See [docs/STATUS.md](docs/STATUS.md).
+**Status:** WP3 is complete (sales core: transactions, payments, receipts, void, history); WP4 next. See [docs/STATUS.md](docs/STATUS.md).
 
 ## What it does
 

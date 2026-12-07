@@ -105,11 +105,13 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 
 function Navigation({
   pathname,
+  canViewTransactions,
   canViewInventory,
   canUseSettings,
   onNavigate,
 }: {
   pathname: string;
+  canViewTransactions: boolean;
   canViewInventory: boolean;
   canUseSettings: boolean;
   onNavigate?: () => void;
@@ -128,7 +130,15 @@ function Navigation({
 
       <div className="space-y-1">
         <SectionLabel>{messages.shell.operational}</SectionLabel>
-        <UpcomingItem label={messages.nav.transactions} icon={ReceiptText} />
+        {canViewTransactions ? (
+          <NavLink
+            href="/transactions"
+            label={messages.nav.transactions}
+            icon={ReceiptText}
+            active={isActivePath(pathname, "/transactions")}
+            onNavigate={onNavigate}
+          />
+        ) : null}
         <NavLink
           href="/customers"
           label={messages.nav.customers}
@@ -223,6 +233,9 @@ function breadcrumbFor(pathname: string): { group: string; label: string } {
   if (pathname.startsWith("/customers")) {
     return { group: messages.shell.operational, label: messages.nav.customers };
   }
+  if (pathname.startsWith("/transactions")) {
+    return { group: messages.shell.operational, label: messages.nav.transactions };
+  }
   if (pathname.startsWith("/inventory")) {
     return { group: messages.shell.operational, label: messages.nav.inventory };
   }
@@ -246,6 +259,7 @@ export function AppShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
+  const canViewTransactions = role === "owner" || role === "admin" || role === "cashier";
   const canViewInventory = role === "owner" || role === "admin" || role === "cashier";
   const canUseSettings = role === "owner" || role === "admin";
   const breadcrumb = breadcrumbFor(pathname);
@@ -272,15 +286,19 @@ export function AppShell({
   }, []);
 
   return (
-    <div className="min-h-svh bg-muted/30">
+    <div data-app-shell className="min-h-svh bg-muted/30">
       <a
         href="#main-content"
+        data-print-hidden
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-ring"
       >
         {messages.shell.skipToContent}
       </a>
 
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col border-r bg-card lg:flex">
+      <aside
+        data-print-hidden
+        className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col border-r bg-card lg:flex"
+      >
         <div className="flex h-16 shrink-0 items-center border-b px-5">
           <BrandMark showTagline />
         </div>
@@ -292,6 +310,7 @@ export function AppShell({
           />
           <Navigation
             pathname={pathname}
+            canViewTransactions={canViewTransactions}
             canViewInventory={canViewInventory}
             canUseSettings={canUseSettings}
           />
@@ -305,6 +324,7 @@ export function AppShell({
         {demoMode ? (
           <div
             role="status"
+            data-print-hidden
             className="flex items-center justify-center gap-2 border-b bg-accent px-4 py-2 text-xs font-medium text-accent-foreground"
           >
             <FlaskConical className="size-3.5" aria-hidden />
@@ -312,7 +332,10 @@ export function AppShell({
           </div>
         ) : null}
 
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/85 lg:px-6">
+        <header
+          data-print-hidden
+          className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/85 lg:px-6"
+        >
           <Button
             ref={menuButtonRef}
             type="button"
@@ -349,7 +372,7 @@ export function AppShell({
               <span className="hidden max-w-56 items-center gap-1.5 rounded-full border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground sm:flex">
                 <span className="size-1.5 shrink-0 rounded-full bg-success" aria-hidden />
                 <span className="truncate">{activeOutlet.name}</span>
-                <span className="tabular-nums text-muted-foreground/80">{activeOutlet.code}</span>
+                <span className="tabular-nums text-muted-foreground">{activeOutlet.code}</span>
               </span>
             ) : null}
             <ThemeToggle />
@@ -357,7 +380,7 @@ export function AppShell({
         </header>
 
         {menuOpen ? (
-          <div id="mobile-navigation" className="border-b bg-card lg:hidden">
+          <div id="mobile-navigation" data-print-hidden className="border-b bg-card lg:hidden">
             <div className="space-y-5 px-4 py-4">
               <OutletSwitcher
                 outlets={outlets}
@@ -366,6 +389,7 @@ export function AppShell({
               />
               <Navigation
                 pathname={pathname}
+                canViewTransactions={canViewTransactions}
                 canViewInventory={canViewInventory}
                 canUseSettings={canUseSettings}
                 onNavigate={() => setMenuOpen(false)}

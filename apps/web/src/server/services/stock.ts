@@ -10,6 +10,7 @@ import {
   canReadStock,
   formatQuantity,
   parseQuantity,
+  parseSignedQuantity,
   type Actor,
 } from "@workshop/domain";
 import { getDb } from "../db/index";
@@ -64,8 +65,8 @@ function toStockRow(row: StockPartRow): StockRow {
 }
 
 function compareQuantity(left: string, right: string): -1 | 0 | 1 {
-  const a = parseQuantity(left);
-  const b = parseQuantity(right);
+  const a = parseSignedQuantity(left);
+  const b = parseSignedQuantity(right);
   if (a < b) return -1;
   if (a > b) return 1;
   return 0;
@@ -215,7 +216,7 @@ export async function adjustStock(
       .limit(1);
     if (!stock) throw new Error("Stock row missing after insert");
 
-    const current = parseQuantity(stock.quantityOnHand);
+    const current = parseSignedQuantity(stock.quantityOnHand);
     const negativeDelta = input.quantityDelta.startsWith("-");
     const magnitude = parseQuantity(
       negativeDelta ? input.quantityDelta.slice(1) : input.quantityDelta,

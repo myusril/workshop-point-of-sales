@@ -145,6 +145,58 @@ dialog.ui-dialog::backdrop {
   background-color: hsl(var(--foreground) / 0.45);
 }
 
+/* Thermal receipt: the browser print dialog owns paper selection. */
+[data-print-root] {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  [data-print-hidden],
+  [data-print-root] .print-hidden {
+    display: none !important;
+  }
+
+  [data-app-shell] {
+    background: #fff !important;
+    min-height: 0 !important;
+  }
+
+  [data-app-shell] > div {
+    padding-left: 0 !important;
+  }
+
+  [data-app-shell] main {
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  [data-print-root] {
+    width: auto !important;
+    max-width: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+    color: #000 !important;
+    background: #fff !important;
+  }
+
+  [data-print-root] table {
+    width: 100%;
+  }
+
+  a[href]::after {
+    content: "" !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

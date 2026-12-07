@@ -1,10 +1,18 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Building, Check, ReceiptText, ShieldCheck } from "lucide-react";
+import { Building, Check, Plus, ReceiptText, ShieldCheck } from "lucide-react";
 import { messages } from "@/lib/messages";
+import { formatDate, formatMoney } from "@/lib/format";
 import { formatTaxRate, formatToday } from "@/lib/display";
 import { getBackofficeContext } from "@/lib/backoffice-context";
+import { listTransactionsPage } from "@/server/services/transactions";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  PaymentStatusBadge,
+  TransactionStatusBadge,
+} from "@/components/transactions/transaction-status-badge";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: messages.dashboardPageTitle };
@@ -14,23 +22,43 @@ export default async function DashboardPage() {
   if (!context) redirect("/login");
 
   const { activeOutlet, outlets, roleLabel, user } = context;
+  const canTransact =
+    context.role === "owner" || context.role === "admin" || context.role === "cashier";
+  const recent =
+    activeOutlet && canTransact
+      ? await listTransactionsPage(context.actor, activeOutlet.id, {
+          limit: 5,
+          status: "all",
+          paymentStatus: "all",
+        })
+      : null;
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1.5">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent-foreground">
-          {messages.dashboard.eyebrow}
-        </p>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          {messages.dashboard.title}
-        </h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {activeOutlet
-            ? `${messages.dashboard.subtitle} Outlet ${activeOutlet.name}.`
-            : user.isOwner
-              ? messages.dashboard.noOutletsOwner
-              : messages.dashboard.noOutletsStaff}
-        </p>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent-foreground">
+            {messages.dashboard.eyebrow}
+          </p>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+            {messages.dashboard.title}
+          </h1>
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            {activeOutlet
+              ? `${messages.dashboard.subtitle} Outlet ${activeOutlet.name}.`
+              : user.isOwner
+                ? messages.dashboard.noOutletsOwner
+                : messages.dashboard.noOutletsStaff}
+          </p>
+        </div>
+        {canTransact ? (
+          <Button asChild>
+            <Link href="/transactions/new">
+              <Plus className="size-4" aria-hidden />
+              {messages.dashboard.quickTransactions}
+            </Link>
+          </Button>
+        ) : null}
       </header>
 
       {activeOutlet ? (
@@ -65,25 +93,91 @@ export default async function DashboardPage() {
           <div className="grid gap-6 lg:grid-cols-3">
             <Card className="lg:col-span-2">
               <CardHeader>
-                <CardTitle>{messages.dashboard.activityTitle}</CardTitle>
-                <CardDescription>{messages.dashboard.activityDescription}</CardDescription>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="space-y-1.5">
+                    <CardTitle>{messages.dashboard.activityTitle}</CardTitle>
+                    <CardDescription>{messages.dashboard.activityDescription}</CardDescription>
+                  </div>
+                  {canTransact ? (
+                    <Button asChild variant="outline" size="sm">
+                      <Link href="/transactions">{messages.dashboard.viewAllTransactions}</Link>
+                    </Button>
+                  ) : null}
+                </div>
               </CardHeader>
               <CardContent>
-                <div className="flex min-h-64 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/30 px-6 py-10 text-center">
-                  <span
-                    className="grid size-12 place-items-center rounded-full bg-accent text-accent-foreground"
-                    aria-hidden
-                  >
-                    <ReceiptText className="size-5" />
-                  </span>
-                  <p className="mt-4 text-sm font-semibold">{messages.dashboard.emptyTitle}</p>
-                  <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-                    {messages.dashboard.emptyDescription}
-                  </p>
-                  <p className="mt-4 text-xs text-muted-foreground">
-                    {messages.dashboard.emptyHint}
-                  </p>
-                </div>
+                {recent && canTransact ? (
+                  recent.data.length === 0 ? (
+                    <div className="flex min-h-64 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/30 px-6 py-10 text-center">
+                      <span
+                        className="grid size-12 place-items-center rounded-full bg-accent text-accent-foreground"
+                        aria-hidden
+                      >
+                        <ReceiptText className="size-5" />
+                      </span>
+                      <p className="mt-4 text-sm font-semibold">{messages.dashboard.emptyTitle}</p>
+                      <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+                        {messages.dashboard.emptyDescription}
+                      </p>
+                      <Button asChild className="mt-5">
+                        <Link href="/transactions/new">
+                          <Plus className="size-4" aria-hidden />
+                          {messages.dashboard.quickTransactions}
+                        </Link>
+                      </Button>
+                    </div>
+                  ) : (
+                    <ul className="divide-y rounded-lg border">
+                      {recent.data.map((transaction) => (
+                        <li key={transaction.id}>
+                          <Link
+                            href={`/transactions/${transaction.id}`}
+                            className="flex flex-col gap-2 px-3 py-3 transition-colors hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between"
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium">
+                                {transaction.invoiceNumber}
+                              </p>
+                              <p className="truncate text-xs text-muted-foreground">
+                                {transaction.customer.name} ·{" "}
+                                <span className="tabular-nums">
+                                  {transaction.vehicle.plateNumber}
+                                </span>
+                                {` · ${formatDate(transaction.createdAt)}`}
+                              </p>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                              <span className="text-sm font-semibold tabular-nums">
+                                {formatMoney(transaction.total)}
+                              </span>
+                              <TransactionStatusBadge status={transaction.status} />
+                              <PaymentStatusBadge
+                                status={transaction.paymentStatus}
+                                voided={transaction.status === "void"}
+                              />
+                            </div>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )
+                ) : (
+                  <div className="flex min-h-64 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/30 px-6 py-10 text-center">
+                    <span
+                      className="grid size-12 place-items-center rounded-full bg-accent text-accent-foreground"
+                      aria-hidden
+                    >
+                      <ReceiptText className="size-5" />
+                    </span>
+                    <p className="mt-4 text-sm font-semibold">{messages.dashboard.emptyTitle}</p>
+                    <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+                      {messages.dashboard.emptyDescription}
+                    </p>
+                    <p className="mt-4 text-xs text-muted-foreground">
+                      {messages.dashboard.emptyHint}
+                    </p>
+                  </div>
+                )}
               </CardContent>
             </Card>
 

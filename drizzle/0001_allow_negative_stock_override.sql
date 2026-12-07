@@ -1,0 +1,1 @@
+ALTER TABLE "inventory_stock" DROP CONSTRAINT "inventory_stock_on_hand_non_negative";

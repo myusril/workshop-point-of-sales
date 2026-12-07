@@ -24,6 +24,11 @@ export const signedQuantitySchema = z
   .regex(/^-?(0|[1-9]\d{0,10})(\.\d{1,3})?$/, "Kuantitas tidak valid")
   .refine((value) => !/^-?0(\.0{1,3})?$/.test(value), "Kuantitas tidak boleh nol");
 
+/** On-hand balances may be negative only through the audited Owner/Admin override. */
+export const stockQuantitySchema = z
+  .string()
+  .regex(/^-?(0|[1-9]\d{0,10})(\.\d{1,3})?$/, "Kuantitas tidak valid");
+
 export const listQuerySchema = z.object({
   cursor: z.string().max(512).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -402,7 +407,7 @@ export const stockMovementTypeSchema = z.enum([
 
 export const stockRowSchema = z.object({
   part: partSummarySchema,
-  quantityOnHand: quantitySchema,
+  quantityOnHand: stockQuantitySchema,
   minimumQuantity: quantitySchema,
   lowStock: z.boolean(),
 });
