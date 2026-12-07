@@ -160,3 +160,29 @@ export function canRecordSupplierPayments(actor: Actor, outletId: string): boole
 export function canReadAging(actor: Actor, outletId: string): boolean {
   return hasOutletRole(actor, outletId, ["admin"]);
 }
+
+/* --------------------------------------------------------------- WP5 reports */
+
+export const REPORT_SLUGS = [
+  "daily-sales",
+  "revenue",
+  "mechanic-workload",
+  "stock",
+  "payables-aging",
+  "void-log",
+] as const;
+export type ReportSlug = (typeof REPORT_SLUGS)[number];
+
+/** The WP5 report surface is deliberately narrower than the operational API. */
+export const REPORT_ALLOWED_ROLES: Record<ReportSlug, readonly OutletRole[]> = {
+  "daily-sales": ["admin", "cashier"],
+  revenue: ["admin"],
+  "mechanic-workload": ["admin", "mechanic"],
+  stock: ["admin"],
+  "payables-aging": ["admin"],
+  "void-log": ["admin"],
+};
+
+export function canReadReport(actor: Actor, outletId: string, report: ReportSlug): boolean {
+  return hasOutletRole(actor, outletId, REPORT_ALLOWED_ROLES[report]);
+}

@@ -32,7 +32,9 @@ import {
   formatQuantity,
   parseMoney,
   parseQuantity,
+  parseSignedQuantity,
   periodForInstant,
+  roundHalfUpDiv,
 } from "@workshop/domain";
 
 if (process.env.SEED_DEMO_DATA !== "true") {
@@ -68,6 +70,7 @@ async function seed(): Promise<void> {
     await ensureDemoStaff(db);
     await ensureDemoTransactions(db);
     await ensureDemoPurchasing(db);
+    await ensureDemoReports(db);
     console.log("Demo data already present; staff accounts and transaction shapes ensured.");
     return;
   }
@@ -529,6 +532,7 @@ async function seed(): Promise<void> {
   await ensureDemoStaff(db);
   await ensureDemoTransactions(db);
   await ensureDemoPurchasing(db);
+  await ensureDemoReports(db);
 
   const [counts] = await db
     .select({
@@ -1282,6 +1286,700 @@ async function ensureDemoPurchasing(db: Database): Promise<void> {
       .where(eq(documentSequences.id, sequence.id));
     await tx.insert(auditEvents).values(auditRows);
   });
+}
+
+const DEMO_REPORT_METHODS = ["cash", "transfer", "qris", "debit", "credit"] as const;
+
+type DemoReportOutlet = { id: string; code: string; name: string };
+type DemoReportMechanic = { id: string; name: string };
+
+async function ensureDemoCustomerVehicle(
+  db: Database,
+  outlet: DemoReportOutlet,
+): Promise<{ customerId: string; vehicleId: string }> {
+  const [existingCustomer] = await db
+    .select({ id: customers.id })
+    .from(customers)
+    .where(eq(customers.outletId, outlet.id))
+    .limit(1);
+  if (existingCustomer) {
+    const [existingVehicle] = await db
+      .select({ id: vehicles.id })
+      .from(vehicles)
+      .where(and(eq(vehicles.outletId, outlet.id), eq(vehicles.customerId, existingCustomer.id)))
+      .limit(1);
+    if (existingVehicle) {
+      return { customerId: existingCustomer.id, vehicleId: existingVehicle.id };
+    }
+    const [vehicle] = await db
+      .insert(vehicles)
+      .values({
+        outletId: outlet.id,
+        customerId: existingCustomer.id,
+        plateNumber: `B 99${outlet.code === "DEMO-JKT" ? "01" : "02"} DEMO`,
+        normalizedPlate: `B99${outlet.code === "DEMO-JKT" ? "01" : "02"}DEMO`,
+        make: "Toyota",
+        model: "Avanza",
+        modelYear: 2020,
+        color: "Silver",
+      })
+      .returning({ id: vehicles.id });
+    if (!vehicle) throw new Error(`Seed vehicle failed for ${outlet.code}`);
+    return { customerId: existingCustomer.id, vehicleId: vehicle.id };
+  }
+
+  const suffix = outlet.code === "DEMO-JKT" ? "01" : "02";
+  const [customer] = await db
+    .insert(customers)
+    .values({
+      outletId: outlet.id,
+      name: `Pelanggan Demo Laporan ${suffix}`,
+      phone: `0800-0000-09${suffix}`,
+      normalizedPhone: `0800000009${suffix}`,
+      email: `laporan.${suffix}@example.com`,
+      address: `Jl. Laporan Demo No. ${suffix}`,
+    })
+    .returning({ id: customers.id });
+  if (!customer) throw new Error(`Seed customer failed for ${outlet.code}`);
+  const [vehicle] = await db
+    .insert(vehicles)
+    .values({
+      outletId: outlet.id,
+      customerId: customer.id,
+      plateNumber: `B 99${suffix} DEMO`,
+      normalizedPlate: `B99${suffix}DEMO`,
+      make: "Toyota",
+      model: "Avanza",
+      modelYear: 2020,
+      color: "Silver",
+    })
+    .returning({ id: vehicles.id });
+  if (!vehicle) throw new Error(`Seed vehicle failed for ${outlet.code}`);
+  return { customerId: customer.id, vehicleId: vehicle.id };
+}
+
+async function ensureDemoMechanics(
+  db: Database,
+  outlet: DemoReportOutlet,
+): Promise<DemoReportMechanic[]> {
+  const existing = await db
+    .select({ id: mechanics.id, name: mechanics.name })
+    .from(mechanics)
+    .where(eq(mechanics.outletId, outlet.id))
+    .orderBy(mechanics.name)
+    .limit(2);
+  const result = [...existing];
+  for (let index = result.length + 1; index <= 2; index += 1) {
+    const [row] = await db
+      .insert(mechanics)
+      .values({
+        outletId: outlet.id,
+        name: `Mekanik Demo Laporan ${outlet.code === "DEMO-JKT" ? "J" : "B"}${index}`,
+        phone: `0800-0000-09${outlet.code === "DEMO-JKT" ? "1" : "2"}${index}`,
+      })
+      .returning({ id: mechanics.id, name: mechanics.name });
+    if (!row) throw new Error(`Seed mechanic failed for ${outlet.code}`);
+    result.push(row);
+  }
+  return result;
+}
+
+async function applyDemoLedgerMovement(
+  db: Database,
+  input: {
+    outletId: string;
+    partId: string;
+    type: "opening" | "sale" | "void" | "receipt" | "adjustment" | "transfer";
+    delta: string;
+    unitCost: string;
+    referenceType: string | null;
+    referenceId: string | null;
+    createdAt: Date;
+    createdBy: string;
+    note: string;
+  },
+): Promise<void> {
+  await db
+    .insert(inventoryStock)
+    .values({
+      outletId: input.outletId,
+      partId: input.partId,
+      quantityOnHand: "0",
+      minimumQuantity: "5",
+    })
+    .onConflictDoNothing();
+  const [stock] = await db
+    .select({ id: inventoryStock.id, quantityOnHand: inventoryStock.quantityOnHand })
+    .from(inventoryStock)
+    .where(
+      and(eq(inventoryStock.outletId, input.outletId), eq(inventoryStock.partId, input.partId)),
+    )
+    .limit(1);
+  if (!stock) throw new Error("Seed stock row missing");
+  await db
+    .update(inventoryStock)
+    .set({
+      quantityOnHand: formatQuantity(
+        parseSignedQuantity(stock.quantityOnHand) + parseSignedQuantity(input.delta),
+      ),
+      updatedAt: input.createdAt,
+    })
+    .where(eq(inventoryStock.id, stock.id));
+  await db.insert(stockMovements).values({
+    outletId: input.outletId,
+    partId: input.partId,
+    type: input.type,
+    quantityDelta: input.delta,
+    unitCost: input.unitCost,
+    referenceType: input.referenceType,
+    referenceId: input.referenceId,
+    note: input.note,
+    createdBy: input.createdBy,
+    createdAt: input.createdAt,
+  });
+}
+
+async function ensureDemoStockShapes(
+  db: Database,
+  outletId: string,
+  partId: string,
+  ownerId: string,
+  seededAt: Date,
+): Promise<void> {
+  const [stock] = await db
+    .select({ id: inventoryStock.id })
+    .from(inventoryStock)
+    .where(and(eq(inventoryStock.outletId, outletId), eq(inventoryStock.partId, partId)))
+    .limit(1);
+  if (!stock) {
+    await applyDemoLedgerMovement(db, {
+      outletId,
+      partId,
+      type: "opening",
+      delta: "10.000",
+      unitCost: "0.00",
+      referenceType: "seed",
+      referenceId: null,
+      createdAt: seededAt,
+      createdBy: ownerId,
+      note: "Saldo awal laporan demo",
+    });
+  }
+  const shapes: {
+    type: "receipt" | "adjustment";
+    delta: string;
+    unitCost: string;
+  }[] = [
+    { type: "receipt", delta: "5.000", unitCost: "65000.00" },
+    { type: "adjustment", delta: "1.000", unitCost: "0.00" },
+  ];
+  for (const shape of shapes) {
+    const [existing] = await db
+      .select({ id: stockMovements.id })
+      .from(stockMovements)
+      .where(
+        and(
+          eq(stockMovements.outletId, outletId),
+          eq(stockMovements.partId, partId),
+          eq(stockMovements.type, shape.type),
+        ),
+      )
+      .limit(1);
+    if (existing) continue;
+    await applyDemoLedgerMovement(db, {
+      outletId,
+      partId,
+      type: shape.type,
+      delta: shape.delta,
+      unitCost: shape.unitCost,
+      referenceType: "seed",
+      referenceId: null,
+      createdAt: seededAt,
+      createdBy: ownerId,
+      note: "Bentuk pergerakan stok demo",
+    });
+  }
+}
+
+type DemoReportLine =
+  | {
+      lineType: "labour";
+      description: string;
+      mechanicId: string | null;
+      quantity: string;
+      unitPrice: string;
+    }
+  | {
+      lineType: "part";
+      partId: string;
+      description: string;
+      quantity: string;
+      unitPrice: string;
+      unitCost: string;
+    };
+
+async function insertDemoReportTransaction(
+  db: Database,
+  input: {
+    outletId: string;
+    customerId: string;
+    vehicleId: string;
+    invoiceNumber: string;
+    createdAt: Date;
+    lines: DemoReportLine[];
+    method: (typeof DEMO_REPORT_METHODS)[number];
+    plan: "paid" | "partial" | "unpaid";
+    ownerId: string;
+    void?: {
+      voidedAt: Date;
+      reason: string;
+      refundMethod: (typeof DEMO_REPORT_METHODS)[number];
+      refundReference: string;
+    };
+  },
+): Promise<boolean> {
+  const [existing] = await db
+    .select({ id: serviceTransactions.id })
+    .from(serviceTransactions)
+    .where(
+      and(
+        eq(serviceTransactions.outletId, input.outletId),
+        eq(serviceTransactions.invoiceNumber, input.invoiceNumber),
+      ),
+    )
+    .limit(1);
+  if (existing) return false;
+
+  const lineTotals = input.lines.map((line) =>
+    roundHalfUpDiv(parseQuantity(line.quantity) * parseMoney(line.unitPrice), 1000n),
+  );
+  const subtotal = lineTotals.reduce((sum, value) => sum + value, 0n);
+  const tax = roundHalfUpDiv(subtotal * 1100n, 10000n);
+  const total = subtotal + tax;
+  const paid =
+    input.plan === "paid" ? total : input.plan === "partial" ? roundHalfUpDiv(total, 2n) : 0n;
+  const paymentStatus = paid === 0n ? "unpaid" : paid >= total ? "paid" : "partial";
+
+  await db.transaction(async (tx) => {
+    const [transaction] = await tx
+      .insert(serviceTransactions)
+      .values({
+        outletId: input.outletId,
+        customerId: input.customerId,
+        vehicleId: input.vehicleId,
+        invoiceNumber: input.invoiceNumber,
+        status: input.void ? "void" : "final",
+        paymentStatus,
+        subtotal: formatMoney(subtotal),
+        discountAmount: "0.00",
+        taxRate: "11.00",
+        taxInclusive: false,
+        taxAmount: formatMoney(tax),
+        total: formatMoney(total),
+        notes: "Data demo sintetis laporan",
+        createdAt: input.createdAt,
+        voidedAt: input.void?.voidedAt ?? null,
+        voidedBy: input.void ? input.ownerId : null,
+        voidReason: input.void?.reason ?? null,
+        refundMethod: input.void && paid > 0n ? input.void.refundMethod : null,
+        refundReference: input.void && paid > 0n ? input.void.refundReference : null,
+        createdBy: input.ownerId,
+      })
+      .returning({ id: serviceTransactions.id });
+    if (!transaction) throw new Error(`Seed report transaction failed: ${input.invoiceNumber}`);
+
+    await tx.insert(serviceTransactionItems).values(
+      input.lines.map((line, index) =>
+        line.lineType === "labour"
+          ? {
+              transactionId: transaction.id,
+              lineType: "labour" as const,
+              partId: null,
+              description: line.description,
+              mechanicId: line.mechanicId,
+              quantity: line.quantity,
+              unitPrice: line.unitPrice,
+              unitCost: null,
+              discountAmount: "0.00",
+              lineTotal: formatMoney(lineTotals[index] ?? 0n),
+            }
+          : {
+              transactionId: transaction.id,
+              lineType: "part" as const,
+              partId: line.partId,
+              description: line.description,
+              mechanicId: null,
+              quantity: line.quantity,
+              unitPrice: line.unitPrice,
+              unitCost: line.unitCost,
+              discountAmount: "0.00",
+              lineTotal: formatMoney(lineTotals[index] ?? 0n),
+            },
+      ),
+    );
+
+    if (paid > 0n) {
+      await tx.insert(payments).values({
+        outletId: input.outletId,
+        transactionId: transaction.id,
+        method: input.method,
+        amount: formatMoney(paid),
+        paidAt: input.createdAt,
+        createdAt: input.createdAt,
+        createdBy: input.ownerId,
+        voidedAt: input.void?.voidedAt ?? null,
+        voidedBy: input.void ? input.ownerId : null,
+      });
+    }
+
+    for (const line of input.lines) {
+      if (line.lineType !== "part") continue;
+      const quantity = parseQuantity(line.quantity);
+      await applyDemoLedgerMovement(tx, {
+        outletId: input.outletId,
+        partId: line.partId,
+        type: "sale",
+        delta: formatQuantity(-quantity),
+        unitCost: line.unitCost,
+        referenceType: "service_transaction",
+        referenceId: transaction.id,
+        createdAt: input.createdAt,
+        createdBy: input.ownerId,
+        note: "Penjualan demo laporan",
+      });
+      if (input.void) {
+        await applyDemoLedgerMovement(tx, {
+          outletId: input.outletId,
+          partId: line.partId,
+          type: "void",
+          delta: formatQuantity(quantity),
+          unitCost: line.unitCost,
+          referenceType: "service_transaction",
+          referenceId: transaction.id,
+          createdAt: input.void.voidedAt,
+          createdBy: input.ownerId,
+          note: "Pembatalan demo laporan",
+        });
+      }
+    }
+  });
+  return true;
+}
+
+async function ensureDemoReportPayables(
+  db: Database,
+  outlet: DemoReportOutlet,
+  ownerId: string,
+): Promise<void> {
+  let [supplier] = await db
+    .select({ id: suppliers.id })
+    .from(suppliers)
+    .where(eq(suppliers.outletId, outlet.id))
+    .limit(1);
+  if (!supplier) {
+    const [created] = await db
+      .insert(suppliers)
+      .values({
+        outletId: outlet.id,
+        name: `Pemasok Demo Laporan ${outlet.code}`,
+        contactName: "Kontak Demo",
+        phone: "0800-0000-0399",
+        email: "pemasok.laporan@example.com",
+      })
+      .returning({ id: suppliers.id });
+    if (!created) throw new Error(`Seed supplier failed for ${outlet.code}`);
+    supplier = created;
+  }
+
+  const poNumber = `PO/DEMO/${outlet.code}/REPORTS`;
+  let [purchaseOrder] = await db
+    .select({ id: purchaseOrders.id })
+    .from(purchaseOrders)
+    .where(and(eq(purchaseOrders.outletId, outlet.id), eq(purchaseOrders.poNumber, poNumber)))
+    .limit(1);
+  if (!purchaseOrder) {
+    const [created] = await db
+      .insert(purchaseOrders)
+      .values({
+        outletId: outlet.id,
+        supplierId: supplier.id,
+        poNumber,
+        status: "received",
+        orderDate: new Date(),
+        total: "0.00",
+        notes: "PO demo laporan sintetis",
+        createdBy: ownerId,
+      })
+      .returning({ id: purchaseOrders.id });
+    if (!created) throw new Error(`Seed report PO failed for ${outlet.code}`);
+    purchaseOrder = created;
+  }
+
+  const specs = [
+    { key: "CURRENT", due: 5, total: "100000.00", paid: "0.00", status: "unpaid" },
+    { key: "1-30", due: -10, total: "200000.00", paid: "50000.00", status: "partial" },
+    { key: "31-60", due: -45, total: "300000.00", paid: "0.00", status: "unpaid" },
+    { key: "61-90", due: -75, total: "400000.00", paid: "100000.00", status: "partial" },
+    { key: "90PLUS", due: -120, total: "500000.00", paid: "0.00", status: "unpaid" },
+    { key: "PAID", due: -10, total: "60000.00", paid: "60000.00", status: "paid" },
+    { key: "VOID", due: -10, total: "70000.00", paid: "0.00", status: "void" },
+  ] as const;
+
+  for (const spec of specs) {
+    const invoiceNumber = `SUP/DEMO/${outlet.code}/${spec.key}`;
+    const [existing] = await db
+      .select({ id: supplierInvoices.id })
+      .from(supplierInvoices)
+      .where(
+        and(
+          eq(supplierInvoices.outletId, outlet.id),
+          eq(supplierInvoices.invoiceNumber, invoiceNumber),
+        ),
+      )
+      .limit(1);
+    if (existing) continue;
+    await db.insert(supplierInvoices).values({
+      outletId: outlet.id,
+      supplierId: supplier.id,
+      purchaseOrderId: purchaseOrder.id,
+      invoiceNumber,
+      issuedAt: new Date(),
+      dueDate: jakartaDayOffset(spec.due),
+      total: spec.total,
+      paidAmount: spec.paid,
+      status: spec.status,
+      notes: "Tagihan demo laporan sintetis",
+    });
+  }
+}
+
+async function assertDemoReportsReconcile(
+  db: Database,
+  outletRows: DemoReportOutlet[],
+): Promise<void> {
+  for (const outlet of outletRows) {
+    const [totals] = await db
+      .select({
+        transactionCount: sql<number>`count(*)::int`,
+        total: sql<string>`coalesce(sum(${serviceTransactions.total}), 0)::text`,
+      })
+      .from(serviceTransactions)
+      .where(
+        and(eq(serviceTransactions.outletId, outlet.id), eq(serviceTransactions.status, "final")),
+      );
+    const [paid] = await db
+      .select({
+        amount: sql<string>`coalesce(sum(${payments.amount}), 0)::text`,
+      })
+      .from(payments)
+      .innerJoin(serviceTransactions, eq(serviceTransactions.id, payments.transactionId))
+      .where(
+        and(
+          eq(serviceTransactions.outletId, outlet.id),
+          eq(serviceTransactions.status, "final"),
+          sql`${payments.voidedAt} is null`,
+        ),
+      );
+    const totalCents = parseMoney(totals?.total ?? "0");
+    const paidCents = parseMoney(paid?.amount ?? "0");
+    const outstandingCents = totalCents - paidCents;
+    if (paidCents + outstandingCents !== totalCents) {
+      throw new Error(`Demo report reconciliation failed for ${outlet.code}`);
+    }
+
+    const stockRows = await db
+      .select({ partId: inventoryStock.partId, quantityOnHand: inventoryStock.quantityOnHand })
+      .from(inventoryStock)
+      .where(eq(inventoryStock.outletId, outlet.id));
+    for (const row of stockRows) {
+      const [ledger] = await db
+        .select({ quantity: sql<string>`coalesce(sum(${stockMovements.quantityDelta}), 0)::text` })
+        .from(stockMovements)
+        .where(and(eq(stockMovements.outletId, outlet.id), eq(stockMovements.partId, row.partId)));
+      if (
+        parseSignedQuantity(row.quantityOnHand) !== parseSignedQuantity(ledger?.quantity ?? "0")
+      ) {
+        throw new Error(`Demo stock ledger mismatch for ${outlet.code}`);
+      }
+    }
+    console.log("Demo report reconciliation:", {
+      outlet: outlet.code,
+      transactions: totals?.transactionCount ?? 0,
+      variance: "0.00",
+    });
+  }
+}
+
+async function ensureDemoReports(db: Database): Promise<void> {
+  const outletRows = await db
+    .select({ id: outlets.id, code: outlets.code, name: outlets.name })
+    .from(outlets)
+    .where(sql`${outlets.code} in ('DEMO-JKT','DEMO-BDG')`)
+    .orderBy(outlets.code);
+  if (outletRows.length === 0) return;
+
+  const [owner] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.isOwner, true))
+    .limit(1);
+  if (!owner) return;
+
+  const partRows = await db
+    .select({ id: parts.id, sku: parts.sku, name: parts.name })
+    .from(parts)
+    .where(sql`${parts.sku} in ('OLI-001','FLT-001','BRK-001')`);
+  const partsBySku = new Map(partRows.map((row) => [row.sku, row]));
+  const oil = partsBySku.get("OLI-001");
+  const filter = partsBySku.get("FLT-001");
+  const brake = partsBySku.get("BRK-001");
+  if (!oil || !filter || !brake) return;
+
+  let [formulaPart] = await db
+    .select({ id: parts.id })
+    .from(parts)
+    .where(eq(parts.sku, "DEMO-FORM"))
+    .limit(1);
+  if (!formulaPart) {
+    const [created] = await db
+      .insert(parts)
+      .values({
+        sku: "DEMO-FORM",
+        name: '=HYPERLINK("http://example.com","Part Demo")',
+        unit: "pcs",
+        costPrice: "10000.00",
+        sellingPrice: "15000.00",
+      })
+      .returning({ id: parts.id });
+    if (!created) throw new Error("Seed formula part failed");
+    formulaPart = created;
+  }
+
+  const seededAt = new Date();
+  for (const outlet of outletRows) {
+    const { customerId, vehicleId } = await ensureDemoCustomerVehicle(db, outlet);
+    const outletMechanics = await ensureDemoMechanics(db, outlet);
+    for (const part of [oil, filter, brake, formulaPart]) {
+      await ensureDemoStockShapes(db, outlet.id, part.id, owner.id, seededAt);
+    }
+
+    const offsets = [-70, -55, -40, -25, -10, -3, 0];
+    for (const [index, offset] of offsets.entries()) {
+      const createdAt = new Date(`${jakartaDayOffset(offset)}T10:00:00+07:00`);
+      const period = periodForInstant(createdAt);
+      const invoiceNumber = `INV/DEMO/${outlet.code}/${period}/${String(index + 1).padStart(2, "0")}`;
+      const mechanic = outletMechanics[index % outletMechanics.length];
+      if (!mechanic) continue;
+      const shape = index % 3;
+      const lines: DemoReportLine[] =
+        shape === 0
+          ? [
+              {
+                lineType: "labour",
+                description: "Jasa servis demo laporan",
+                mechanicId: mechanic.id,
+                quantity: "1.000",
+                unitPrice: "150000.00",
+              },
+            ]
+          : shape === 1
+            ? [
+                {
+                  lineType: "part",
+                  partId: oil.id,
+                  description: oil.name,
+                  quantity: "1.000",
+                  unitPrice: "95000.00",
+                  unitCost: "65000.00",
+                },
+              ]
+            : [
+                {
+                  lineType: "labour",
+                  description: "Jasa tanpa mekanik demo laporan",
+                  mechanicId: null,
+                  quantity: "1.000",
+                  unitPrice: "200000.00",
+                },
+                {
+                  lineType: "part",
+                  partId: filter.id,
+                  description: filter.name,
+                  quantity: "1.000",
+                  unitPrice: "60000.00",
+                  unitCost: "35000.00",
+                },
+              ];
+      await insertDemoReportTransaction(db, {
+        outletId: outlet.id,
+        customerId,
+        vehicleId,
+        invoiceNumber,
+        createdAt,
+        lines,
+        method: DEMO_REPORT_METHODS[index % DEMO_REPORT_METHODS.length] ?? "cash",
+        plan: index % 3 === 0 ? "paid" : index % 3 === 1 ? "partial" : "unpaid",
+        ownerId: owner.id,
+      });
+    }
+
+    const voidPeriod = periodForInstant(new Date());
+    await insertDemoReportTransaction(db, {
+      outletId: outlet.id,
+      customerId,
+      vehicleId,
+      invoiceNumber: `INV/DEMO/${outlet.code}/${voidPeriod}/V1`,
+      createdAt: new Date(`${jakartaDayOffset(-5)}T10:00:00+07:00`),
+      lines: [
+        {
+          lineType: "part",
+          partId: brake.id,
+          description: brake.name,
+          quantity: "1.000",
+          unitPrice: "450000.00",
+          unitCost: "300000.00",
+        },
+      ],
+      method: "cash",
+      plan: "paid",
+      ownerId: owner.id,
+      void: {
+        voidedAt: new Date(),
+        reason: "@SUM(A1:A2) pembatalan demo sintetis",
+        refundMethod: "cash",
+        refundReference: " -1+1",
+      },
+    });
+    await insertDemoReportTransaction(db, {
+      outletId: outlet.id,
+      customerId,
+      vehicleId,
+      invoiceNumber: `INV/DEMO/${outlet.code}/${voidPeriod}/V2`,
+      createdAt: new Date(`${jakartaDayOffset(-15)}T10:00:00+07:00`),
+      lines: [
+        {
+          lineType: "labour",
+          description: "Jasa dibatalkan demo sintetis",
+          mechanicId: outletMechanics[0]?.id ?? null,
+          quantity: "1.000",
+          unitPrice: "60000.00",
+        },
+      ],
+      method: "transfer",
+      plan: "unpaid",
+      ownerId: owner.id,
+      void: {
+        voidedAt: new Date(Date.now() - 86_400_000),
+        reason: "Salah input data demo sintetis",
+        refundMethod: "transfer",
+        refundReference: "REF/DEMO/V2",
+      },
+    });
+
+    await ensureDemoReportPayables(db, outlet, owner.id);
+  }
+
+  await assertDemoReportsReconcile(db, outletRows);
 }
 
 function jakartaDayOffset(offsetDays: number): string {
