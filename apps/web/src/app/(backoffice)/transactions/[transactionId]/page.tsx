@@ -30,7 +30,7 @@ import {
   TransactionStatusBadge,
 } from "@/components/transactions/transaction-status-badge";
 import { VoidDialog } from "@/components/transactions/void-dialog";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -77,7 +77,7 @@ function MechanicDetail({ detail }: { detail: MechanicTransactionDetail }) {
         />
       </div>
 
-      <Alert variant="info">{messages.transactions.detail.mechanicDescription}</Alert>
+      <StatusAlert tone="info">{messages.transactions.detail.mechanicDescription}</StatusAlert>
 
       <Card>
         <CardHeader>
@@ -167,16 +167,12 @@ function FinancialDetail({
         />
       </div>
 
-      {notice ? (
-        <Alert variant="success" role="status">
-          {notice}
-        </Alert>
-      ) : null}
+      {notice ? <StatusAlert tone="success">{notice}</StatusAlert> : null}
 
       {voided ? (
-        <Alert variant="error" title={messages.transactions.detail.voidInfoTitle}>
+        <StatusAlert tone="error" title={messages.transactions.detail.voidInfoTitle}>
           {messages.transactions.detail.voidedBanner}
-        </Alert>
+        </StatusAlert>
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-3">

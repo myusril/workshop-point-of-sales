@@ -1,14 +1,15 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
-import { ActivityIndicator, Alert } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { formatMoney, parseMoney } from "@workshop/domain";
 import type { PaymentMethod } from "@workshop/contracts";
-import { Box } from "@/components/ui/box";
-import { Button, ButtonText } from "@/components/ui/button";
+import { CircleAlert } from "lucide-react-native";
+import { Alert, AlertIcon, AlertText } from "@/components/ui/alert";
+import { Button, ButtonSpinner, ButtonText } from "@/components/ui/button";
 import { HStack } from "@/components/ui/hstack";
 import { Input, InputField } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
+import { Toast, ToastTitle, useToast } from "@/components/ui/toast";
 import { VStack } from "@/components/ui/vstack";
 import { ErrorState, LoadingState, Screen } from "@/components/app/screen";
 import { useAuth } from "@/features/auth/session";
@@ -54,6 +55,7 @@ export default function PaymentRoute() {
   const { outlet, retryCapability } = useOutlet();
   const { client, token } = useAuth();
   const queryClient = useQueryClient();
+  const toast = useToast();
   const transaction = useTransaction(outlet?.id ?? null, id ?? null);
   const attempt = useRef<{ key: string; body: string } | null>(null);
   const [method, setMethod] = useState<PaymentMethod>("cash");
@@ -110,7 +112,15 @@ export default function PaymentRoute() {
         queryKey: ["transaction", outlet.id, data.id],
       });
       await queryClient.invalidateQueries({ queryKey: ["transactions", outlet.id] });
-      Alert.alert("Pembayaran tercatat");
+      toast.show({
+        placement: "top",
+        duration: 3000,
+        render: ({ id: toastId }) => (
+          <Toast nativeID={`toast-${toastId}`} action="success">
+            <ToastTitle>Pembayaran tercatat</ToastTitle>
+          </Toast>
+        ),
+      });
       router.back();
     } catch (error) {
       if (error instanceof ApiRequestError && error.kind === "conflict") {
@@ -213,9 +223,10 @@ export default function PaymentRoute() {
       )}
 
       {errorMessage ? (
-        <Box className="rounded-xl border border-destructive/40 bg-card p-4">
-          <Text className="text-sm text-destructive">{errorMessage}</Text>
-        </Box>
+        <Alert variant="destructive" accessibilityRole="alert">
+          <AlertIcon as={CircleAlert} />
+          <AlertText>{errorMessage}</AlertText>
+        </Alert>
       ) : null}
 
       <Button
@@ -224,11 +235,7 @@ export default function PaymentRoute() {
         onPress={() => void submit()}
         accessibilityLabel="Simpan pembayaran"
       >
-        {submitting ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <ButtonText>Simpan Pembayaran</ButtonText>
-        )}
+        {submitting ? <ButtonSpinner /> : <ButtonText>Simpan Pembayaran</ButtonText>}
       </Button>
     </Screen>
   );

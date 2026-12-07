@@ -1,11 +1,14 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Linking } from "react-native";
+import { Linking } from "react-native";
+import { CircleAlert } from "lucide-react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import type { OutletDetail } from "@workshop/contracts";
-import { Box } from "@/components/ui/box";
+import { Alert, AlertIcon, AlertText } from "@/components/ui/alert";
 import { Button, ButtonText } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { HStack } from "@/components/ui/hstack";
+import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
 import { ErrorState, LoadingState, Screen } from "@/components/app/screen";
@@ -150,7 +153,7 @@ export default function ReceiptRoute() {
         </Text>
       </VStack>
 
-      <Box className="rounded-2xl border border-border bg-card p-4">
+      <Card className="gap-0 rounded-2xl p-4">
         <VStack space="xs">
           <Text className="text-sm text-muted-foreground">Printer</Text>
           <Text className="text-base text-card-foreground">
@@ -179,11 +182,11 @@ export default function ReceiptRoute() {
             ) : null}
           </HStack>
         </VStack>
-      </Box>
+      </Card>
 
       {loadingDevices ? (
         <HStack space="sm" className="items-center">
-          <ActivityIndicator />
+          <Spinner />
           <Text className="text-sm text-muted-foreground">Mencari printer terpasang…</Text>
         </HStack>
       ) : null}
@@ -258,14 +261,14 @@ export default function ReceiptRoute() {
       ) : null}
 
       {previewLines.length > 0 ? (
-        <Box className="rounded-2xl border border-border bg-card p-3">
+        <Card className="gap-0 rounded-2xl p-3">
           <Text className="text-xs text-muted-foreground">Pratinjau {width} mm</Text>
           <Text className="mt-2 font-mono text-[10px] leading-3 text-card-foreground">
             {previewLines
               .map((line) => line.replace(/^\[[CL]\]/, "").replace(/<\/?b>/g, ""))
               .join("\n")}
           </Text>
-        </Box>
+        </Card>
       ) : null}
     </Screen>
   );
@@ -283,8 +286,11 @@ export default function ReceiptRoute() {
         return <Text className="text-sm text-emerald-600">Struk terkirim ke printer.</Text>;
       case "failed":
         return (
-          <Box className="gap-2 rounded-2xl border border-destructive/40 bg-card p-4">
-            <Text className="text-sm text-destructive">{printing.status.message}</Text>
+          <VStack space="sm">
+            <Alert variant="destructive" accessibilityRole="alert">
+              <AlertIcon as={CircleAlert} />
+              <AlertText>{printing.status.message}</AlertText>
+            </Alert>
             <HStack space="xs" className="gap-2">
               <Button
                 size="sm"
@@ -316,7 +322,7 @@ export default function ReceiptRoute() {
                 <ButtonText>PDF</ButtonText>
               </Button>
             </HStack>
-          </Box>
+          </VStack>
         );
       default:
         return null;

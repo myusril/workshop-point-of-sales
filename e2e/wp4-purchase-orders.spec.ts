@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { authFile } from "./support/paths";
+import { chooseOption } from "./support/ui-library";
 import { createPurchaseOrder, createSupplier, uniqueSuffix } from "./support/purchasing";
 import { E2E_PARTS } from "./support/fixtures";
 
@@ -13,21 +14,25 @@ test.describe("WP4 purchase orders and receiving", () => {
     const supplier = await createSupplier(page, { name: `PO Supplier ${suffix}` });
 
     await page.goto("/purchasing/purchase-orders/new");
-    await page.getByLabel("Supplier aktif").selectOption({ label: supplier.name });
+    await chooseOption(page, "Supplier aktif", supplier.name);
     await page.getByLabel("Catatan PO").fill(`Restock E2E ${suffix}`);
 
-    await page
-      .getByLabel("Suku cadang")
-      .first()
-      .selectOption({ label: `${E2E_PARTS.oil.sku} · ${E2E_PARTS.oil.name}` });
+    await chooseOption(
+      page,
+      "Suku cadang",
+      `${E2E_PARTS.oil.sku} · ${E2E_PARTS.oil.name}`,
+      page.getByLabel("Suku cadang").first(),
+    );
     await page.getByLabel("Kuantitas").first().fill("4");
     await page.getByLabel("Harga pokok satuan").first().fill("65000");
 
     await page.getByRole("button", { name: "Tambah baris" }).click();
-    await page
-      .getByLabel("Suku cadang")
-      .nth(1)
-      .selectOption({ label: `${E2E_PARTS.filter.sku} · ${E2E_PARTS.filter.name}` });
+    await chooseOption(
+      page,
+      "Suku cadang",
+      `${E2E_PARTS.filter.sku} · ${E2E_PARTS.filter.name}`,
+      page.getByLabel("Suku cadang").nth(1),
+    );
     await page.getByLabel("Kuantitas").nth(1).fill("6");
     await page.getByLabel("Harga pokok satuan").nth(1).fill("35000");
 

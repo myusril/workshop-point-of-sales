@@ -32,8 +32,8 @@ test.describe("WP2 inventory", () => {
     await dialog.getByLabel("Alasan penyesuaian").fill("Uji stok negatif");
     await dialog.getByRole("button", { name: "Simpan penyesuaian" }).click();
     await expect(dialog.getByText("Stok tidak mencukupi")).toBeVisible();
-    await expect(oilRow).toContainText("15");
     await dialog.getByRole("button", { name: "Tutup" }).click();
+    await expect(oilRow).toContainText("15");
 
     await oilRow.getByRole("button", { name: "Riwayat" }).click();
     const historyDialog = page.getByRole("dialog");

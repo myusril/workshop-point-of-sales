@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ClipboardList } from "lucide-react";
 import { getBackofficeContext } from "@/lib/backoffice-context";
@@ -27,8 +26,8 @@ import {
 } from "@/components/reports/filters";
 import { guardReport, loadReport } from "@/components/reports/guard";
 import { paymentMethodLabel } from "@/components/reports/labels";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { StatusAlert } from "@/components/status-alert";
+import { CursorPagination } from "@/components/cursor-pagination";
 import {
   Table,
   TableBody,
@@ -120,7 +119,9 @@ export default async function VoidLogReportPage({ searchParams }: { searchParams
         actions={<ExportLink href={exportHref} />}
       />
 
-      {invalid ? <Alert variant="warning">{messages.reports.common.invalidFilters}</Alert> : null}
+      {invalid ? (
+        <StatusAlert tone="warning">{messages.reports.common.invalidFilters}</StatusAlert>
+      ) : null}
 
       <ReportFilterPanel>
         {context.isOwner ? (
@@ -213,13 +214,7 @@ export default async function VoidLogReportPage({ searchParams }: { searchParams
         </Table>
       )}
 
-      {report.nextCursor ? (
-        <div className="flex justify-end">
-          <Button asChild variant="outline">
-            <Link href={nextHref}>{messages.reports.common.loadMore}</Link>
-          </Button>
-        </div>
-      ) : null}
+      {report.nextCursor ? <CursorPagination nextHref={nextHref} /> : null}
     </div>
   );
 }

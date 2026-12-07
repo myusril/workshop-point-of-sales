@@ -12,8 +12,9 @@ import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
 import { TransactionFilters } from "@/components/transactions/transaction-filters";
 import { TransactionTable } from "@/components/transactions/transaction-table";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import { Button } from "@/components/ui/button";
+import { CursorPagination } from "@/components/cursor-pagination";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: messages.pages.transactions };
@@ -122,7 +123,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       />
 
       {filtersInvalid ? (
-        <Alert variant="warning">{messages.transactions.filters.invalid}</Alert>
+        <StatusAlert tone="warning">{messages.transactions.filters.invalid}</StatusAlert>
       ) : null}
 
       <TransactionFilters
@@ -192,11 +193,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         <>
           <TransactionTable transactions={page.data} />
           {page.nextCursor ? (
-            <div className="flex justify-end">
-              <Button asChild variant="outline">
-                <Link href={nextHref(params, page.nextCursor)}>{messages.common.loadMore}</Link>
-              </Button>
-            </div>
+            <CursorPagination nextHref={nextHref(params, page.nextCursor)} />
           ) : null}
         </>
       )}

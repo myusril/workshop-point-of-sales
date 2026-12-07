@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { ActivityIndicator, ScrollView } from "react-native";
+import { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Box } from "@/components/ui/box";
 import { Button, ButtonText } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { HStack } from "@/components/ui/hstack";
+import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
 import { ErrorState } from "@/components/app/screen";
@@ -22,7 +23,7 @@ export default function MechanicTransactionRoute() {
       <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
         <ScrollView className="flex-1 bg-background" contentContainerClassName="grow px-4 py-4">
           <VStack className="items-center py-10">
-            <ActivityIndicator />
+            <Spinner />
           </VStack>
         </ScrollView>
       </SafeAreaView>
@@ -51,7 +52,7 @@ export default function MechanicTransactionRoute() {
           </Button>
         </HStack>
 
-        <Box className="rounded-2xl border border-border bg-card p-4">
+        <Card className="gap-0 rounded-2xl p-4">
           <VStack space="xs">
             <Text className="text-sm text-muted-foreground">{formatDateWib(data.createdAt)}</Text>
             <Text className="text-base font-semibold text-card-foreground">
@@ -67,12 +68,12 @@ export default function MechanicTransactionRoute() {
               Status: {data.status === "void" ? "VOID" : "Final"}
             </Text>
           </VStack>
-        </Box>
+        </Card>
 
         <VStack space="sm">
           <Text className="text-base font-semibold text-foreground">Pekerjaan</Text>
           {data.items.map((item) => (
-            <Box key={item.id} className="rounded-xl border border-border bg-card p-4">
+            <Card key={item.id} className="gap-0 rounded-xl p-4">
               <VStack space="xs">
                 <Text className="text-base text-card-foreground">
                   {item.description ?? "Pekerjaan"}
@@ -86,7 +87,7 @@ export default function MechanicTransactionRoute() {
                   </Text>
                 ) : null}
               </VStack>
-            </Box>
+            </Card>
           ))}
         </VStack>
       </ScrollView>

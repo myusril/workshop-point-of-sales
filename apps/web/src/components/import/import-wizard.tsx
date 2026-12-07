@@ -20,9 +20,10 @@ import {
 import { apiErrorMessage } from "@/lib/api-errors";
 import { formatFileSize, formatNumber } from "@/lib/format";
 import { messages } from "@/lib/messages";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -292,7 +293,7 @@ export function ImportWizard({
               <Upload className="size-5 text-muted-foreground" aria-hidden />
               <span className="text-sm font-medium">{messages.import.chooseFile}</span>
               <span className="text-xs text-muted-foreground">{messages.import.fileHint}</span>
-              <input
+              <Input
                 ref={inputRef}
                 id="import-file"
                 type="file"
@@ -313,19 +314,15 @@ export function ImportWizard({
               </div>
             ) : null}
             {!isOwner ? (
-              <Alert variant="warning" title={messages.import.adminSparepartTitle}>
+              <StatusAlert tone="warning" title={messages.import.adminSparepartTitle}>
                 {messages.import.adminSparepartDescription}
-              </Alert>
+              </StatusAlert>
             ) : null}
           </CardContent>
         </Card>
       </div>
 
-      {failure ? (
-        <Alert variant="error" role="alert">
-          {failure.message}
-        </Alert>
-      ) : null}
+      {failure ? <StatusAlert tone="error">{failure.message}</StatusAlert> : null}
 
       {!result ? (
         <Card>
@@ -429,7 +426,7 @@ export function ImportWizard({
                 </div>
 
                 {issues.length === 0 ? (
-                  <Alert variant="success">{messages.import.noIssues}</Alert>
+                  <StatusAlert tone="success">{messages.import.noIssues}</StatusAlert>
                 ) : (
                   <div className="space-y-3">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -460,7 +457,7 @@ export function ImportWizard({
                       </Button>
                     </div>
                     {preview.truncated ? (
-                      <Alert variant="warning">{messages.import.truncated}</Alert>
+                      <StatusAlert tone="warning">{messages.import.truncated}</StatusAlert>
                     ) : null}
                     <IssueTable
                       issues={preview.errors.slice(0, 100)}
@@ -486,12 +483,12 @@ export function ImportWizard({
           </CardHeader>
           <CardContent className="space-y-3">
             {hasErrors ? (
-              <Alert variant="warning">
+              <StatusAlert tone="warning">
                 <span className="flex items-center gap-2">
                   <CircleAlert className="size-4 shrink-0" aria-hidden />
                   {messages.import.commitBlocked}
                 </span>
-              </Alert>
+              </StatusAlert>
             ) : null}
             <Button type="button" onClick={runCommit} disabled={!canCommit}>
               {busy === "commit" ? (
@@ -516,7 +513,7 @@ export function ImportWizard({
             <CardTitle>{messages.import.resultTitle}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-5">
-            <Alert variant="success">{messages.import.resultDescription}</Alert>
+            <StatusAlert tone="success">{messages.import.resultDescription}</StatusAlert>
             <Table>
               <TableCaption>{messages.import.jobsCaption}</TableCaption>
               <TableHeader>

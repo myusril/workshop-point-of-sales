@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { E2E_CUSTOMERS } from "./fixtures";
 import type { E2E_OUTLETS } from "./fixtures";
+import { chooseOption, optionNames } from "./ui-library";
 
 export const E2E_BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3100";
 
@@ -9,9 +10,8 @@ export async function switchOutlet(
   outlet: (typeof E2E_OUTLETS)[keyof typeof E2E_OUTLETS],
 ): Promise<void> {
   await page.goto("/dashboard");
-  const select = page.locator('select[name="outletId"]');
-  await select.selectOption({ label: `${outlet.code} · ${outlet.name}` });
-  await page.getByRole("button", { name: "Ganti outlet" }).click();
+  await chooseOption(page, "Ganti outlet", `${outlet.code} · ${outlet.name}`);
+  await page.getByRole("button", { name: "Terapkan outlet" }).click();
   await expect(page.getByRole("banner").getByText(outlet.code, { exact: true })).toBeVisible();
 }
 
@@ -26,7 +26,7 @@ export async function selectCustomerAndVehicle(page: Page, customerName: string)
     await search.fill(customerName);
     await searchButton.click();
     await page
-      .getByRole("button", { name: new RegExp(customerName) })
+      .getByRole("option", { name: new RegExp(customerName) })
       .first()
       .click();
   }
@@ -34,7 +34,9 @@ export async function selectCustomerAndVehicle(page: Page, customerName: string)
 
   const vehicle = page.getByLabel("Kendaraan", { exact: true });
   await expect(vehicle).toBeEnabled({ timeout: 15_000 });
-  await vehicle.selectOption({ index: 1 });
+  const vehicles = await optionNames(page, "Kendaraan", vehicle);
+  expect(vehicles[0]).toBeTruthy();
+  await chooseOption(page, "Kendaraan", vehicles[0]!, vehicle);
 }
 
 export async function fillLabourLine(
@@ -47,7 +49,7 @@ export async function fillLabourLine(
   }
   await page.getByLabel("Harga satuan").first().fill(values.unitPrice);
   if (values.mechanic) {
-    await page.getByLabel("Mekanik").first().selectOption({ label: values.mechanic });
+    await chooseOption(page, "Mekanik", values.mechanic);
   }
 }
 
@@ -63,10 +65,12 @@ export async function addPartLine(
   },
 ): Promise<void> {
   await page.getByRole("button", { name: "Tambah suku cadang" }).click();
-  await page
-    .getByLabel("Suku cadang")
-    .last()
-    .selectOption({ label: `${values.sku} · ${values.name}` });
+  await chooseOption(
+    page,
+    "Suku cadang",
+    `${values.sku} · ${values.name}`,
+    page.getByLabel("Suku cadang").last(),
+  );
   await page.getByLabel("Kuantitas").last().fill(values.quantity);
   if (values.unitPrice) {
     await page.getByLabel("Harga satuan").last().fill(values.unitPrice);
@@ -75,11 +79,12 @@ export async function addPartLine(
     await page.getByLabel("Diskon baris").last().fill(values.discount);
   }
   if (values.reasonCode) {
-    await page
-      .getByRole("region", { name: "Baris transaksi" })
-      .getByLabel("Alasan override")
-      .last()
-      .selectOption({ label: values.reasonCode });
+    await chooseOption(
+      page,
+      "Alasan override",
+      values.reasonCode,
+      page.getByRole("region", { name: "Baris transaksi" }).getByLabel("Alasan override").last(),
+    );
   }
 }
 

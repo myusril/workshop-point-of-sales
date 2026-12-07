@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { createCustomerAction, updateCustomerAction } from "@/app/(backoffice)/customers/actions";
 import { FormFeedback, FieldError } from "@/components/form-feedback";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { DialogShell } from "@/components/dialog-shell";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -196,7 +196,7 @@ export function CustomerDialog({
         {showIcon ? <Plus className="size-4" aria-hidden /> : null}
         {label}
       </Button>
-      <Dialog
+      <DialogShell
         open={open}
         onOpenChange={setOpen}
         title={
@@ -213,7 +213,7 @@ export function CustomerDialog({
         {open ? (
           <CustomerForm mode={mode} customer={customer} onDone={() => setOpen(false)} />
         ) : null}
-      </Dialog>
+      </DialogShell>
     </>
   );
 }

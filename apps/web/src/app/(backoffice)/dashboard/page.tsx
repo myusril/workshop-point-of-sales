@@ -63,31 +63,30 @@ export default async function DashboardPage() {
 
       {activeOutlet ? (
         <>
-          <section
-            aria-label={messages.dashboard.contextLabel}
-            className="overflow-hidden rounded-xl border bg-card shadow-sm"
-          >
-            <dl className="grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              <div className="p-4">
-                <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                  <Building className="size-3.5" aria-hidden />
-                  {messages.dashboard.activeOutlet}
-                </dt>
-                <dd className="mt-1 truncate text-sm font-semibold">{activeOutlet.name}</dd>
-              </div>
-              <div className="p-4">
-                <dt className="text-xs font-medium text-muted-foreground">
-                  {messages.dashboard.role}
-                </dt>
-                <dd className="mt-1 text-sm font-semibold">{roleLabel}</dd>
-              </div>
-              <div className="p-4">
-                <dt className="text-xs font-medium text-muted-foreground">
-                  {messages.dashboard.localDate}
-                </dt>
-                <dd className="mt-1 text-sm font-semibold tabular-nums">{formatToday()}</dd>
-              </div>
-            </dl>
+          <section aria-label={messages.dashboard.contextLabel}>
+            <Card className="gap-0 overflow-hidden">
+              <dl className="grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                <div className="p-4">
+                  <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                    <Building className="size-3.5" aria-hidden />
+                    {messages.dashboard.activeOutlet}
+                  </dt>
+                  <dd className="mt-1 truncate text-sm font-semibold">{activeOutlet.name}</dd>
+                </div>
+                <div className="p-4">
+                  <dt className="text-xs font-medium text-muted-foreground">
+                    {messages.dashboard.role}
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold">{roleLabel}</dd>
+                </div>
+                <div className="p-4">
+                  <dt className="text-xs font-medium text-muted-foreground">
+                    {messages.dashboard.localDate}
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold tabular-nums">{formatToday()}</dd>
+                </div>
+              </dl>
+            </Card>
           </section>
 
           <div className="grid gap-6 lg:grid-cols-3">
@@ -234,22 +233,21 @@ export default async function DashboardPage() {
             </Card>
           </div>
 
-          <section
-            aria-label={messages.dashboard.foundationTitle}
-            className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="size-4 text-success" aria-hidden />
-              <h2 className="text-sm font-semibold">{messages.dashboard.foundationTitle}</h2>
-            </div>
-            <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
-              {Object.values(messages.dashboard.foundationItems).map((item) => (
-                <li key={item} className="flex items-center gap-1.5">
-                  <Check className="size-3.5 text-success" aria-hidden />
-                  {item}
-                </li>
-              ))}
-            </ul>
+          <section aria-label={messages.dashboard.foundationTitle}>
+            <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="size-4 text-success" aria-hidden />
+                <h2 className="text-sm font-semibold">{messages.dashboard.foundationTitle}</h2>
+              </div>
+              <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+                {Object.values(messages.dashboard.foundationItems).map((item) => (
+                  <li key={item} className="flex items-center gap-1.5">
+                    <Check className="size-3.5 text-success" aria-hidden />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </Card>
           </section>
         </>
       ) : (

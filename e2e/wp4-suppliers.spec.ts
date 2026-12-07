@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { authFile } from "./support/paths";
+import { expectAlertDialog, toggleTheme } from "./support/ui-library";
 import { createSupplier, uniqueSuffix } from "./support/purchasing";
 
 test.describe.configure({ timeout: 75_000 });
@@ -48,15 +49,13 @@ test.describe("WP4 suppliers", () => {
       await expect(page.getByText(`Kontak Ubah ${suffix}`).first()).toBeVisible();
 
       await page.getByRole("button", { name: "Nonaktifkan supplier" }).click();
-      let dialog = page.getByRole("dialog");
-      await expect(dialog).toBeVisible();
+      let dialog = await expectAlertDialog(page);
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();
       const deactivateTrigger = page.getByRole("button", { name: "Nonaktifkan supplier" });
       await expect(deactivateTrigger).toBeFocused();
       await deactivateTrigger.click();
-      dialog = page.getByRole("dialog");
-      await expect(dialog).toBeVisible();
+      dialog = await expectAlertDialog(page);
       await dialog.getByRole("button", { name: "Nonaktifkan supplier" }).click();
       await expect(page.getByText("Supplier ini nonaktif.")).toBeVisible();
       await expect(page.getByRole("button", { name: "Nonaktifkan supplier" })).toHaveCount(0);
@@ -83,7 +82,7 @@ test.describe("WP4 suppliers", () => {
             document.documentElement.classList.contains("dark"),
           );
           if (isDark !== dark) {
-            await page.getByRole("button", { name: "Ganti tema terang atau gelap" }).click();
+            await toggleTheme(page);
           }
           expect(
             await page.evaluate(() => document.documentElement.classList.contains("dark")),

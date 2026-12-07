@@ -11,9 +11,18 @@ import {
 import { formatNumber } from "@/lib/format";
 import { messages } from "@/lib/messages";
 import { Button } from "@/components/ui/button";
+import { Command, CommandEmpty, CommandItem, CommandList } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { StatusAlert } from "@/components/status-alert";
 
 export function CustomerVehiclePicker({
   initialCustomers,
@@ -34,6 +43,7 @@ export function CustomerVehiclePicker({
   const [searchPending, startSearch] = useTransition();
   const [loadingVehicles, setLoadingVehicles] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [customerResultsOpen, setCustomerResultsOpen] = useState(false);
   const vehicleRequest = useRef(0);
 
   function loadVehicles(customer: CustomerOption) {
@@ -129,88 +139,105 @@ export function CustomerVehiclePicker({
         </div>
       ) : (
         <>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <Label htmlFor="transaction-customer-search">
-                {messages.transactions.create.customerSearchLabel}
-              </Label>
-              <Input
-                id="transaction-customer-search"
-                type="search"
-                value={query}
-                maxLength={120}
-                placeholder={messages.transactions.create.customerSearchPlaceholder}
-                onChange={(event) => setQuery(event.target.value)}
-              />
+          <Popover open={customerResultsOpen} onOpenChange={setCustomerResultsOpen}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <Label htmlFor="transaction-customer-search">
+                  {messages.transactions.create.customerSearchLabel}
+                </Label>
+                <Input
+                  id="transaction-customer-search"
+                  type="search"
+                  value={query}
+                  maxLength={120}
+                  placeholder={messages.transactions.create.customerSearchPlaceholder}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              </div>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={searchPending}
+                  onClick={() => {
+                    runSearch();
+                  }}
+                >
+                  {searchPending ? (
+                    <LoaderCircle className="size-4 animate-spin" aria-hidden />
+                  ) : (
+                    <Search className="size-4" aria-hidden />
+                  )}
+                  {messages.transactions.create.customerSearchButton}
+                </Button>
+              </PopoverTrigger>
             </div>
-            <Button type="button" variant="outline" disabled={searchPending} onClick={runSearch}>
-              {searchPending ? (
-                <LoaderCircle className="size-4 animate-spin" aria-hidden />
-              ) : (
-                <Search className="size-4" aria-hidden />
-              )}
-              {messages.transactions.create.customerSearchButton}
-            </Button>
-          </div>
-
-          {customers.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {query
-                ? messages.transactions.create.customerEmpty
-                : messages.transactions.create.customerNoResults}
-            </p>
-          ) : (
-            <ul
+            <PopoverContent
+              align="start"
+              className="w-(--radix-popover-trigger-width) p-0"
               aria-label={messages.transactions.create.customerResultsLabel}
-              className="max-h-56 divide-y overflow-y-auto rounded-lg border bg-card"
             >
-              {customers.map((customer) => (
-                <li key={customer.id}>
-                  <button
-                    type="button"
-                    onClick={() => chooseCustomer(customer)}
-                    className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
-                  >
-                    <span className="font-medium">{customer.name}</span>
-                    <span className="text-xs tabular-nums text-muted-foreground">
-                      {customer.phone || messages.common.notAvailable}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+              <Command shouldFilter={false}>
+                <CommandList>
+                  <CommandEmpty>
+                    {searchPending
+                      ? messages.common.loading
+                      : query
+                        ? messages.transactions.create.customerEmpty
+                        : messages.transactions.create.customerNoResults}
+                  </CommandEmpty>
+                  {customers.map((customer) => (
+                    <CommandItem
+                      key={customer.id}
+                      value={`${customer.name} ${customer.phone ?? ""}`}
+                      onSelect={() => {
+                        chooseCustomer(customer);
+                        setCustomerResultsOpen(false);
+                      }}
+                      className="justify-between"
+                    >
+                      <span className="font-medium">{customer.name}</span>
+                      <span className="text-xs tabular-nums text-muted-foreground">
+                        {customer.phone || messages.common.notAvailable}
+                      </span>
+                    </CommandItem>
+                  ))}
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
         </>
       )}
 
-      {searchError ? (
-        <p role="alert" className="text-sm text-destructive-text">
-          {searchError}
-        </p>
-      ) : null}
+      {searchError ? <StatusAlert tone="error">{searchError}</StatusAlert> : null}
 
       <div className="space-y-1.5 sm:max-w-md">
         <Label htmlFor="transaction-vehicle">{messages.transactions.create.vehicleLabel}</Label>
         <Select
-          id="transaction-vehicle"
           value={selectedVehicleId}
           disabled={!selectedCustomer || loadingVehicles || vehicles.length === 0}
-          onChange={(event) => {
-            const vehicle = vehicles.find((item) => item.id === event.target.value) ?? null;
+          onValueChange={(value) => {
+            const vehicle = vehicles.find((item) => item.id === value) ?? null;
             onVehicleChange(vehicle);
           }}
         >
-          <option value="">
-            {loadingVehicles
-              ? messages.transactions.create.vehicleLoading
-              : messages.transactions.create.vehiclePlaceholder}
-          </option>
-          {vehicles.map((vehicle) => (
-            <option key={vehicle.id} value={vehicle.id}>
-              {[vehicle.plateNumber, vehicle.make, vehicle.model].filter(Boolean).join(" · ")}
-              {vehicle.lastOdometer === null ? "" : ` · ${formatNumber(vehicle.lastOdometer)} km`}
-            </option>
-          ))}
+          <SelectTrigger id="transaction-vehicle" className="h-10 w-full">
+            <SelectValue
+              placeholder={
+                loadingVehicles
+                  ? messages.transactions.create.vehicleLoading
+                  : messages.transactions.create.vehiclePlaceholder
+              }
+            />
+          </SelectTrigger>
+          <SelectContent>
+            {vehicles.map((vehicle) => (
+              <SelectItem key={vehicle.id} value={vehicle.id}>
+                {[vehicle.plateNumber, vehicle.make, vehicle.model].filter(Boolean).join(" · ")}
+                {vehicle.lastOdometer === null ? "" : ` · ${formatNumber(vehicle.lastOdometer)} km`}
+              </SelectItem>
+            ))}
+          </SelectContent>
         </Select>
         {selectedCustomer && !loadingVehicles && vehicles.length === 0 ? (
           <p className="text-xs text-muted-foreground">

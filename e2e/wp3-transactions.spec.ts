@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { authFile } from "./support/paths";
+import { chooseOption, toggleTheme } from "./support/ui-library";
 import { E2E_CUSTOMERS, E2E_MECHANICS, E2E_OUTLETS, E2E_PARTS } from "./support/fixtures";
 import {
   E2E_BASE_URL,
@@ -66,13 +67,12 @@ test.describe("WP3 transactions", () => {
     await page.getByLabel("Cari suku cadang").fill("TIDAK-ADA-E2E");
     await expect(page.getByText("Tidak ada hasil untuk pencarian ini.")).toBeVisible();
     await page.getByLabel("Cari suku cadang").fill(E2E_PARTS.oil.sku);
-    await expect(
-      page.getByLabel("Suku cadang").last().locator("option", { hasText: E2E_PARTS.oil.name }),
-    ).toHaveCount(1);
-    await page
-      .getByLabel("Suku cadang")
-      .last()
-      .selectOption({ label: `${E2E_PARTS.oil.sku} · ${E2E_PARTS.oil.name}` });
+    await chooseOption(
+      page,
+      "Suku cadang",
+      `${E2E_PARTS.oil.sku} · ${E2E_PARTS.oil.name}`,
+      page.getByLabel("Suku cadang").last(),
+    );
     await expect(page.getByText(/Tersedia/).last()).toBeVisible();
     await page.getByLabel("Kuantitas").last().fill("1");
     await page.getByRole("button", { name: "Hapus baris 1" }).click();
@@ -94,21 +94,21 @@ test.describe("WP3 transactions", () => {
     await page.getByLabel("Cari suku cadang").fill("TIDAK-ADA-E2E");
     await expect(page.getByText("Tidak ada hasil untuk pencarian ini.")).toBeVisible();
     await page.getByLabel("Cari suku cadang").fill(E2E_PARTS.oil.sku);
-    await expect(
-      page.getByLabel("Suku cadang").last().locator("option", { hasText: E2E_PARTS.oil.name }),
-    ).toHaveCount(1);
-    await page
-      .getByLabel("Suku cadang")
-      .last()
-      .selectOption({ label: `${E2E_PARTS.oil.sku} · ${E2E_PARTS.oil.name}` });
+    await chooseOption(
+      page,
+      "Suku cadang",
+      `${E2E_PARTS.oil.sku} · ${E2E_PARTS.oil.name}`,
+      page.getByLabel("Suku cadang").last(),
+    );
     await page.getByLabel("Kuantitas").last().fill("1");
     await page.getByLabel("Harga satuan").last().fill("90000");
     await page.getByLabel("Diskon baris").last().fill("5000");
-    await page
-      .getByRole("region", { name: "Baris transaksi" })
-      .getByLabel("Alasan override")
-      .last()
-      .selectOption({ label: "Promosi" });
+    await chooseOption(
+      page,
+      "Alasan override",
+      "Promosi",
+      page.getByRole("region", { name: "Baris transaksi" }).getByLabel("Alasan override").last(),
+    );
     const { invoice } = await submitTransaction(page);
 
     await expect(page.getByRole("heading", { name: invoice, level: 1 })).toBeVisible();
@@ -178,7 +178,10 @@ test.describe("WP3 transactions", () => {
       await route.continue();
     });
     await page.goto("/dashboard");
-    await page.getByRole("link", { name: "Transaksi", exact: true }).click();
+    await page
+      .getByRole("navigation", { name: "Navigasi utama" })
+      .getByRole("link", { name: "Transaksi", exact: true })
+      .click();
     await expect(page.getByText("Memuat transaksi…")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Transaksi", level: 1 })).toBeVisible();
   });
@@ -188,8 +191,7 @@ test.describe("WP3 transactions", () => {
     await page.goto("/transactions");
     await expect(page.getByRole("heading", { name: "Transaksi", level: 1 })).toBeVisible();
 
-    const toggle = page.getByRole("button", { name: "Ganti tema terang atau gelap" });
-    await toggle.click();
+    await toggleTheme(page);
     await expect(page.locator("html")).toHaveClass(/dark/);
     const wideOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 1,
@@ -210,7 +212,11 @@ test.describe("WP3 cashier guard", () => {
 
   test("cashier creates a transaction but cannot void or override", async ({ page }) => {
     await page.goto("/transactions/new");
-    await expect(page.getByRole("link", { name: "Transaksi", exact: true })).toBeVisible();
+    await expect(
+      page
+        .getByRole("navigation", { name: "Navigasi utama" })
+        .getByRole("link", { name: "Transaksi", exact: true }),
+    ).toBeVisible();
     await expect(page.getByLabel("Alasan override stok")).toHaveCount(0);
     await expect(page.getByLabel("Diskon transaksi")).toHaveCount(0);
     await expect(page.getByText("Harga dan diskon mengikuti katalog.")).toBeVisible();
@@ -223,7 +229,12 @@ test.describe("WP3 cashier guard", () => {
     await expect(page.getByRole("button", { name: "Batalkan transaksi" })).toHaveCount(0);
     await page.getByRole("button", { name: "Tambah pembayaran" }).click();
     const paymentDialog = page.getByRole("dialog");
-    await paymentDialog.getByLabel("Metode pembayaran").selectOption("transfer");
+    await chooseOption(
+      page,
+      "Metode pembayaran",
+      "Transfer",
+      paymentDialog.getByLabel("Metode pembayaran"),
+    );
     await paymentDialog.getByLabel("Nominal pembayaran").fill("50000");
     await paymentDialog.getByLabel("Referensi pembayaran").fill("REF-KASIR-E2E");
     await paymentDialog.getByRole("button", { name: "Simpan pembayaran" }).click();
@@ -237,7 +248,11 @@ test.describe("WP3 mechanic guard", () => {
 
   test("mechanic sees only assigned labour and no financial pages", async ({ page, browser }) => {
     await page.goto("/dashboard");
-    await expect(page.getByRole("link", { name: "Transaksi", exact: true })).toHaveCount(0);
+    await expect(
+      page
+        .getByRole("navigation", { name: "Navigasi utama" })
+        .getByRole("link", { name: "Transaksi", exact: true }),
+    ).toHaveCount(0);
 
     const ownerContext = await browser.newContext({
       storageState: authFile("owner"),

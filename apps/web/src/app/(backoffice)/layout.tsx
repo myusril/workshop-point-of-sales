@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { AppShell } from "@/components/app-shell";
 
@@ -7,6 +8,8 @@ export const dynamic = "force-dynamic";
 export default async function BackofficeLayout({ children }: { children: React.ReactNode }) {
   const context = await getBackofficeContext();
   if (!context) redirect("/login");
+
+  const sidebarState = (await cookies()).get("sidebar_state")?.value;
 
   return (
     <AppShell
@@ -17,6 +20,7 @@ export default async function BackofficeLayout({ children }: { children: React.R
       outlets={context.outlets}
       activeOutlet={context.activeOutlet}
       demoMode={process.env.NEXT_PUBLIC_DEMO_MODE === "true"}
+      defaultSidebarOpen={sidebarState !== "false"}
     >
       {children}
     </AppShell>

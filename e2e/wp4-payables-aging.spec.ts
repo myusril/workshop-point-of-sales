@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { authFile } from "./support/paths";
+import { chooseOption } from "./support/ui-library";
 import {
   createPayable,
   createPurchaseOrder,
@@ -101,7 +102,7 @@ test.describe("WP4 payables, payments, and aging", () => {
     await expect(page.getByRole("row", { name: new RegExp(currentInvoice) })).toBeVisible();
     await expect(page.getByRole("row", { name: new RegExp(invoiceOne) })).toHaveCount(0);
 
-    await page.getByLabel("Filter bucket aging").selectOption("overdue_1_30");
+    await chooseOption(page, "Filter bucket aging", "1–30 hari");
     await page.getByRole("button", { name: "Terapkan filter" }).click();
     await expect(page).toHaveURL(/bucket=overdue_1_30/);
     await expect(page.getByRole("row", { name: new RegExp(overdueInvoice) })).toBeVisible();

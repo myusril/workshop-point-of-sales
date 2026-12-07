@@ -1,9 +1,10 @@
 import { router } from "expo-router";
-import { ActivityIndicator, RefreshControl, ScrollView } from "react-native";
+import { RefreshControl, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Box } from "@/components/ui/box";
 import { Button, ButtonText } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { HStack } from "@/components/ui/hstack";
+import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
 import { EmptyState, ErrorState } from "@/components/app/screen";
@@ -34,7 +35,7 @@ export default function TillHomeRoute() {
         }
         keyboardShouldPersistTaps="handled"
       >
-        <Box className="rounded-2xl border border-border bg-card p-5">
+        <Card className="gap-0 rounded-2xl p-5">
           <VStack space="xs">
             <Text className="text-sm text-muted-foreground">Outlet aktif</Text>
             <Text className="text-xl font-semibold text-card-foreground">
@@ -42,7 +43,7 @@ export default function TillHomeRoute() {
             </Text>
             <Text className="text-sm text-muted-foreground">{outlet?.code ?? ""}</Text>
           </VStack>
-        </Box>
+        </Card>
 
         {outlets.length > 1 ? (
           <VStack space="sm">
@@ -66,7 +67,7 @@ export default function TillHomeRoute() {
 
         <VStack space="sm">
           <Text className="text-sm font-medium text-muted-foreground">Printer</Text>
-          <Box className="rounded-2xl border border-border bg-card p-4">
+          <Card className="gap-0 rounded-2xl p-4">
             <HStack className="items-center justify-between gap-3">
               <VStack space="xs" className="flex-1">
                 <Text className="text-base text-card-foreground">
@@ -86,7 +87,7 @@ export default function TillHomeRoute() {
                 <ButtonText>Atur</ButtonText>
               </Button>
             </HStack>
-          </Box>
+          </Card>
         </VStack>
 
         <Button
@@ -106,7 +107,7 @@ export default function TillHomeRoute() {
 
         {recent.isPending ? (
           <VStack className="items-center py-8">
-            <ActivityIndicator />
+            <Spinner />
           </VStack>
         ) : recent.isError ? (
           <ErrorState message="Gagal memuat transaksi." onRetry={() => recent.refetch()} />

@@ -27,7 +27,7 @@ import {
   resolveReportOutlet,
 } from "@/components/reports/filters";
 import { guardReport, loadReport } from "@/components/reports/guard";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import {
   Table,
   TableBody,
@@ -118,7 +118,9 @@ export default async function DailySalesReportPage({
         actions={<ExportLink href={exportHref} />}
       />
 
-      {invalid ? <Alert variant="warning">{messages.reports.common.invalidFilters}</Alert> : null}
+      {invalid ? (
+        <StatusAlert tone="warning">{messages.reports.common.invalidFilters}</StatusAlert>
+      ) : null}
 
       <ReportFilterPanel>
         {context.isOwner ? (

@@ -34,6 +34,8 @@
     "retention:report": "node --env-file-if-exists=.env --import tsx scripts/retention-report.ts",
     "license:audit": "node scripts/license-audit.mjs",
     "license:notices": "node scripts/generate-notices.mjs",
+    "ui:guard": "node scripts/ui-library-guard.mjs",
+    "ui:guard:test": "node scripts/ui-library-guard.mjs --self-test",
     "check": "sh scripts/check.sh",
     "mobile:prebuild": "npm run prebuild --workspace @workshop/mobile --if-present",
     "mobile:android": "npm run android --workspace @workshop/mobile --if-present",

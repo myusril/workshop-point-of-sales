@@ -31,7 +31,7 @@ import {
 } from "@/components/reports/filters";
 import { guardReport, loadReport } from "@/components/reports/guard";
 import { paymentMethodLabel, revenueLineTypeLabel } from "@/components/reports/labels";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import {
   Table,
   TableBody,
@@ -200,7 +200,9 @@ export default async function RevenueReportPage({ searchParams }: { searchParams
         actions={<ExportLink href={exportHref} />}
       />
 
-      {invalid ? <Alert variant="warning">{messages.reports.common.invalidFilters}</Alert> : null}
+      {invalid ? (
+        <StatusAlert tone="warning">{messages.reports.common.invalidFilters}</StatusAlert>
+      ) : null}
 
       <ReportFilterPanel>
         {context.isOwner ? (

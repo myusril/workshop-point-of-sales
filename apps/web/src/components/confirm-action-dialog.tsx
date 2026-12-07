@@ -7,7 +7,16 @@ import { IDLE_ACTION_STATE, type ActionState } from "@/lib/action-result";
 import { messages } from "@/lib/messages";
 import { FormFeedback } from "@/components/form-feedback";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 type ConfirmActionDialogProps = {
   action: (
@@ -50,18 +59,24 @@ export function ConfirmActionDialog({
   }, [state, router]);
 
   return (
-    <>
-      <Button type="button" variant={triggerVariant} size="sm" onClick={() => setOpen(true)}>
-        {triggerLabel}
-      </Button>
-      <Dialog open={open} onOpenChange={setOpen} title={title} description={description}>
-        {open ? (
-          <form action={formAction} className="space-y-4">
-            {Object.entries(hidden).map(([name, value]) => (
-              <input key={name} type="hidden" name={name} value={value} />
-            ))}
-            <FormFeedback state={state} />
-            <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogTrigger asChild>
+        <Button type="button" variant={triggerVariant} size="sm" onClick={() => setOpen(true)}>
+          {triggerLabel}
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <form action={formAction} className="space-y-4">
+          {Object.entries(hidden).map(([name, value]) => (
+            <input key={name} type="hidden" name={name} value={value} />
+          ))}
+          <FormFeedback state={state} />
+          <AlertDialogFooter>
+            <AlertDialogCancel asChild>
               <Button
                 type="button"
                 variant="outline"
@@ -70,20 +85,20 @@ export function ConfirmActionDialog({
               >
                 {messages.common.cancel}
               </Button>
-              <Button type="submit" variant={confirmVariant} disabled={pending} aria-busy={pending}>
-                {pending ? (
-                  <>
-                    <LoaderCircle className="size-4 animate-spin" aria-hidden />
-                    {messages.common.saving}
-                  </>
-                ) : (
-                  confirmLabel
-                )}
-              </Button>
-            </div>
-          </form>
-        ) : null}
-      </Dialog>
-    </>
+            </AlertDialogCancel>
+            <Button type="submit" variant={confirmVariant} disabled={pending} aria-busy={pending}>
+              {pending ? (
+                <>
+                  <LoaderCircle className="size-4 animate-spin" aria-hidden />
+                  {messages.common.saving}
+                </>
+              ) : (
+                confirmLabel
+              )}
+            </Button>
+          </AlertDialogFooter>
+        </form>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

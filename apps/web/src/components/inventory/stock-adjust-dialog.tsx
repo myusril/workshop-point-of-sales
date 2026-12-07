@@ -9,9 +9,9 @@ import { formatMoney, formatQuantity, moneyInputValue } from "@/lib/format";
 import { messages } from "@/lib/messages";
 import { adjustStockAction } from "@/app/(backoffice)/inventory/actions";
 import { FormFeedback } from "@/components/form-feedback";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { DialogShell } from "@/components/dialog-shell";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -124,11 +124,11 @@ function AdjustForm({ row, onDone }: { row: StockRow; onDone: () => void }) {
       </div>
 
       {conflict ? (
-        <Alert variant="error" role="alert" title={messages.inventory.adjust.insufficientTitle}>
+        <StatusAlert tone="error" title={messages.inventory.adjust.insufficientTitle}>
           {messages.inventory.adjust.insufficientDescription
             .replace("{available}", formatQuantity(conflict.available))
             .replace("{requested}", formatQuantity(conflict.requested))}
-        </Alert>
+        </StatusAlert>
       ) : (
         <FormFeedback state={state} />
       )}
@@ -161,7 +161,7 @@ export function StockAdjustDialog({ row }: { row: StockRow }) {
         <SlidersHorizontal className="size-4" aria-hidden />
         {messages.inventory.stock.adjust}
       </Button>
-      <Dialog
+      <DialogShell
         open={open}
         onOpenChange={setOpen}
         title={messages.inventory.adjust.title}
@@ -169,7 +169,7 @@ export function StockAdjustDialog({ row }: { row: StockRow }) {
         size="lg"
       >
         {open ? <AdjustForm row={row} onDone={() => setOpen(false)} /> : null}
-      </Dialog>
+      </DialogShell>
     </>
   );
 }

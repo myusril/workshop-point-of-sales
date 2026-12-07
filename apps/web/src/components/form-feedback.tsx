@@ -1,21 +1,13 @@
 import { fieldError, type ActionState } from "@/lib/action-result";
 import { messages } from "@/lib/messages";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 
 export function FormFeedback({ state }: { state: ActionState }) {
   if (state.status === "error") {
-    return (
-      <Alert variant="error" role="alert">
-        {state.message}
-      </Alert>
-    );
+    return <StatusAlert tone="error">{state.message}</StatusAlert>;
   }
   if (state.status === "success") {
-    return (
-      <Alert variant="success" role="status">
-        {state.message ?? messages.common.saved}
-      </Alert>
-    );
+    return <StatusAlert tone="success">{state.message ?? messages.common.saved}</StatusAlert>;
   }
   return null;
 }

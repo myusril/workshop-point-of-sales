@@ -4,21 +4,30 @@ import { Download, RotateCcw, Search } from "lucide-react";
 import type { OutletSummary } from "@workshop/contracts";
 import { apiErrorMessage } from "@/lib/api-errors";
 import { messages } from "@/lib/messages";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export function ReportFilterPanel({ children }: { children: ReactNode }) {
   return (
-    <form
-      method="get"
-      className="grid gap-3 rounded-xl border bg-card p-3 shadow-sm md:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]"
-    >
-      {children}
-    </form>
+    <Card className="p-3">
+      <form
+        method="get"
+        className="grid gap-3 md:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]"
+      >
+        {children}
+      </form>
+    </Card>
   );
 }
 
@@ -41,13 +50,18 @@ export function OwnerOutletField({ outlets, value }: { outlets: OutletSummary[];
   return (
     <div className="space-y-1.5">
       <Label htmlFor="report-outlet">{messages.reports.common.outletLabel}</Label>
-      <Select id="report-outlet" name="outletId" defaultValue={value}>
-        <option value="all">{messages.reports.common.consolidated}</option>
-        {outlets.map((outlet) => (
-          <option key={outlet.id} value={outlet.id}>
-            {outlet.code} · {outlet.name}
-          </option>
-        ))}
+      <Select name="outletId" defaultValue={value}>
+        <SelectTrigger id="report-outlet" className="h-10 w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">{messages.reports.common.consolidated}</SelectItem>
+          {outlets.map((outlet) => (
+            <SelectItem key={outlet.id} value={outlet.id}>
+              {outlet.code} · {outlet.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
       </Select>
     </div>
   );
@@ -55,31 +69,23 @@ export function OwnerOutletField({ outlets, value }: { outlets: OutletSummary[];
 
 export function IncludeVoidField({ checked }: { checked: boolean }) {
   return (
-    <label className="flex min-h-11 items-center gap-2 self-end text-sm">
-      <input
-        type="checkbox"
-        name="includeVoid"
-        value="true"
-        defaultChecked={checked}
-        className="size-4 rounded border-input accent-[hsl(var(--primary))]"
-      />
-      {messages.reports.common.includeVoid}
-    </label>
+    <div className="flex min-h-11 items-center gap-2 self-end text-sm">
+      <Checkbox id="report-include-void" name="includeVoid" value="true" defaultChecked={checked} />
+      <Label htmlFor="report-include-void" className="font-normal">
+        {messages.reports.common.includeVoid}
+      </Label>
+    </div>
   );
 }
 
 export function LowStockField({ checked }: { checked: boolean }) {
   return (
-    <label className="flex min-h-11 items-center gap-2 self-end text-sm">
-      <input
-        type="checkbox"
-        name="lowStock"
-        value="true"
-        defaultChecked={checked}
-        className="size-4 rounded border-input accent-[hsl(var(--primary))]"
-      />
-      {messages.reports.stock.lowStock}
-    </label>
+    <div className="flex min-h-11 items-center gap-2 self-end text-sm">
+      <Checkbox id="report-low-stock" name="lowStock" value="true" defaultChecked={checked} />
+      <Label htmlFor="report-low-stock" className="font-normal">
+        {messages.reports.stock.lowStock}
+      </Label>
+    </div>
   );
 }
 
@@ -137,9 +143,9 @@ export function ReportKpi({ label, value }: { label: string; value: string }) {
 
 export function ReportSummary({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border bg-card px-4 py-3 text-sm shadow-sm">
+    <Card className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-sm">
       {children}
-    </div>
+    </Card>
   );
 }
 
@@ -189,13 +195,13 @@ export function ShareBar({
 
 export function ReportError({ code, retryHref }: { code: string; retryHref?: string }) {
   return (
-    <Alert variant="error" title={messages.errors.dashboardTitle}>
+    <StatusAlert tone="error" title={messages.errors.dashboardTitle}>
       <p>{apiErrorMessage(code)}</p>
       {retryHref ? (
         <Button asChild variant="outline" size="sm" className="mt-2">
           <Link href={retryHref}>{messages.reports.common.retry}</Link>
         </Button>
       ) : null}
-    </Alert>
+    </StatusAlert>
   );
 }

@@ -1,5 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { messages } from "@/lib/messages";
+import { Card } from "@/components/ui/card";
 
 export default function TransactionsLoading() {
   return (
@@ -11,13 +12,13 @@ export default function TransactionsLoading() {
         <Skeleton className="h-4 w-80 max-w-full" />
       </div>
       <Skeleton className="h-36 w-full" />
-      <div className="space-y-2 rounded-xl border bg-card p-4">
+      <Card className="space-y-2 p-4 gap-0">
         <Skeleton className="h-9 w-full" />
         <Skeleton className="h-12 w-full" />
         <Skeleton className="h-12 w-full" />
         <Skeleton className="h-12 w-full" />
         <Skeleton className="h-12 w-full" />
-      </div>
+      </Card>
     </div>
   );
 }

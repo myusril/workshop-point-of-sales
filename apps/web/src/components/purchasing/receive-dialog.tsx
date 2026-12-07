@@ -8,9 +8,9 @@ import { createGoodsReceiptAction } from "@/app/(backoffice)/purchasing/actions"
 import { IDLE_ACTION_STATE, type ActionState } from "@/lib/action-result";
 import { formatQuantity } from "@/lib/format";
 import { messages } from "@/lib/messages";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { DialogShell } from "@/components/dialog-shell";
 import { FormFeedback } from "@/components/form-feedback";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -189,18 +189,10 @@ function ReceiveForm({
         />
       </div>
 
-      {clientError ? (
-        <Alert variant="error" role="alert">
-          {clientError}
-        </Alert>
-      ) : null}
+      {clientError ? <StatusAlert tone="error">{clientError}</StatusAlert> : null}
 
       {violations ? (
-        <Alert
-          variant="error"
-          role="alert"
-          title={messages.purchasing.orders.receive.exceedsServer}
-        >
+        <StatusAlert tone="error" title={messages.purchasing.orders.receive.exceedsServer}>
           <ul className="list-disc space-y-1 pl-4">
             {violations.map((line) => (
               <li key={line.purchaseOrderLineId}>
@@ -211,7 +203,7 @@ function ReceiveForm({
               </li>
             ))}
           </ul>
-        </Alert>
+        </StatusAlert>
       ) : (
         <FormFeedback state={state} />
       )}
@@ -251,7 +243,7 @@ export function ReceiveDialog({ purchaseOrder }: { purchaseOrder: PurchaseOrderD
         <PackagePlus className="size-4" aria-hidden />
         {messages.purchasing.orders.detail.receive}
       </Button>
-      <Dialog
+      <DialogShell
         open={open}
         onOpenChange={setOpen}
         title={messages.purchasing.orders.receive.title}
@@ -259,7 +251,7 @@ export function ReceiveDialog({ purchaseOrder }: { purchaseOrder: PurchaseOrderD
         size="xl"
       >
         {open ? <ReceiveForm purchaseOrder={purchaseOrder} onDone={() => setOpen(false)} /> : null}
-      </Dialog>
+      </DialogShell>
     </>
   );
 }

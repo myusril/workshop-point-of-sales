@@ -9,7 +9,8 @@ import { messages } from "@/lib/messages";
 import { createMechanicAction, updateMechanicAction } from "@/app/(backoffice)/settings/actions";
 import { FormFeedback, FieldError } from "@/components/form-feedback";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DialogShell } from "@/components/dialog-shell";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -94,12 +95,11 @@ function MechanicForm({
 
       {mode === "edit" ? (
         <div className="flex items-center gap-2">
-          <input
+          <Checkbox
             id="mechanic-active"
             name="isActive"
-            type="checkbox"
+            value="true"
             defaultChecked={mechanic?.isActive ?? true}
-            className="size-4 rounded border-input accent-[hsl(var(--primary))]"
           />
           <Label htmlFor="mechanic-active">{messages.settings.mechanics.isActive}</Label>
         </div>
@@ -144,7 +144,7 @@ export function MechanicDialog({
         {showIcon ? <Wrench className="size-4" aria-hidden /> : null}
         {label}
       </Button>
-      <Dialog
+      <DialogShell
         open={open}
         onOpenChange={setOpen}
         title={
@@ -161,7 +161,7 @@ export function MechanicDialog({
         {open ? (
           <MechanicForm mode={mode} mechanic={mechanic} onDone={() => setOpen(false)} />
         ) : null}
-      </Dialog>
+      </DialogShell>
     </>
   );
 }

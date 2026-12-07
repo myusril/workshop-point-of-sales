@@ -1,14 +1,24 @@
 import { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, Alert } from "react-native";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { parseQuantity } from "@workshop/domain";
 import type { Customer, StockRow, Vehicle } from "@workshop/contracts";
-import { Box } from "@/components/ui/box";
-import { Button, ButtonText } from "@/components/ui/button";
+import { CircleAlert } from "lucide-react-native";
+import { Alert, AlertIcon, AlertText } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogBody,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+} from "@/components/ui/alert-dialog";
+import { Button, ButtonSpinner, ButtonText } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { HStack } from "@/components/ui/hstack";
 import { Input, InputField } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
 import { EmptyState, ErrorState, LoadingState, Screen } from "@/components/app/screen";
@@ -56,6 +66,7 @@ export function NewTransactionScreen() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
   const [adding, setAdding] = useState<Adding>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const bump = useCallback(() => setRevision((value) => value + 1), []);
 
@@ -178,10 +189,7 @@ export function NewTransactionScreen() {
 
   function confirmSubmit() {
     if (submitting) return;
-    Alert.alert("Transaksi final tidak dapat diubah. Simpan?", undefined, [
-      { text: "Batal", style: "cancel" },
-      { text: "Simpan", onPress: () => void submit() },
-    ]);
+    setConfirmOpen(true);
   }
 
   if (step === "customer") {
@@ -206,222 +214,253 @@ export function NewTransactionScreen() {
   }
 
   return (
-    <Screen
-      footer={
-        <Button
-          className="h-[48px]"
-          disabled={submitting || lines.length === 0}
-          onPress={confirmSubmit}
-          accessibilityLabel="Simpan transaksi"
-        >
-          {submitting ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <ButtonText>Simpan Transaksi</ButtonText>
-          )}
-        </Button>
-      }
-    >
-      <VStack space="xs">
-        <Text className="text-2xl font-bold text-foreground">Transaksi Baru</Text>
-        <Text className="text-sm text-muted-foreground">
-          {customer?.name} · {vehicle?.plateNumber}
-        </Text>
-        <HStack space="xs" className="gap-2">
-          <Button size="sm" variant="outline" className="h-8" onPress={resetToCustomer}>
-            <ButtonText>Ganti pelanggan</ButtonText>
+    <>
+      <Screen
+        footer={
+          <Button
+            className="h-[48px]"
+            disabled={submitting || lines.length === 0}
+            onPress={confirmSubmit}
+            accessibilityLabel="Simpan transaksi"
+          >
+            {submitting ? <ButtonSpinner /> : <ButtonText>Simpan Transaksi</ButtonText>}
           </Button>
-        </HStack>
-      </VStack>
-
-      <Box className="rounded-2xl border border-border bg-card p-4">
-        <VStack space="sm">
-          <Input>
-            <InputField
-              accessibilityLabel="Odometer"
-              placeholder="Odometer (km)"
-              keyboardType="number-pad"
-              value={odometer}
-              onChangeText={(value) => {
-                setOdometer(value.replace(/[^0-9]/g, ""));
-                bump();
-              }}
-            />
-          </Input>
-          {vehicle?.lastOdometer !== null &&
-          vehicle?.lastOdometer !== undefined &&
-          odometer.length > 0 &&
-          Number.parseInt(odometer, 10) < vehicle.lastOdometer ? (
-            <Text className="text-xs text-amber-600">
-              Odometer lebih kecil dari catatan terakhir.
-            </Text>
-          ) : null}
-          <Input>
-            <InputField
-              accessibilityLabel="Catatan"
-              placeholder="Catatan (opsional)"
-              value={notes}
-              onChangeText={(value) => {
-                setNotes(value.slice(0, 1000));
-                bump();
-              }}
-              multiline
-            />
-          </Input>
-        </VStack>
-      </Box>
-
-      <VStack space="sm">
-        <HStack className="items-center justify-between">
-          <Text className="text-base font-semibold text-foreground">Item</Text>
+        }
+      >
+        <VStack space="xs">
+          <Text className="text-2xl font-bold text-foreground">Transaksi Baru</Text>
+          <Text className="text-sm text-muted-foreground">
+            {customer?.name} · {vehicle?.plateNumber}
+          </Text>
           <HStack space="xs" className="gap-2">
-            <Button size="sm" variant="outline" className="h-9" onPress={() => setAdding("labour")}>
-              <ButtonText>Jasa</ButtonText>
+            <Button size="sm" variant="outline" className="h-8" onPress={resetToCustomer}>
+              <ButtonText>Ganti pelanggan</ButtonText>
             </Button>
-            <Button size="sm" variant="outline" className="h-9" onPress={() => setAdding("part")}>
-              <ButtonText>Sparepart</ButtonText>
-            </Button>
-          </HStack>
-        </HStack>
-
-        {adding === "labour" ? (
-          <LabourForm
-            onAdd={addLine}
-            onCancel={() => setAdding(null)}
-            outletId={outlet?.id ?? null}
-          />
-        ) : null}
-        {adding === "part" ? (
-          <PartForm
-            onAdd={addLine}
-            onCancel={() => setAdding(null)}
-            outletId={outlet?.id ?? null}
-          />
-        ) : null}
-
-        {lines.length === 0 ? (
-          <EmptyState message="Belum ada item. Tambahkan jasa atau sparepart." />
-        ) : (
-          lines.map((line, index) => (
-            <Box key={line.localId} className="rounded-2xl border border-border bg-card p-4">
-              <VStack space="sm">
-                <HStack className="items-start justify-between gap-3">
-                  <VStack space="xs" className="flex-1">
-                    <Text className="text-xs text-muted-foreground">
-                      {line.kind === "labour" ? "Jasa" : `Sparepart · ${line.sku}`}
-                    </Text>
-                    {line.kind === "labour" ? (
-                      <Input>
-                        <InputField
-                          accessibilityLabel={`Deskripsi item ${index + 1}`}
-                          value={line.description}
-                          onChangeText={(value) => {
-                            updateLine(line.localId, { description: value.slice(0, 200) });
-                          }}
-                        />
-                      </Input>
-                    ) : (
-                      <Text className="text-base text-card-foreground">{line.name}</Text>
-                    )}
-                  </VStack>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="h-8"
-                    onPress={() => removeLine(line.localId)}
-                    accessibilityLabel={`Hapus item ${index + 1}`}
-                  >
-                    <ButtonText>Hapus</ButtonText>
-                  </Button>
-                </HStack>
-
-                <HStack space="sm" className="gap-2">
-                  <VStack space="xs" className="flex-1">
-                    <Text className="text-xs text-muted-foreground">Qty</Text>
-                    <Input>
-                      <InputField
-                        accessibilityLabel={`Kuantitas item ${index + 1}`}
-                        keyboardType="decimal-pad"
-                        value={line.quantity}
-                        onChangeText={(value) => updateLine(line.localId, { quantity: value })}
-                      />
-                    </Input>
-                  </VStack>
-                  {line.kind === "labour" ? (
-                    <VStack space="xs" className="flex-1">
-                      <Text className="text-xs text-muted-foreground">Harga satuan</Text>
-                      <Input>
-                        <InputField
-                          accessibilityLabel={`Harga item ${index + 1}`}
-                          keyboardType="decimal-pad"
-                          value={line.unitPrice}
-                          onChangeText={(value) => updateLine(line.localId, { unitPrice: value })}
-                        />
-                      </Input>
-                    </VStack>
-                  ) : (
-                    <VStack space="xs" className="flex-1">
-                      <Text className="text-xs text-muted-foreground">Harga satuan</Text>
-                      <Text className="text-base text-card-foreground">
-                        {formatIdr(line.unitPrice)}
-                      </Text>
-                    </VStack>
-                  )}
-                </HStack>
-
-                {lineErrors[line.localId] ? (
-                  <Text className="text-sm text-destructive">{lineErrors[line.localId]}</Text>
-                ) : null}
-
-                <HStack className="justify-between">
-                  <Text className="text-xs text-muted-foreground">
-                    {line.kind === "labour" && line.mechanicId
-                      ? "Mekanik ditugaskan"
-                      : line.kind === "part"
-                        ? "Harga katalog"
-                        : "Tanpa mekanik"}
-                  </Text>
-                  <Text className="text-sm font-medium text-card-foreground">
-                    {lineTotalLabel(line)}
-                  </Text>
-                </HStack>
-              </VStack>
-            </Box>
-          ))
-        )}
-      </VStack>
-
-      <Box className="rounded-2xl border border-border bg-card p-4">
-        <VStack space="sm">
-          <HStack className="justify-between">
-            <Text className="text-sm text-muted-foreground">Subtotal</Text>
-            <Text className="text-sm text-card-foreground">
-              {totals ? formatIdr(totals.subtotal) : "—"}
-            </Text>
-          </HStack>
-          <HStack className="justify-between">
-            <Text className="text-sm text-muted-foreground">
-              PPN {taxSource?.taxRate ?? "—"}%{taxSource?.taxInclusive ? " termasuk" : ""}
-            </Text>
-            <Text className="text-sm text-card-foreground">
-              {totals ? formatIdr(totals.taxAmount) : "—"}
-            </Text>
-          </HStack>
-          <HStack className="justify-between">
-            <Text className="text-base font-semibold text-foreground">Total</Text>
-            <Text className="text-base font-semibold text-foreground">
-              {totals ? formatIdr(totals.total) : "—"}
-            </Text>
           </HStack>
         </VStack>
-      </Box>
 
-      {saveError ? (
-        <Box className="rounded-xl border border-destructive/40 bg-card p-4">
-          <Text className="text-sm text-destructive">{saveError}</Text>
-        </Box>
-      ) : null}
-    </Screen>
+        <Card className="gap-0 rounded-2xl p-4">
+          <VStack space="sm">
+            <Input>
+              <InputField
+                accessibilityLabel="Odometer"
+                placeholder="Odometer (km)"
+                keyboardType="number-pad"
+                value={odometer}
+                onChangeText={(value) => {
+                  setOdometer(value.replace(/[^0-9]/g, ""));
+                  bump();
+                }}
+              />
+            </Input>
+            {vehicle?.lastOdometer !== null &&
+            vehicle?.lastOdometer !== undefined &&
+            odometer.length > 0 &&
+            Number.parseInt(odometer, 10) < vehicle.lastOdometer ? (
+              <Text className="text-xs text-amber-600">
+                Odometer lebih kecil dari catatan terakhir.
+              </Text>
+            ) : null}
+            <Input>
+              <InputField
+                accessibilityLabel="Catatan"
+                placeholder="Catatan (opsional)"
+                value={notes}
+                onChangeText={(value) => {
+                  setNotes(value.slice(0, 1000));
+                  bump();
+                }}
+                multiline
+              />
+            </Input>
+          </VStack>
+        </Card>
+
+        <VStack space="sm">
+          <HStack className="items-center justify-between">
+            <Text className="text-base font-semibold text-foreground">Item</Text>
+            <HStack space="xs" className="gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-9"
+                onPress={() => setAdding("labour")}
+              >
+                <ButtonText>Jasa</ButtonText>
+              </Button>
+              <Button size="sm" variant="outline" className="h-9" onPress={() => setAdding("part")}>
+                <ButtonText>Sparepart</ButtonText>
+              </Button>
+            </HStack>
+          </HStack>
+
+          {adding === "labour" ? (
+            <LabourForm
+              onAdd={addLine}
+              onCancel={() => setAdding(null)}
+              outletId={outlet?.id ?? null}
+            />
+          ) : null}
+          {adding === "part" ? (
+            <PartForm
+              onAdd={addLine}
+              onCancel={() => setAdding(null)}
+              outletId={outlet?.id ?? null}
+            />
+          ) : null}
+
+          {lines.length === 0 ? (
+            <EmptyState message="Belum ada item. Tambahkan jasa atau sparepart." />
+          ) : (
+            lines.map((line, index) => (
+              <Card key={line.localId} className="gap-0 rounded-2xl p-4">
+                <VStack space="sm">
+                  <HStack className="items-start justify-between gap-3">
+                    <VStack space="xs" className="flex-1">
+                      <Text className="text-xs text-muted-foreground">
+                        {line.kind === "labour" ? "Jasa" : `Sparepart · ${line.sku}`}
+                      </Text>
+                      {line.kind === "labour" ? (
+                        <Input>
+                          <InputField
+                            accessibilityLabel={`Deskripsi item ${index + 1}`}
+                            value={line.description}
+                            onChangeText={(value) => {
+                              updateLine(line.localId, { description: value.slice(0, 200) });
+                            }}
+                          />
+                        </Input>
+                      ) : (
+                        <Text className="text-base text-card-foreground">{line.name}</Text>
+                      )}
+                    </VStack>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-8"
+                      onPress={() => removeLine(line.localId)}
+                      accessibilityLabel={`Hapus item ${index + 1}`}
+                    >
+                      <ButtonText>Hapus</ButtonText>
+                    </Button>
+                  </HStack>
+
+                  <HStack space="sm" className="gap-2">
+                    <VStack space="xs" className="flex-1">
+                      <Text className="text-xs text-muted-foreground">Qty</Text>
+                      <Input>
+                        <InputField
+                          accessibilityLabel={`Kuantitas item ${index + 1}`}
+                          keyboardType="decimal-pad"
+                          value={line.quantity}
+                          onChangeText={(value) => updateLine(line.localId, { quantity: value })}
+                        />
+                      </Input>
+                    </VStack>
+                    {line.kind === "labour" ? (
+                      <VStack space="xs" className="flex-1">
+                        <Text className="text-xs text-muted-foreground">Harga satuan</Text>
+                        <Input>
+                          <InputField
+                            accessibilityLabel={`Harga item ${index + 1}`}
+                            keyboardType="decimal-pad"
+                            value={line.unitPrice}
+                            onChangeText={(value) => updateLine(line.localId, { unitPrice: value })}
+                          />
+                        </Input>
+                      </VStack>
+                    ) : (
+                      <VStack space="xs" className="flex-1">
+                        <Text className="text-xs text-muted-foreground">Harga satuan</Text>
+                        <Text className="text-base text-card-foreground">
+                          {formatIdr(line.unitPrice)}
+                        </Text>
+                      </VStack>
+                    )}
+                  </HStack>
+
+                  {lineErrors[line.localId] ? (
+                    <Text className="text-sm text-destructive">{lineErrors[line.localId]}</Text>
+                  ) : null}
+
+                  <HStack className="justify-between">
+                    <Text className="text-xs text-muted-foreground">
+                      {line.kind === "labour" && line.mechanicId
+                        ? "Mekanik ditugaskan"
+                        : line.kind === "part"
+                          ? "Harga katalog"
+                          : "Tanpa mekanik"}
+                    </Text>
+                    <Text className="text-sm font-medium text-card-foreground">
+                      {lineTotalLabel(line)}
+                    </Text>
+                  </HStack>
+                </VStack>
+              </Card>
+            ))
+          )}
+        </VStack>
+
+        <Card className="gap-0 rounded-2xl p-4">
+          <VStack space="sm">
+            <HStack className="justify-between">
+              <Text className="text-sm text-muted-foreground">Subtotal</Text>
+              <Text className="text-sm text-card-foreground">
+                {totals ? formatIdr(totals.subtotal) : "—"}
+              </Text>
+            </HStack>
+            <HStack className="justify-between">
+              <Text className="text-sm text-muted-foreground">
+                PPN {taxSource?.taxRate ?? "—"}%{taxSource?.taxInclusive ? " termasuk" : ""}
+              </Text>
+              <Text className="text-sm text-card-foreground">
+                {totals ? formatIdr(totals.taxAmount) : "—"}
+              </Text>
+            </HStack>
+            <HStack className="justify-between">
+              <Text className="text-base font-semibold text-foreground">Total</Text>
+              <Text className="text-base font-semibold text-foreground">
+                {totals ? formatIdr(totals.total) : "—"}
+              </Text>
+            </HStack>
+          </VStack>
+        </Card>
+
+        {saveError ? (
+          <Alert variant="destructive" accessibilityRole="alert">
+            <AlertIcon as={CircleAlert} />
+            <AlertText>{saveError}</AlertText>
+          </Alert>
+        ) : null}
+      </Screen>
+      <AlertDialog isOpen={confirmOpen} onClose={() => setConfirmOpen(false)} size="md">
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <Text className="text-lg font-semibold text-foreground">Simpan transaksi?</Text>
+          </AlertDialogHeader>
+          <AlertDialogBody className="mt-2">
+            <Text className="text-sm text-muted-foreground">
+              Transaksi final tidak dapat diubah. Simpan?
+            </Text>
+          </AlertDialogBody>
+          <AlertDialogFooter className="mt-4">
+            <Button variant="outline" className="h-11" onPress={() => setConfirmOpen(false)}>
+              <ButtonText>Batal</ButtonText>
+            </Button>
+            <Button
+              className="h-11"
+              onPress={() => {
+                setConfirmOpen(false);
+                void submit();
+              }}
+            >
+              <ButtonText>Simpan</ButtonText>
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 
@@ -537,7 +576,7 @@ function CustomerStep({
         </VStack>
       )}
 
-      <Box className="rounded-2xl border border-border bg-card p-4">
+      <Card className="gap-0 rounded-2xl p-4">
         <VStack space="sm">
           <Button
             variant="ghost"
@@ -572,16 +611,12 @@ function CustomerStep({
                 onPress={() => void createCustomer()}
                 accessibilityLabel="Simpan pelanggan baru"
               >
-                {saving ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <ButtonText>Simpan Pelanggan</ButtonText>
-                )}
+                {saving ? <ButtonSpinner /> : <ButtonText>Simpan Pelanggan</ButtonText>}
               </Button>
             </>
           ) : null}
         </VStack>
-      </Box>
+      </Card>
     </Screen>
   );
 }
@@ -690,7 +725,7 @@ function VehicleStep({
         </VStack>
       )}
 
-      <Box className="rounded-2xl border border-border bg-card p-4">
+      <Card className="gap-0 rounded-2xl p-4">
         <VStack space="sm">
           <Button
             variant="ghost"
@@ -728,16 +763,12 @@ function VehicleStep({
                 onPress={() => void createVehicle()}
                 accessibilityLabel="Simpan kendaraan baru"
               >
-                {saving ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <ButtonText>Simpan Kendaraan</ButtonText>
-                )}
+                {saving ? <ButtonSpinner /> : <ButtonText>Simpan Kendaraan</ButtonText>}
               </Button>
             </>
           ) : null}
         </VStack>
-      </Box>
+      </Card>
     </Screen>
   );
 }
@@ -782,7 +813,7 @@ function LabourForm({
   }
 
   return (
-    <Box className="rounded-2xl border border-primary/40 bg-card p-4">
+    <Card className="gap-0 rounded-2xl border-primary/40 p-4">
       <VStack space="sm">
         <Text className="text-base font-semibold text-foreground">Tambah jasa</Text>
         <Input>
@@ -845,7 +876,7 @@ function LabourForm({
           </Button>
         </HStack>
       </VStack>
-    </Box>
+    </Card>
   );
 }
 
@@ -899,7 +930,7 @@ function PartForm({
   }
 
   return (
-    <Box className="rounded-2xl border border-primary/40 bg-card p-4">
+    <Card className="gap-0 rounded-2xl border-primary/40 p-4">
       <VStack space="sm">
         <Text className="text-base font-semibold text-foreground">Tambah sparepart</Text>
         <Input>
@@ -915,7 +946,7 @@ function PartForm({
           />
         </Input>
         {stock.isPending ? (
-          <ActivityIndicator />
+          <Spinner />
         ) : stock.isError ? (
           <ErrorState message="Gagal memuat stok." onRetry={() => stock.refetch()} />
         ) : (stock.data?.data.length ?? 0) === 0 ? (
@@ -962,6 +993,6 @@ function PartForm({
           </Button>
         </HStack>
       </VStack>
-    </Box>
+    </Card>
   );
 }

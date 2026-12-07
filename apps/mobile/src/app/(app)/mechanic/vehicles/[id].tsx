@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { ActivityIndicator, ScrollView } from "react-native";
+import { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, ButtonText } from "@/components/ui/button";
 import { HStack } from "@/components/ui/hstack";
+import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
 import { EmptyState, ErrorState } from "@/components/app/screen";
@@ -29,7 +30,7 @@ export default function MechanicVehicleHistoryRoute() {
 
         {history.isPending ? (
           <VStack className="items-center py-10">
-            <ActivityIndicator />
+            <Spinner />
           </VStack>
         ) : history.isError ? (
           <ErrorState message="Gagal memuat riwayat." onRetry={() => history.refetch()} />

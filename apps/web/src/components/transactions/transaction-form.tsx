@@ -15,16 +15,23 @@ import {
 import { IDLE_ACTION_STATE, type ActionState } from "@/lib/action-result";
 import { formatMoney, moneyInputValue } from "@/lib/format";
 import { messages } from "@/lib/messages";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { FormFeedback } from "@/components/form-feedback";
 import { CustomerVehiclePicker } from "./customer-vehicle-picker";
 import { LineEditor, type LineDraft } from "./line-editor";
 import { TotalsPanel } from "./totals-panel";
+import { Card } from "@/components/ui/card";
 
 type CreateState = ActionState<{ id: string }>;
 
@@ -327,7 +334,7 @@ export function TransactionForm({
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <div className="rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+          <Card className="p-4 sm:p-5 gap-0">
             <CustomerVehiclePicker
               initialCustomers={initialCustomers}
               selectedCustomer={customer}
@@ -339,9 +346,9 @@ export function TransactionForm({
               }}
               onVehicleChange={(vehicle: VehicleOption | null) => setVehicleId(vehicle?.id ?? "")}
             />
-          </div>
+          </Card>
 
-          <div className="rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+          <Card className="p-4 sm:p-5 gap-0">
             <LineEditor
               lines={lines}
               lineTotals={
@@ -362,9 +369,9 @@ export function TransactionForm({
               onAddLabour={() => addLine("labour")}
               onAddPart={() => addLine("part")}
             />
-          </div>
+          </Card>
 
-          <div className="space-y-4 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+          <Card className="space-y-4 p-4 sm:p-5 gap-0">
             <h2 className="text-base font-semibold tracking-tight">
               {messages.transactions.create.totalsTitle}
             </h2>
@@ -396,20 +403,26 @@ export function TransactionForm({
                         </span>
                       </Label>
                       <Select
-                        id="transaction-discount-reason"
                         value={discountReasonCode}
-                        onChange={(event) => setDiscountReasonCode(event.target.value)}
+                        onValueChange={(value) => setDiscountReasonCode(value)}
                         required
-                        aria-required
                       >
-                        <option value="">
-                          {messages.transactions.create.reasonCodePlaceholder}
-                        </option>
-                        {Object.entries(reasonCodes).map(([code, label]) => (
-                          <option key={code} value={code}>
-                            {label}
-                          </option>
-                        ))}
+                        <SelectTrigger
+                          id="transaction-discount-reason"
+                          aria-required
+                          className="h-10 w-full"
+                        >
+                          <SelectValue
+                            placeholder={messages.transactions.create.reasonCodePlaceholder}
+                          />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {Object.entries(reasonCodes).map(([code, label]) => (
+                            <SelectItem key={code} value={code}>
+                              {label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
                       </Select>
                     </div>
                   ) : null}
@@ -471,7 +484,7 @@ export function TransactionForm({
                 </div>
               ) : null}
             </div>
-          </div>
+          </Card>
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
@@ -492,7 +505,7 @@ export function TransactionForm({
           />
 
           {shortages.length > 0 ? (
-            <Alert variant="warning" title={messages.transactions.create.stockOverrideTitle}>
+            <StatusAlert tone="warning" title={messages.transactions.create.stockOverrideTitle}>
               <ul className="space-y-1">
                 {shortages.map(({ part, requested, available }) => (
                   <li key={part.part.id}>
@@ -502,20 +515,22 @@ export function TransactionForm({
                   </li>
                 ))}
               </ul>
-            </Alert>
+            </StatusAlert>
           ) : null}
 
           {missingReason ? (
-            <Alert variant="error">{messages.transactions.create.missingReason}</Alert>
+            <StatusAlert tone="error">{messages.transactions.create.missingReason}</StatusAlert>
           ) : null}
           {discountReasonMissing ? (
-            <Alert variant="error">{messages.errors.fields.discountReasonCode}</Alert>
+            <StatusAlert tone="error">{messages.errors.fields.discountReasonCode}</StatusAlert>
           ) : null}
           {stockOverrideMissing ? (
-            <Alert variant="error">{messages.transactions.create.stockOverrideRequired}</Alert>
+            <StatusAlert tone="error">
+              {messages.transactions.create.stockOverrideRequired}
+            </StatusAlert>
           ) : null}
 
-          <div className="space-y-3 rounded-xl border bg-card p-4 shadow-sm">
+          <Card className="space-y-3 p-4 gap-0">
             <p className="flex items-start gap-2 text-xs text-muted-foreground">
               <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
               {messages.transactions.create.finalWarning}
@@ -555,7 +570,7 @@ export function TransactionForm({
             <Button asChild variant="outline" className="w-full">
               <a href="/transactions">{messages.common.cancel}</a>
             </Button>
-          </div>
+          </Card>
         </aside>
       </div>
     </form>

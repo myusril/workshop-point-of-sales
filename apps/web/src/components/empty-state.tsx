@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
 
 export function EmptyState({
   icon: Icon,
@@ -15,9 +16,9 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div
+    <Card
       className={cn(
-        "flex flex-col items-center justify-center rounded-xl border border-dashed bg-card px-6 py-12 text-center",
+        "flex flex-col items-center justify-center gap-0 border-dashed px-6 py-12 text-center",
         className,
       )}
     >
@@ -32,6 +33,6 @@ export function EmptyState({
         <p className="mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>
       ) : null}
       {action ? <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div> : null}
-    </div>
+    </Card>
   );
 }

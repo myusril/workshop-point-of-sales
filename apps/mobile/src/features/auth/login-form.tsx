@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { LoginInput } from "@workshop/contracts";
+import { CircleAlert } from "lucide-react-native";
+import { Alert, AlertIcon, AlertText } from "@/components/ui/alert";
 import { Button, ButtonSpinner, ButtonText } from "@/components/ui/button";
 import { Input, InputField } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
@@ -129,13 +131,10 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
       </VStack>
 
       {formError ? (
-        <Text
-          accessibilityRole="alert"
-          accessibilityLiveRegion="assertive"
-          className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-        >
-          {formError}
-        </Text>
+        <Alert variant="destructive" accessibilityRole="alert" accessibilityLiveRegion="assertive">
+          <AlertIcon as={CircleAlert} />
+          <AlertText>{formError}</AlertText>
+        </Alert>
       ) : null}
 
       <Button

@@ -18,6 +18,7 @@ import { NoOutlet } from "@/components/no-outlet";
 import { PrintReceiptButton } from "@/components/transactions/receipt-actions";
 import { ReceiptPrint } from "@/components/transactions/receipt-print";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: messages.pages.transactionReceipt };
@@ -77,7 +78,7 @@ export default async function TransactionReceiptPage({
             {messages.transactions.receipt.backToDetail}
           </Link>
         </Button>
-        <div className="flex flex-col gap-3 rounded-xl border bg-card p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <Card className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-sm font-semibold">{messages.transactions.receipt.title}</p>
             <p className="text-xs text-muted-foreground">
@@ -106,7 +107,7 @@ export default async function TransactionReceiptPage({
               </a>
             </Button>
           </div>
-        </div>
+        </Card>
       </div>
 
       <div className="flex justify-center">

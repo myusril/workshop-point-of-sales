@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | WP7 handover inventory; re-audit at every release and before handover |
-| Date | 2026-12-07 |
+| Status | WP8 UI-library inventory; re-audit at every release and before handover |
+| Date | 2026-12-08 |
 | Policy | Permissive-only application dependencies; zero GPL/AGPL/SSPL/commercial runtime assets |
 | Related | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md), [ADR-0001](../adr/0001-stack-and-architecture.md) |
 
@@ -34,7 +34,7 @@ Distribution: `Bundled` means installed and shipped in WP1; `Planned` means not 
 | `react` | 19.3.1 | MIT | UI runtime | Bundled |
 | `react-dom` | 19.3.1 | MIT | Web renderer | Bundled |
 | `tailwindcss` | 4.3.5 | MIT | Styling; generated CSS | Bundled |
-| `@radix-ui/*` | pinned | MIT | Accessible primitives used by shadcn/ui | Bundled |
+| `radix-ui` | 1.8.3 | MIT | Unified Radix primitives imported by the vendored official shadcn `new-york-v4` source (dialog, select, dropdown-menu, tabs, popover, alert-dialog, tooltip, separator, avatar, checkbox, slot, label) | Bundled |
 | `lucide-react` | 1.88.0 | ISC | Icons | Bundled |
 | `class-variance-authority` | 0.7.1 | Apache-2.0 | Variant styling | Bundled |
 | `clsx` | 2.1.1 | MIT | Class composition | Bundled |
@@ -42,7 +42,8 @@ Distribution: `Bundled` means installed and shipped in WP1; `Planned` means not 
 | `@fontsource-variable/inter` | 5.3.0 | OFL-1.1 | Self-hosted Inter font | Bundled |
 | `next-themes` | 0.4.6 | MIT | Light/dark theme (planned; WP1 uses a local toggle) | Planned |
 | `sonner` | 2.0.8 | MIT | Toasts (planned) | Planned |
-| `cmdk` | 1.1.1 | MIT | Command palette (planned) | Planned |
+| `cmdk` | 1.1.1 | MIT | Official shadcn `command` component used by the customer/vehicle picker | Bundled |
+| `tw-animate-css` | 1.4.0 | MIT | Build-time CSS utilities (`animate-in`, `fade-in-0`, `zoom-in-95`, `slide-in-from-*`) used by vendored shadcn source; no JS runtime | Bundled (build-only CSS) |
 | `vaul` | 1.1.2 | MIT | Drawer primitive (planned) | Planned |
 | `react-day-picker` | 10.0.2 | MIT | Date picker (planned) | Planned |
 | `embla-carousel-react` | 8.6.0 | MIT | Carousel primitive (planned) | Planned |

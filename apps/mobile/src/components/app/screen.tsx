@@ -1,8 +1,14 @@
 import type { ReactNode } from "react";
-import { ActivityIndicator, ScrollView } from "react-native";
+import { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { CircleAlert } from "lucide-react-native";
+import { Alert, AlertIcon, AlertText } from "@/components/ui/alert";
+import { Badge, BadgeText } from "@/components/ui/badge";
 import { Box } from "@/components/ui/box";
 import { Button, ButtonText } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Divider } from "@/components/ui/divider";
+import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
 
@@ -32,7 +38,10 @@ export function Screen({
         {children}
       </ScrollView>
       {footer ? (
-        <Box className="border-t border-border bg-background px-4 py-3">{footer}</Box>
+        <Box className="bg-background">
+          <Divider />
+          <Box className="px-4 py-3">{footer}</Box>
+        </Box>
       ) : null}
     </SafeAreaView>
   );
@@ -41,7 +50,7 @@ export function Screen({
 export function LoadingState({ label = "Memuat…" }: { label?: string }) {
   return (
     <VStack className="items-center justify-center gap-3 py-16">
-      <ActivityIndicator />
+      <Spinner />
       <Text className="text-sm text-muted-foreground">{label}</Text>
     </VStack>
   );
@@ -49,43 +58,45 @@ export function LoadingState({ label = "Memuat…" }: { label?: string }) {
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <Box className="gap-3 rounded-2xl border border-border bg-card p-5">
-      <Text className="text-base text-card-foreground">{message}</Text>
+    <VStack space="sm">
+      <Alert variant="destructive" accessibilityRole="alert">
+        <AlertIcon as={CircleAlert} />
+        <AlertText>{message}</AlertText>
+      </Alert>
       {onRetry ? (
         <Button variant="outline" className="h-11" onPress={onRetry}>
           <ButtonText>Coba lagi</ButtonText>
         </Button>
       ) : null}
-    </Box>
+    </VStack>
   );
 }
 
 export function EmptyState({ message }: { message: string }) {
   return (
-    <Box className="rounded-2xl border border-dashed border-border bg-card p-5">
+    <Card className="gap-0 rounded-2xl border-dashed p-5 shadow-none">
       <Text className="text-sm text-muted-foreground">{message}</Text>
-    </Box>
+    </Card>
   );
 }
 
-export function Badge({
+const BADGE_VARIANT = {
+  neutral: "secondary",
+  success: "default",
+  danger: "destructive",
+  warning: "outline",
+} as const;
+
+export function StatusBadge({
   label,
   tone = "neutral",
 }: {
   label: string;
   tone?: "neutral" | "success" | "danger" | "warning";
 }) {
-  const toneClass =
-    tone === "success"
-      ? "bg-emerald-100 dark:bg-emerald-950"
-      : tone === "danger"
-        ? "bg-red-100 dark:bg-red-950"
-        : tone === "warning"
-          ? "bg-amber-100 dark:bg-amber-950"
-          : "bg-muted";
   return (
-    <Box className={`rounded-full px-2 py-1 ${toneClass}`}>
-      <Text className="text-xs font-semibold text-foreground">{label}</Text>
-    </Box>
+    <Badge variant={BADGE_VARIANT[tone]}>
+      <BadgeText>{label}</BadgeText>
+    </Badge>
   );
 }

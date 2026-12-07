@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -29,6 +30,14 @@
   --color-panel: hsl(var(--panel));
   --color-panel-foreground: hsl(var(--panel-foreground));
   --color-panel-muted: hsl(var(--panel-muted));
+  --color-sidebar: hsl(var(--sidebar));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-primary: hsl(var(--sidebar-primary));
+  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
+  --color-sidebar-accent: hsl(var(--sidebar-accent));
+  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
+  --color-sidebar-ring: hsl(var(--sidebar-ring));
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -70,6 +79,15 @@
   --panel: 222 47% 10%;
   --panel-foreground: 210 40% 98%;
   --panel-muted: 215 20% 72%;
+
+  --sidebar: 210 40% 98%;
+  --sidebar-foreground: 222 47% 11%;
+  --sidebar-primary: 34 100% 42%;
+  --sidebar-primary-foreground: 24 30% 9%;
+  --sidebar-accent: 38 100% 94%;
+  --sidebar-accent-foreground: 28 75% 21%;
+  --sidebar-border: 214 32% 88%;
+  --sidebar-ring: 32 95% 38%;
 }
 
 .dark {
@@ -98,6 +116,15 @@
   --border: 217 33% 21%;
   --input: 217 18% 58%;
   --ring: 38 92% 55%;
+
+  --sidebar: 222 45% 10%;
+  --sidebar-foreground: 210 40% 98%;
+  --sidebar-primary: 38 95% 55%;
+  --sidebar-primary-foreground: 222 47% 8%;
+  --sidebar-accent: 32 55% 18%;
+  --sidebar-accent-foreground: 38 92% 72%;
+  --sidebar-border: 217 33% 21%;
+  --sidebar-ring: 38 92% 55%;
 }
 
 @layer base {
@@ -134,17 +161,6 @@
   }
 }
 
-dialog.ui-dialog {
-  position: fixed;
-  inset: 0;
-  margin: auto;
-  max-height: calc(100svh - 2rem);
-}
-
-dialog.ui-dialog::backdrop {
-  background-color: hsl(var(--foreground) / 0.45);
-}
-
 /* Thermal receipt: the browser print dialog owns paper selection. */
 [data-print-root] {
   font-variant-numeric: tabular-nums;
@@ -167,8 +183,15 @@ dialog.ui-dialog::backdrop {
     min-height: 0 !important;
   }
 
-  [data-app-shell] > div {
-    padding-left: 0 !important;
+  [data-app-shell] [data-slot="sidebar"],
+  [data-app-shell] [data-slot="sidebar-gap"] {
+    display: none !important;
+  }
+
+  [data-app-shell] [data-slot="sidebar-inset"] {
+    margin: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
   }
 
   [data-app-shell] main {

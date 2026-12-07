@@ -7,7 +7,13 @@ import type { OutletSummary } from "@workshop/contracts";
 import { selectOutlet } from "@/app/(backoffice)/actions";
 import { messages } from "@/lib/messages";
 import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type OutletSwitcherProps = {
   outlets: OutletSummary[];
@@ -75,17 +81,22 @@ export function OutletSwitcher({ outlets, activeOutletId, isOwner }: OutletSwitc
           </label>
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
-              <Select
-                id={selectId}
-                name="outletId"
-                defaultValue={activeOutlet?.id ?? ""}
-                aria-describedby={hintId}
-              >
-                {outlets.map((outlet) => (
-                  <option key={outlet.id} value={outlet.id}>
-                    {outlet.code} · {outlet.name}
-                  </option>
-                ))}
+              <Select name="outletId" defaultValue={activeOutlet?.id ?? undefined}>
+                <SelectTrigger
+                  id={selectId}
+                  aria-describedby={hintId}
+                  aria-label={messages.shell.switchOutlet}
+                  className="h-10 w-full"
+                >
+                  <SelectValue placeholder={messages.shell.noOutlet} />
+                </SelectTrigger>
+                <SelectContent>
+                  {outlets.map((outlet) => (
+                    <SelectItem key={outlet.id} value={outlet.id}>
+                      {outlet.code} · {outlet.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
               </Select>
             </div>
             <Button
@@ -93,8 +104,8 @@ export function OutletSwitcher({ outlets, activeOutletId, isOwner }: OutletSwitc
               variant="outline"
               size="icon"
               className="shrink-0"
-              aria-label={messages.shell.switchOutlet}
-              title={messages.shell.switchOutlet}
+              aria-label={messages.shell.applyOutlet}
+              title={messages.shell.applyOutlet}
             >
               <ArrowRight className="size-4" aria-hidden />
             </Button>

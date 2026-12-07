@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { chooseOption } from "./ui-library";
 
 export function uniqueSuffix(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -37,17 +38,19 @@ export async function createPurchaseOrder(
   },
 ): Promise<{ id: string; poNumber: string }> {
   await page.goto("/purchasing/purchase-orders/new");
-  await page.getByLabel("Supplier aktif").selectOption({ label: values.supplierName });
+  await chooseOption(page, "Supplier aktif", values.supplierName);
   if (values.notes) await page.getByLabel("Catatan PO").fill(values.notes);
 
   for (let index = 0; index < values.lines.length; index += 1) {
     const line = values.lines[index];
     if (!line) continue;
     if (index > 0) await page.getByRole("button", { name: "Tambah baris" }).click();
-    await page
-      .getByLabel("Suku cadang")
-      .nth(index)
-      .selectOption({ label: `${line.sku} · ${line.name}` });
+    await chooseOption(
+      page,
+      "Suku cadang",
+      `${line.sku} · ${line.name}`,
+      page.getByLabel("Suku cadang").nth(index),
+    );
     await page.getByLabel("Kuantitas").nth(index).fill(line.quantity);
     await page.getByLabel("Harga pokok satuan").nth(index).fill(line.unitCost);
   }
@@ -111,7 +114,21 @@ export async function recordPayment(
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await dialog.getByLabel("Nominal pembayaran").fill(values.amount);
-  if (values.method) await dialog.getByLabel("Metode pembayaran").selectOption(values.method);
+  if (values.method) {
+    const methodLabels: Record<string, string> = {
+      cash: "Tunai",
+      transfer: "Transfer",
+      qris: "QRIS",
+      debit: "Debit",
+      credit: "Kredit",
+    };
+    await chooseOption(
+      page,
+      "Metode pembayaran",
+      methodLabels[values.method] ?? values.method,
+      dialog.getByLabel("Metode pembayaran"),
+    );
+  }
   if (values.reference) await dialog.getByLabel("Referensi pembayaran").fill(values.reference);
   await dialog.getByRole("button", { name: "Simpan pembayaran" }).click();
 }

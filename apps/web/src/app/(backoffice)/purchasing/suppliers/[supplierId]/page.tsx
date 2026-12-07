@@ -14,7 +14,7 @@ import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
 import { SupplierForm } from "@/components/purchasing/supplier-form";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -98,13 +98,11 @@ export default async function SupplierDetailPage({
         />
       </div>
 
-      {notice ? (
-        <Alert variant="success" role="status">
-          {notice}
-        </Alert>
-      ) : null}
+      {notice ? <StatusAlert tone="success">{notice}</StatusAlert> : null}
       {!supplier.isActive ? (
-        <Alert variant="warning">{messages.purchasing.suppliers.detail.inactiveNotice}</Alert>
+        <StatusAlert tone="warning">
+          {messages.purchasing.suppliers.detail.inactiveNotice}
+        </StatusAlert>
       ) : null}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">

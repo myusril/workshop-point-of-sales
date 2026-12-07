@@ -33,6 +33,12 @@ npm run lint
 step "Format check"
 npm run format:check
 
+step "UI library guard"
+node scripts/ui-library-guard.mjs
+
+step "UI library guard fixtures"
+node scripts/ui-library-guard.mjs --self-test
+
 step "Unit tests"
 npm run test
 

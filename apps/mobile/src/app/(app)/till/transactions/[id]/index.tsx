@@ -1,11 +1,11 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { parseMoney } from "@workshop/domain";
-import { Box } from "@/components/ui/box";
 import { Button, ButtonText } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { HStack } from "@/components/ui/hstack";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
-import { Badge, ErrorState, LoadingState, Screen } from "@/components/app/screen";
+import { ErrorState, LoadingState, Screen, StatusBadge } from "@/components/app/screen";
 import { useOutlet } from "@/features/outlet/outlet-context";
 import { useTransaction } from "@/features/till/queries";
 import {
@@ -57,15 +57,18 @@ export default function TransactionDetailRoute() {
           <Text className="text-sm text-muted-foreground">{formatDateWib(data.createdAt)}</Text>
         </VStack>
         <VStack space="xs" className="items-end">
-          <Badge label={transactionStatusLabel(data.status)} tone={voided ? "danger" : "success"} />
-          <Badge
+          <StatusBadge
+            label={transactionStatusLabel(data.status)}
+            tone={voided ? "danger" : "success"}
+          />
+          <StatusBadge
             label={PAYMENT_STATUS_LABEL[data.paymentStatus] ?? data.paymentStatus}
             tone={data.paymentStatus === "paid" ? "success" : "warning"}
           />
         </VStack>
       </HStack>
 
-      <Box className="rounded-2xl border border-border bg-card p-4">
+      <Card className="gap-0 rounded-2xl p-4">
         <VStack space="xs">
           <Text className="text-base font-semibold text-card-foreground">{data.customer.name}</Text>
           <Text className="text-sm text-muted-foreground">{data.customer.phone}</Text>
@@ -80,12 +83,12 @@ export default function TransactionDetailRoute() {
           ) : null}
           {data.notes ? <Text className="text-sm text-muted-foreground">{data.notes}</Text> : null}
         </VStack>
-      </Box>
+      </Card>
 
       <VStack space="sm">
         <Text className="text-base font-semibold text-foreground">Item</Text>
         {data.items.map((item) => (
-          <Box key={item.id} className="rounded-xl border border-border bg-card p-4">
+          <Card key={item.id} className="gap-0 rounded-xl p-4">
             <VStack space="xs">
               <Text className="text-base text-card-foreground">
                 {item.description ??
@@ -104,11 +107,11 @@ export default function TransactionDetailRoute() {
                 <Text className="text-xs text-muted-foreground">Mekanik: {item.mechanic.name}</Text>
               ) : null}
             </VStack>
-          </Box>
+          </Card>
         ))}
       </VStack>
 
-      <Box className="rounded-2xl border border-border bg-card p-4">
+      <Card className="gap-0 rounded-2xl p-4">
         <VStack space="sm">
           <Row label="Subtotal" value={formatIdr(data.subtotal)} />
           {data.discountAmount !== "0.00" && data.discountAmount !== "0" ? (
@@ -122,7 +125,7 @@ export default function TransactionDetailRoute() {
           <Row label="Dibayar" value={formatIdr(data.paidAmount)} />
           <Row label="Sisa tagihan" value={formatIdr(data.balance)} strong />
         </VStack>
-      </Box>
+      </Card>
 
       <VStack space="sm">
         <Text className="text-base font-semibold text-foreground">Pembayaran</Text>
@@ -130,7 +133,7 @@ export default function TransactionDetailRoute() {
           <Text className="text-sm text-muted-foreground">Belum ada pembayaran.</Text>
         ) : (
           data.payments.map((payment) => (
-            <Box key={payment.id} className="rounded-xl border border-border bg-card p-4">
+            <Card key={payment.id} className="gap-0 rounded-xl p-4">
               <HStack className="justify-between">
                 <VStack space="xs">
                   <Text className="text-base text-card-foreground">
@@ -152,7 +155,7 @@ export default function TransactionDetailRoute() {
                   ) : null}
                 </VStack>
               </HStack>
-            </Box>
+            </Card>
           ))
         )}
       </VStack>

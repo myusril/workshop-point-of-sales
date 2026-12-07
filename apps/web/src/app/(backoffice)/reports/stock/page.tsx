@@ -38,9 +38,10 @@ import {
 } from "@/components/reports/filters";
 import { guardReport, loadReport } from "@/components/reports/guard";
 import { movementTypeLabel } from "@/components/reports/labels";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CursorPagination } from "@/components/cursor-pagination";
 import {
   Table,
   TableBody,
@@ -245,7 +246,9 @@ export default async function StockReportPage({ searchParams }: { searchParams: 
         actions={unsupported ? undefined : <ExportLink href={exportHref} />}
       />
 
-      {invalid ? <Alert variant="warning">{messages.reports.common.invalidFilters}</Alert> : null}
+      {invalid ? (
+        <StatusAlert tone="warning">{messages.reports.common.invalidFilters}</StatusAlert>
+      ) : null}
 
       <nav aria-label={messages.reports.nav.stock} className="flex flex-wrap gap-2">
         <Button asChild variant={view.value === "on-hand" ? "secondary" : "ghost"}>
@@ -286,9 +289,9 @@ export default async function StockReportPage({ searchParams }: { searchParams: 
       </ReportFilterPanel>
 
       {unsupported ? (
-        <Alert variant="info" title={messages.reports.stock.selectOutletTitle}>
+        <StatusAlert tone="info" title={messages.reports.stock.selectOutletTitle}>
           {messages.reports.stock.selectOutletDescription}
-        </Alert>
+        </StatusAlert>
       ) : null}
 
       {report && report.data.view === "on-hand" ? (
@@ -408,13 +411,7 @@ export default async function StockReportPage({ searchParams }: { searchParams: 
         </>
       ) : null}
 
-      {report?.nextCursor ? (
-        <div className="flex justify-end">
-          <Button asChild variant="outline">
-            <Link href={nextHref}>{messages.reports.common.loadMore}</Link>
-          </Button>
-        </div>
-      ) : null}
+      {report?.nextCursor ? <CursorPagination nextHref={nextHref} /> : null}
     </div>
   );
 }

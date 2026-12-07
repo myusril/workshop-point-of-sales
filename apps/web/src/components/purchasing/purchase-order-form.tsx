@@ -9,13 +9,20 @@ import { createPurchaseOrderAction } from "@/app/(backoffice)/purchasing/actions
 import { IDLE_ACTION_STATE, fieldError, type ActionState } from "@/lib/action-result";
 import { formatMoney as displayMoney, moneyInputValue } from "@/lib/format";
 import { messages } from "@/lib/messages";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import { Button } from "@/components/ui/button";
 import { FieldError, FormFeedback } from "@/components/form-feedback";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Card } from "@/components/ui/card";
 
 export type SupplierOption = { id: string; name: string };
 export type PartOption = {
@@ -134,11 +141,11 @@ export function PurchaseOrderForm({
   if (suppliers.length === 0 || parts.length === 0) {
     return (
       <div className="space-y-4">
-        <Alert variant="warning">
+        <StatusAlert tone="warning">
           {suppliers.length === 0
             ? messages.purchasing.orders.form.emptySuppliers
             : messages.purchasing.orders.form.emptyParts}
-        </Alert>
+        </StatusAlert>
         <Button asChild variant="outline">
           <Link href="/purchasing/purchase-orders">
             {messages.purchasing.orders.detail.backToList}
@@ -150,7 +157,7 @@ export function PurchaseOrderForm({
 
   return (
     <form action={submitLines} className="space-y-6" noValidate>
-      <Alert variant="warning">{messages.purchasing.orders.form.finalNotice}</Alert>
+      <StatusAlert tone="warning">{messages.purchasing.orders.form.finalNotice}</StatusAlert>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-2">
@@ -160,22 +167,22 @@ export function PurchaseOrderForm({
               *
             </span>
           </Label>
-          <Select
-            id="po-supplier"
-            name="supplierId"
-            required
-            aria-required
-            aria-invalid={Boolean(fieldError(state, "supplierId")) || undefined}
-            defaultValue=""
-          >
-            <option value="" disabled>
-              {messages.purchasing.orders.form.supplierPlaceholder}
-            </option>
-            {suppliers.map((supplier) => (
-              <option key={supplier.id} value={supplier.id}>
-                {supplier.name}
-              </option>
-            ))}
+          <Select name="supplierId" required>
+            <SelectTrigger
+              id="po-supplier"
+              aria-required
+              aria-invalid={Boolean(fieldError(state, "supplierId")) || undefined}
+              className="h-10 w-full"
+            >
+              <SelectValue placeholder={messages.purchasing.orders.form.supplierPlaceholder} />
+            </SelectTrigger>
+            <SelectContent>
+              {suppliers.map((supplier) => (
+                <SelectItem key={supplier.id} value={supplier.id}>
+                  {supplier.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
           </Select>
           <FieldError state={state} name="supplierId" />
         </div>
@@ -210,9 +217,9 @@ export function PurchaseOrderForm({
             const cents = lineTotalCents(line);
             const selectedPart = parts.find((part) => part.id === line.partId);
             return (
-              <div
+              <Card
                 key={line.key}
-                className="rounded-xl border bg-card p-4 shadow-sm"
+                className="p-4 gap-0"
                 role="group"
                 aria-label={`${messages.purchasing.orders.form.linesTitle} ${index + 1}`}
               >
@@ -222,11 +229,8 @@ export function PurchaseOrderForm({
                       {messages.purchasing.orders.form.part}
                     </Label>
                     <Select
-                      id={`po-part-${line.key}`}
                       value={line.partId}
-                      aria-invalid={duplicate || undefined}
-                      onChange={(event) => {
-                        const partId = event.target.value;
+                      onValueChange={(partId) => {
                         const part = parts.find((item) => item.id === partId);
                         updateLine(line.key, {
                           partId,
@@ -234,16 +238,26 @@ export function PurchaseOrderForm({
                         });
                       }}
                     >
-                      <option value="">{messages.purchasing.orders.form.partPlaceholder}</option>
-                      {parts.map((part) => (
-                        <option
-                          key={part.id}
-                          value={part.id}
-                          disabled={part.id !== line.partId && selected.has(part.id)}
-                        >
-                          {part.sku} · {part.name}
-                        </option>
-                      ))}
+                      <SelectTrigger
+                        id={`po-part-${line.key}`}
+                        aria-invalid={duplicate || undefined}
+                        className="h-10 w-full"
+                      >
+                        <SelectValue
+                          placeholder={messages.purchasing.orders.form.partPlaceholder}
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {parts.map((part) => (
+                          <SelectItem
+                            key={part.id}
+                            value={part.id}
+                            disabled={part.id !== line.partId && selected.has(part.id)}
+                          >
+                            {part.sku} · {part.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
                     </Select>
                     {duplicate ? (
                       <p className="text-xs font-medium text-destructive-text">
@@ -314,14 +328,14 @@ export function PurchaseOrderForm({
                     </Button>
                   </div>
                 </div>
-              </div>
+              </Card>
             );
           })}
         </div>
         <FieldError state={state} name="lines" />
       </section>
 
-      <div className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+      <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-sm text-muted-foreground">{messages.purchasing.orders.form.total}</p>
           <p className="text-2xl font-semibold tabular-nums">
@@ -331,13 +345,9 @@ export function PurchaseOrderForm({
         <p className="max-w-md text-xs text-muted-foreground">
           {messages.purchasing.orders.form.totalHint}
         </p>
-      </div>
+      </Card>
 
-      {clientError ? (
-        <Alert variant="error" role="alert">
-          {clientError}
-        </Alert>
-      ) : null}
+      {clientError ? <StatusAlert tone="error">{clientError}</StatusAlert> : null}
       <FormFeedback state={state} />
 
       <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">

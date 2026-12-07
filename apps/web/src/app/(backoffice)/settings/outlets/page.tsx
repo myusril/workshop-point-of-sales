@@ -13,7 +13,7 @@ import { EmptyState } from "@/components/empty-state";
 import { NoOutlet } from "@/components/no-outlet";
 import { OutletDialog } from "@/components/settings/outlet-dialog";
 import { PageHeader } from "@/components/page-header";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -66,14 +66,10 @@ export default async function OutletSettingsPage({ searchParams }: { searchParam
           title={messages.settings.outlets.title}
           description={messages.settings.outlets.description}
         />
-        {notice ? (
-          <Alert variant="success" role="status">
-            {notice}
-          </Alert>
-        ) : null}
-        <Alert variant="info" title={messages.settings.adminReadOnlyTitle}>
+        {notice ? <StatusAlert tone="success">{notice}</StatusAlert> : null}
+        <StatusAlert tone="info" title={messages.settings.adminReadOnlyTitle}>
           {messages.settings.adminReadOnlyDescription}
-        </Alert>
+        </StatusAlert>
         <OutletReadOnlyCard outlet={outlet} />
       </div>
     );
@@ -91,11 +87,7 @@ export default async function OutletSettingsPage({ searchParams }: { searchParam
         actions={<OutletDialog mode="create" showIcon />}
       />
 
-      {notice ? (
-        <Alert variant="success" role="status">
-          {notice}
-        </Alert>
-      ) : null}
+      {notice ? <StatusAlert tone="success">{notice}</StatusAlert> : null}
 
       {details.length === 0 ? (
         <EmptyState

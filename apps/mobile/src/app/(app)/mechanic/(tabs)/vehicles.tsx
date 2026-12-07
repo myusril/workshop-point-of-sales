@@ -1,9 +1,10 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, FlatList } from "react-native";
+import { FlatList } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, ButtonText } from "@/components/ui/button";
 import { Input, InputField } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
 import { EmptyState, ErrorState } from "@/components/app/screen";
@@ -46,7 +47,7 @@ export default function MechanicVehiclesRoute() {
         ListEmptyComponent={
           vehicles.isPending ? (
             <VStack className="items-center py-10">
-              <ActivityIndicator />
+              <Spinner />
             </VStack>
           ) : vehicles.isError ? undefined : (
             <EmptyState message="Belum ada data." />

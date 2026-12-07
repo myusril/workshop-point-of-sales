@@ -13,9 +13,17 @@ import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CursorPagination } from "@/components/cursor-pagination";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -86,42 +94,49 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Se
         }
       />
 
-      <form
-        method="get"
-        role="search"
-        className="flex flex-col gap-2 rounded-xl border bg-card p-3 shadow-sm sm:flex-row sm:items-end"
-      >
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <Label htmlFor="supplier-search">{messages.purchasing.suppliers.searchLabel}</Label>
-          <Input
-            id="supplier-search"
-            name="q"
-            type="search"
-            defaultValue={q}
-            maxLength={120}
-            placeholder={messages.purchasing.suppliers.searchPlaceholder}
-          />
-        </div>
-        <div className="space-y-1.5 sm:w-48">
-          <Label htmlFor="supplier-status">{messages.purchasing.suppliers.statusLabel}</Label>
-          <Select id="supplier-status" name="status" defaultValue={status}>
-            <option value="active">{messages.common.active}</option>
-            <option value="inactive">{messages.common.inactive}</option>
-            <option value="all">{messages.purchasing.suppliers.statusAll}</option>
-          </Select>
-        </div>
-        <div className="flex gap-2">
-          <Button type="submit" variant="outline">
-            <Search className="size-4" aria-hidden />
-            {messages.common.search}
-          </Button>
-          {filtered ? (
-            <Button asChild type="button" variant="ghost">
-              <Link href="/purchasing/suppliers">{messages.common.reset}</Link>
+      <Card className="p-0">
+        <form
+          method="get"
+          role="search"
+          className="flex flex-col gap-2 p-3 sm:flex-row sm:items-end"
+        >
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <Label htmlFor="supplier-search">{messages.purchasing.suppliers.searchLabel}</Label>
+            <Input
+              id="supplier-search"
+              name="q"
+              type="search"
+              defaultValue={q}
+              maxLength={120}
+              placeholder={messages.purchasing.suppliers.searchPlaceholder}
+            />
+          </div>
+          <div className="space-y-1.5 sm:w-48">
+            <Label htmlFor="supplier-status">{messages.purchasing.suppliers.statusLabel}</Label>
+            <Select name="status" defaultValue={status}>
+              <SelectTrigger id="supplier-status" className="h-10 w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="active">{messages.common.active}</SelectItem>
+                <SelectItem value="inactive">{messages.common.inactive}</SelectItem>
+                <SelectItem value="all">{messages.purchasing.suppliers.statusAll}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex gap-2">
+            <Button type="submit" variant="outline">
+              <Search className="size-4" aria-hidden />
+              {messages.common.search}
             </Button>
-          ) : null}
-        </div>
-      </form>
+            {filtered ? (
+              <Button asChild type="button" variant="ghost">
+                <Link href="/purchasing/suppliers">{messages.common.reset}</Link>
+              </Button>
+            ) : null}
+          </div>
+        </form>
+      </Card>
 
       {page.data.length === 0 ? (
         filtered ? (
@@ -207,13 +222,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Se
           </Table>
 
           {page.nextCursor ? (
-            <div className="flex justify-end">
-              <Button asChild variant="outline">
-                <Link href={suppliersHref(status, q, page.nextCursor)}>
-                  {messages.common.loadMore}
-                </Link>
-              </Button>
-            </div>
+            <CursorPagination nextHref={suppliersHref(status, q, page.nextCursor)} />
           ) : null}
         </>
       )}

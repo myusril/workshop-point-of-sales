@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { authFile } from "./support/paths";
+import { chooseOption } from "./support/ui-library";
 import { E2E_CUSTOMERS, E2E_PARTS } from "./support/fixtures";
 import {
   addPartLine,
@@ -22,7 +23,12 @@ test.describe("WP3 payments and void", () => {
     await page.getByRole("button", { name: "Tambah pembayaran" }).click();
     let dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    await dialog.getByLabel("Metode pembayaran").selectOption("transfer");
+    await chooseOption(
+      page,
+      "Metode pembayaran",
+      "Transfer",
+      dialog.getByLabel("Metode pembayaran"),
+    );
     await dialog.getByLabel("Nominal pembayaran").fill("50000");
     await dialog.getByRole("button", { name: "Simpan pembayaran" }).click();
     await expect(page.getByText("Pembayaran berhasil dicatat.")).toBeVisible();
@@ -45,7 +51,12 @@ test.describe("WP3 payments and void", () => {
     });
     await page.getByRole("button", { name: "Tambah pembayaran" }).click();
     dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Metode pembayaran").selectOption("transfer");
+    await chooseOption(
+      page,
+      "Metode pembayaran",
+      "Transfer",
+      dialog.getByLabel("Metode pembayaran"),
+    );
     await dialog.getByLabel("Nominal pembayaran").fill("200000");
     await dialog.getByRole("button", { name: "Simpan pembayaran" }).click();
     await expect(dialog.getByText("Nominal pembayaran melebihi sisa tagihan.")).toBeVisible();
@@ -62,7 +73,7 @@ test.describe("WP3 payments and void", () => {
 
     await page.getByRole("button", { name: "Tambah pembayaran" }).click();
     let dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Metode pembayaran").selectOption("cash");
+    await chooseOption(page, "Metode pembayaran", "Tunai", dialog.getByLabel("Metode pembayaran"));
     await dialog.getByLabel("Nominal diterima").fill("150000");
     await dialog.getByRole("button", { name: "Simpan pembayaran" }).click();
     await expect(page.getByText("Lunas").first()).toBeVisible();
@@ -71,7 +82,12 @@ test.describe("WP3 payments and void", () => {
     dialog = page.getByRole("dialog");
     await expect(dialog.getByText("Pengembalian dana")).toBeVisible();
     await dialog.getByLabel("Alasan pembatalan").fill("Salah input pelanggan E2E");
-    await dialog.getByLabel("Metode pengembalian").selectOption("transfer");
+    await chooseOption(
+      page,
+      "Metode pengembalian",
+      "Transfer",
+      dialog.getByLabel("Metode pengembalian"),
+    );
     await dialog.getByLabel("Referensi pengembalian").fill("REF-VOID-E2E");
     await dialog.getByRole("button", { name: "Batalkan transaksi" }).click();
     await expect(page.getByText("Transaksi berhasil dibatalkan.")).toBeVisible();

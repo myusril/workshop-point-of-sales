@@ -6,12 +6,18 @@ import type { PaymentMethod } from "@workshop/contracts";
 import { voidTransactionAction } from "@/app/(backoffice)/transactions/actions";
 import { IDLE_ACTION_STATE, type ActionState } from "@/lib/action-result";
 import { messages } from "@/lib/messages";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { DialogShell } from "@/components/dialog-shell";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { FormFeedback } from "@/components/form-feedback";
 
@@ -38,7 +44,7 @@ function VoidForm({
     <form action={formAction} className="space-y-4" noValidate>
       <input type="hidden" name="transactionId" value={transactionId} />
 
-      <Alert variant="error">{messages.transactions.void.warning}</Alert>
+      <StatusAlert tone="error">{messages.transactions.void.warning}</StatusAlert>
 
       <div className="space-y-1.5">
         <Label htmlFor="void-reason">
@@ -77,13 +83,17 @@ function VoidForm({
                 *
               </span>
             </Label>
-            <Select id="void-refund-method" name="refundMethod" required aria-required>
-              <option value="">{messages.transactions.void.refundMethodPlaceholder}</option>
-              {methods.map((method) => (
-                <option key={method} value={method}>
-                  {messages.transactions.paymentMethods[method]}
-                </option>
-              ))}
+            <Select name="refundMethod" required>
+              <SelectTrigger id="void-refund-method" aria-required className="h-10 w-full">
+                <SelectValue placeholder={messages.transactions.void.refundMethodPlaceholder} />
+              </SelectTrigger>
+              <SelectContent>
+                {methods.map((method) => (
+                  <SelectItem key={method} value={method}>
+                    {messages.transactions.paymentMethods[method]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </div>
           <div className="space-y-1.5">
@@ -144,7 +154,7 @@ export function VoidDialog({
         <Ban className="size-4" aria-hidden />
         {messages.transactions.detail.voidAction}
       </Button>
-      <Dialog
+      <DialogShell
         open={open}
         onOpenChange={setOpen}
         title={messages.transactions.void.title}
@@ -157,7 +167,7 @@ export function VoidDialog({
             onDone={() => setOpen(false)}
           />
         ) : null}
-      </Dialog>
+      </DialogShell>
     </>
   );
 }

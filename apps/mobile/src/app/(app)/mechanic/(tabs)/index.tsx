@@ -1,9 +1,10 @@
 import { useMemo } from "react";
-import { ActivityIndicator, RefreshControl, ScrollView } from "react-native";
+import { RefreshControl, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Box } from "@/components/ui/box";
 import { Button, ButtonText } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { HStack } from "@/components/ui/hstack";
+import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
 import { EmptyState, ErrorState } from "@/components/app/screen";
@@ -88,7 +89,7 @@ export default function MechanicHomeRoute() {
           <ErrorState message="Profil mekanik belum terhubung. Hubungi Admin." />
         ) : workload.isPending ? (
           <VStack className="items-center py-10">
-            <ActivityIndicator />
+            <Spinner />
           </VStack>
         ) : workload.isError ? (
           <ErrorState message="Gagal memuat tugas." onRetry={() => workload.refetch()} />
@@ -96,7 +97,7 @@ export default function MechanicHomeRoute() {
           <EmptyState message="Belum ada tugas pada 30 hari terakhir." />
         ) : (
           <>
-            <Box className="rounded-2xl border border-border bg-card p-4">
+            <Card className="gap-2 rounded-2xl p-4">
               <HStack className="justify-between">
                 <Text className="text-sm text-muted-foreground">Jumlah baris</Text>
                 <Text className="text-sm font-semibold text-card-foreground">
@@ -109,15 +110,15 @@ export default function MechanicHomeRoute() {
                   {summary ? formatReceiptQuantity(summary.quantity) : "—"}
                 </Text>
               </HStack>
-            </Box>
+            </Card>
 
             {groups.map((group) => (
               <VStack key={group.date} space="sm">
                 <Text className="text-sm font-semibold text-foreground">{group.date}</Text>
                 {group.rows.map((row, index) => (
-                  <Box
+                  <Card
                     key={`${row.invoiceNumber}-${row.transactionDate}-${index}`}
-                    className="rounded-xl border border-border bg-card p-4"
+                    className="gap-0 rounded-xl p-4"
                   >
                     <VStack space="xs">
                       <HStack className="justify-between">
@@ -140,7 +141,7 @@ export default function MechanicHomeRoute() {
                         </Text>
                       </HStack>
                     </VStack>
-                  </Box>
+                  </Card>
                 ))}
               </VStack>
             ))}

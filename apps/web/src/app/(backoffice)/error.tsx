@@ -4,6 +4,7 @@ import Link from "next/link";
 import { RefreshCw, TriangleAlert } from "lucide-react";
 import { messages } from "@/lib/messages";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 export default function BackofficeError({
   error,
@@ -14,7 +15,7 @@ export default function BackofficeError({
 }) {
   return (
     <div className="grid min-h-[60svh] place-items-center">
-      <div className="w-full max-w-md rounded-xl border bg-card p-6 text-center shadow-sm">
+      <Card className="w-full max-w-md p-6 text-center gap-0">
         <span
           className="mx-auto grid size-12 place-items-center rounded-full bg-destructive/10 text-destructive-text"
           aria-hidden
@@ -40,7 +41,7 @@ export default function BackofficeError({
             <Link href="/dashboard">{messages.access.backToDashboard}</Link>
           </Button>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

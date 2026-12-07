@@ -15,8 +15,9 @@ import { VehicleHistoryLink } from "@/components/transactions/vehicle-history-li
 import { EmptyState } from "@/components/empty-state";
 import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import { Button } from "@/components/ui/button";
+import { CursorPagination } from "@/components/cursor-pagination";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -116,11 +117,7 @@ export default async function CustomerDetailPage({
         />
       </div>
 
-      {notice ? (
-        <Alert variant="success" role="status">
-          {notice}
-        </Alert>
-      ) : null}
+      {notice ? <StatusAlert tone="success">{notice}</StatusAlert> : null}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-1">
@@ -164,7 +161,7 @@ export default async function CustomerDetailPage({
                 </div>
               </dl>
             ) : (
-              <Alert variant="info">{messages.customers.detail.restrictedContact}</Alert>
+              <StatusAlert tone="info">{messages.customers.detail.restrictedContact}</StatusAlert>
             )}
           </CardContent>
         </Card>
@@ -265,13 +262,7 @@ export default async function CustomerDetailPage({
                   })}
                 </TableBody>
               </Table>
-              {nextVehiclesHref ? (
-                <div className="flex justify-end">
-                  <Button asChild variant="outline">
-                    <Link href={nextVehiclesHref}>{messages.common.loadMore}</Link>
-                  </Button>
-                </div>
-              ) : null}
+              {nextVehiclesHref ? <CursorPagination nextHref={nextVehiclesHref} /> : null}
             </>
           )}
         </section>
