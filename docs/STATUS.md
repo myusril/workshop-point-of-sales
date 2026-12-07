@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Date | 2026-12-07 |
-| Phase | WP6 implementation complete; Lead aggregate gate and Founder device demo pending |
-| Next gate | WP6 QA + reference-device checklist |
+| Phase | WP7 complete; reference-device demo, Buyer legal/retention, and remote/deployment decisions pending |
+| Next gate | Reference-device checklist; Buyer/Founder legal, remote, and deployment decisions |
 | Buyer | Prospective workshop business; demo first, purchase optional |
 | License | Proprietary; copyright transfers to Buyer at handover |
 | Deployment | Single-tenant Docker Compose |
@@ -21,9 +21,10 @@
 - WP4 evidence: outlet-scoped suppliers; final POs with per-outlet/month numbering; partial goods receiving with immutable `receipt` stock movements and PO status transitions; PO-linked supplier invoices/payables; partial supplier payments with idempotency and overpayment rejection; current/1–30/31–60/61–90/>90 aging; 99 unit, 74 integration, 30 Playwright; partial 4+6 → stock +10 with zero ledger variance, 20 concurrent PO numbers, over-receive/overpayment `422`; receipt number derived without a new document type; no schema migration/new dependency; license audit green.
 - WP5 evidence: six role-scoped reports (daily sales, revenue by method/type, mechanic workload, stock, payables aging, void log) with Owner consolidated views; daily sales/payment reconciliation variance 0; void/include-void separation; ExcelJS formula-injection-safe exports with bounded ranges/rows and `report.export` audit; 120 unit, 97 integration, 35 Playwright; no schema migration/new dependency; license audit green.
 - Better Auth telemetry is explicitly disabled (`telemetry.enabled: false`); no analytics, error tracking, or outbound telemetry is configured.
-- [ADR-0002](../adr/0002-mobile-stack-pins-and-permissive-license-allowlist.md) records the WP1 mobile stack pins (NativeWind 5.0.0-rc.2, react-native-css, lightningcss 1.30.1), the WP2 ExcelJS/Zlib amendment, and the permissive-license allowlist expansion; Founder ratification is requested at handover.
-- [ADR-0003](../adr/0003-bluetooth-classic-transport.md) replaces the WP6 thermal library with a Bluetooth Classic transport plus an in-repo ESC/POS builder. `react-native-thermal-printer` failed G0 at `jcenter()`/AGP; `react-native-bluetooth-classic@1.73.0-rc.17` was then evaluated and failed G0 at `BuildConfig` under AGP 9. The Founder-approved in-repo Kotlin RFCOMM fallback is implemented at `apps/mobile/modules/bluetooth-escpos`; no `node_modules` patch, no New Architecture change.
+- [ADR-0002](adr/0002-mobile-stack-pins-and-permissive-license-allowlist.md) records the WP1 mobile stack pins (NativeWind 5.0.0-rc.2, react-native-css, lightningcss 1.30.1), the WP2 ExcelJS/Zlib amendment, and the permissive-license allowlist expansion; Founder ratification is requested at handover.
+- [ADR-0003](adr/0003-bluetooth-classic-transport.md) replaces the WP6 thermal library with a Bluetooth Classic transport plus an in-repo ESC/POS builder. `react-native-thermal-printer` failed G0 at `jcenter()`/AGP; `react-native-bluetooth-classic@1.73.0-rc.17` was then evaluated and failed G0 at `BuildConfig` under AGP 9. The Founder-approved in-repo Kotlin RFCOMM fallback is implemented at `apps/mobile/modules/bluetooth-escpos`; no `node_modules` patch, no New Architecture change.
 - WP6 evidence: mobile typecheck, lint, and format check green; Jest 73/73 (session/API error mapping, capability, draft/idempotency, payment overpay/tender, receipt 58/80, print/PDF adapters and hook state machines, printer settings, notes/odometer reset); `npm run mobile:export` green (8.6 MB Hermes Android bundle); `npm run mobile:prebuild` plus `:app:assembleDebug` `BUILD SUCCESSFUL` (universal and arm64-only); emulator API 36 runtime smoke: Expo module defined, Bluetooth permission granted, paired-device call resolved with 0 bonded devices (rejects/resolves, never hangs). QA P2 fix pass: `Pembayaran` receipt header, outlet-detail-gated printing, query-cache clear on outlet switch, notes/odometer reset, mechanic outlet picker, sticky save footer, native permission ordering + list timeout. No physical printer or reference-device demo has been run; the device checklist remains a Founder gate.
+- WP7 evidence: aggregate gate (QA-2 final) 120 unit, 73 mobile, 105 integration (including 8 retention tests), 35 Playwright, production build, license audit + fixtures, 8.6 MB Android export; retention report-only twice byte-identical, no writes/PII, integrity/schema unchanged; backup/restore drill 96,444-byte dump in 2 s, restore 2 s, full backup→restore→smoke 9 s, 11-row fingerprint and five invariants identical/0, directory `0700`/file `0600`, 7+4 weekly; Lighthouse accessibility 8/8 ≥0.90 (dashboard/reports 0.98 heading-order residual, others 1.00; Lighthouse 12.8.2 / Chrome 158.0.8127.108); `npm audit --omit=dev` high/critical 0, 30 moderate documented in `docs/ops/security-review.md`; QA-1 found the Bash 3.2 encrypted-restore false success and the init readiness race; both fixed and QA-2 PASS.
 - Discovery decisions are locked (below). Any change requires a new ADR or an explicit Founder decision.
 
 ## 2. Locked product decisions
@@ -59,8 +60,8 @@
 | WP3 | Service transactions, labour/parts lines, payments, receipt PDF/print, void, history | **Done** | Four transaction shapes; stock/void reconciliation |
 | WP4 | Suppliers, PO, receiving, supplier invoices, payments, aging | **Done** | Partial receive + partial payment reconcile |
 | WP5 | Web reports and exports | **Done** | Sales/payments variance 0; formula-injection-safe exports |
-| WP6 | Android app: auth, transaction creation, history, Bluetooth printing | Implementation complete; QA/device demo pending | Demo on reference device; PDF fallback |
-| WP7 | Hardening, E2E, backup/restore drill, privacy review, license audit, handover pack | Planned | All success criteria; restore ≤ 30 min; zero violations |
+| WP6 | Android app: auth, transaction creation, history, Bluetooth printing | Done (code/QA); reference-device sign-off pending | Demo on reference device; PDF fallback |
+| WP7 | Hardening, E2E, backup/restore drill, privacy review, license audit, handover pack | Done (code/QA); Founder/Buyer open gates | All success criteria; restore ≤ 30 min; zero violations |
 
 ## 4. Quality gates
 
@@ -104,24 +105,24 @@ WP1 must establish these scripts. Until a script exists, the gate is open — no
 ## 6. Handover readiness checklist
 
 - [ ] `LICENSE` carries the Buyer's legal entity and transfer terms.
-- [ ] Zero local paths, vendor/studio names, personal remotes, private registries, or secrets in tracked files.
-- [ ] `.omp/`, `.brief/`, `orca.yaml` are gitignored and absent from build/runtime.
-- [ ] `.env.example` uses placeholders only; production `.env` is not committed.
+- [x] Zero local paths, vendor/studio names, personal emails, private registries, or secrets in tracked files. The personal `origin` remote is a Founder transfer action (see §5), not a tracked leak.
+- [x] `.omp/`, `.brief/`, `orca.yaml` are gitignored and absent from build/runtime.
+- [x] `.env.example` uses placeholders only; production `.env` is not committed.
 - [ ] `BETTER_AUTH_SECRET`, database passwords, bootstrap credentials, and mobile signing keys rotated/transferred.
 - [ ] Demo data and demo accounts removed from production; seed refuses without the explicit flag.
-- [ ] No real personal data in seeds, tests, fixtures, screenshots, or docs.
-- [ ] `docs/product/personal-data.md` records Buyer as Controller and any optional processors.
-- [ ] Retention policy confirmed and the retention job enabled.
-- [ ] Backup/restore drill completed and timed; backup directory `0700`; offsite decision recorded.
-- [ ] `THIRD_PARTY_NOTICES.md` regenerated from the lockfile; license audit green.
-- [ ] PRD, ADR, STATUS, README, AGENTS.md current.
-- [ ] Cross-outlet authorization matrix green; mechanic PII restrictions green.
+- [x] No real personal data in seeds, tests, fixtures, screenshots, or docs.
+- [x] `docs/product/personal-data.md` records Buyer as Controller and any optional processors.
+- [x] Retention report-only job enabled (`npm run retention:report`); deletion/anonymisation pending Buyer legal confirmation.
+- [x] Backup/restore drill completed and timed (9 s full smoke, ≤30 min); backup directory `0700`; offsite decision recorded as Buyer-owned.
+- [x] `THIRD_PARTY_NOTICES.md` regenerated/linked; license audit green; generated notices present.
+- [x] PRD, ADR, STATUS, README, AGENTS.md, security review, accessibility audit, backup/restore, retention, and handover docs current.
+- [x] Cross-outlet authorization matrix green; mechanic PII restrictions green (105 integration + 35 Playwright).
 - [ ] Mobile build reproducible locally; signing keys and build instructions handed over.
 - [ ] Domain, DNS, TLS, and repository ownership transferred or re-created under Buyer control.
 
 ## 7. Known limitations
 
-- WP6 mobile implementation is complete; the Lead aggregate gate, QA review, and Founder reference-device demo (including 58/80 physical printing) remain open.
+- WP6 code and QA are complete; the Founder reference-device demo (including 58/80 physical printing, paper-out/disconnect, SC-02) remains open. WP7 engineering gates are complete; Buyer legal/retention and remote/deployment decisions remain open.
 - Single-instance deployment; no high availability.
 - Android-only Bluetooth printing; iOS deferred. Printing is paired-device-only, has no paper sensor, and is not proven on a physical printer yet.
 - Synchronous Excel import limited to 10 MB / 5,000 rows per sheet.
@@ -133,4 +134,4 @@ WP1 must establish these scripts. Until a script exists, the gate is open — no
 
 ## 8. Next action
 
-Run the Lead aggregate gate and QA review for WP6, then execute the reference-device checklist on a physical Android device with paired 58/80 mm ESC/POS printers. No print capability is claimed until that demo is signed off.
+Run the reference-device checklist on a physical Android device with paired 58/80 mm ESC/POS printers, obtain Founder sign-off for physical print, paper-out/disconnect, and SC-02 timing, and complete the Buyer/Founder legal, retention, remote, domain/TLS, and signing-key handover decisions. No print capability is claimed until that demo is signed off.

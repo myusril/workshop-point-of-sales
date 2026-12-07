@@ -49,6 +49,10 @@ Full rationale and trade-offs: [ADR-0001](docs/adr/0001-stack-and-architecture.m
 | [docs/ops/license-inventory.md](docs/ops/license-inventory.md)                     | Permissive-license policy and dependency inventory                       |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)                                   | Third-party notices and asset licenses                                   |
 | [docs/ops/incident-response.md](docs/ops/incident-response.md)                     | Breach/incident runbook                                                  |
+| [docs/ops/backup-restore.md](docs/ops/backup-restore.md)                           | Backup/restore policy, commands, drill evidence, failure modes           |
+| [docs/ops/retention.md](docs/ops/retention.md)                                     | Report-only retention schedule, output, warning codes                    |
+| [docs/handover.md](docs/handover.md)                                               | Handover pack: deploy, operations, demo, device checklist, open decisions |
+| [docs/handover/third-party-notices.generated.md](docs/handover/third-party-notices.generated.md) | Generated release package notices                         |
 | [docs/STATUS.md](docs/STATUS.md)                                                   | Current state, roadmap, open decisions, handover checklist               |
 | [AGENTS.md](AGENTS.md)                                                             | Stack adapter, invariants, handover neutrality, quality gates            |
 
@@ -106,11 +110,20 @@ for those paths.
 ```bash
 npm run db:generate   # schema -> drizzle/ SQL migration (forward-only)
 npm run db:migrate
-scripts/backup.sh
+scripts/backup.sh     # 0700 dir / 0600 file; 7 daily + 4 weekly ISO snapshots
+# Restore only into a distinct, disposable database; the script refuses the live
+# URL/database name and prints only the redacted target name.
 RESTORE_DATABASE_URL=postgres://... scripts/restore.sh backups/<file>.dump --yes
+npm run --silent retention:report   # report-only counts; never deletes/anonymises
 npm run license:audit
 npm run license:notices
 ```
+
+Backup/restore operations, encryption/offsite decisions, and the latest drill are in
+[docs/ops/backup-restore.md](docs/ops/backup-restore.md). Retention remains report-only until the
+Buyer confirms the policy: [docs/ops/retention.md](docs/ops/retention.md). The full handover pack,
+including deployment, demo script, reference-device checklist, and open decisions, is
+[docs/handover.md](docs/handover.md).
 
 ### Android app
 

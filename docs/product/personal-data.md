@@ -17,7 +17,7 @@ The system processes personal data of workshop staff, customers, vehicle owners,
 
 | # | Data category | Fields | Purpose | Proposed lawful basis | Storage and region | Access roles | Proposed retention | External recipients |
 |---|---|---|---|---|---|---|---|---|
-| 1 | Owner/staff account | Name, email, password hash, session/token digest, role, outlet, last login | Authentication, authorization, audit | Contract performance; legitimate interest (security) | PostgreSQL on Buyer-hosted VPS (region chosen by Buyer) | Owner; Admin for own-outlet staff | Active + 2 years after deactivation for audit | None |
+| 1 | Owner/staff account | Name, email, password hash, session record (token, IP address/user agent, expiry), role, outlet | Authentication, authorization, audit | Contract performance; legitimate interest (security) | PostgreSQL on Buyer-hosted VPS (region chosen by Buyer) | Owner; Admin for own-outlet staff | Active + 2 years after deactivation for audit | None |
 | 2 | Customer contact | Name, phone, email (optional), address (optional), notes | Service delivery, contact, history | Contract performance | PostgreSQL on Buyer VPS | Owner, Admin, Cashier; Mechanic sees name only | Contact fields anonymised after 5 years without a transaction; financial records remain 10 years | None |
 | 3 | Vehicle and service | Plate number, make, model, year, VIN, engine number, colour, odometer, complaint/notes, service lines, mechanic | Service history, warranty, safety, reporting | Contract performance; legitimate interest (service history) | PostgreSQL on Buyer VPS | Owner, Admin, Cashier; Mechanic sees assigned lines | Vehicle identifiers retained with financial records up to 10 years, then anonymised; plate/VIN masked when no longer needed | None |
 | 4 | Transaction and payment | Invoice number, items, amounts, discounts, tax, payment method, reference, cash tendered/change, void reason, refund reference | Sales, tax/accounting, dispute resolution, audit | Contract performance; legal obligation (tax/accounting); legitimate interest (fraud prevention) | PostgreSQL on Buyer VPS | Owner, Admin, Cashier; Mechanic no financial totals | 10 years for tax/accounting; then anonymise or delete per Buyer policy | None |
@@ -73,7 +73,11 @@ There is **no customer self-service portal** in the MVP. The Buyer publishes a c
 6. Import summary/errors: **90 days**; raw file is never persisted.
 7. Backups: **7 daily + 4 weekly**, then expired.
 
-A scheduled retention job is required before production. It must be idempotent, log counts (not PII), and never break invoice/ledger integrity. Until the Buyer confirms the policy, the job runs in report-only mode.
+**Implemented retention job (report-only).** `npm run retention:report` runs an idempotent, read-only report over the schema and the backup directory. It opens a dedicated PostgreSQL client with `default_transaction_read_only=on` and an explicit `BEGIN TRANSACTION READ ONLY`, issues SELECT statements only, and never deletes, anonymises, updates, inserts, or mutates invoices, payments, stock ledger, or audit rows. The report counts records older than the proposed cutoffs in §3 (financial 10 years, customer contact 5 years without a transaction, vehicle identifiers 10 years, staff/mechanic 2 years, audit 2 years unless linked to a retained financial record, import summaries 90 days) plus backup files (7 daily + 4 weekly). It prints counts only — never names, identifiers, record values, filenames, paths, or connection details — as one JSON object, or a short text table with `--text`.
+
+`RETENTION_AS_OF` / `--as-of` fixes the reference instant for reproducible reports, and `RETENTION_BACKUP_DIR` / `--backup-dir` sets the backup directory (default `BACKUP_DIR`, then `./backups`; a missing directory is a warning and is never created). Exit `0` means the report ran even when counts are non-zero; `1` is a connection/query/config failure; `2` is a usage error. Schedule it with host cron or a systemd timer using the existing Compose `tools` profile — no new service, no telemetry, and no processor. The command is safe to run repeatedly and is the only retention action enabled at handover.
+
+**Deletion and anonymisation remain disabled pending Buyer legal confirmation.** The report is evidence for that decision, not a deletion claim. No records are removed or anonymised by the job.
 
 ## 4. Security, encryption, and log hygiene
 
@@ -88,7 +92,7 @@ A scheduled retention job is required before production. It must be idempotent, 
 | Errors | Generic client errors; no stack traces, SQL, secrets, or PII |
 | Audit | Append-only `audit_events` for void, override, stock adjustment, price change, user/role change, supplier payment, import |
 | Backups | Directory `0700`; optional `age` encryption; restore tested; offsite only if Buyer configures it |
-| Rate limiting | Login and import endpoints; lockout/backoff; audit without credentials |
+| Rate limiting | Auth/login requests rate-limited (20 per 60 s); no separate import throttle — imports are bounded by 10 MB / 5,000 rows per sheet; audit without credentials |
 | Excel safety | Size/row limits; no formula evaluation; exports escape leading `=`, `+`, `-`, `@` to prevent formula injection |
 | Dependency security | Lockfile; permissive-license audit; vulnerability scan before release; no postinstall scripts from untrusted packages |
 | Secrets | `.env` only; no secrets in git; rotate at handover; `BETTER_AUTH_SECRET` ≥ 32 bytes |

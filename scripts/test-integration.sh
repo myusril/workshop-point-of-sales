@@ -29,7 +29,7 @@ if [[ -z "${TEST_DATABASE_URL:-}" ]]; then
 
   ready="false"
   for _ in $(seq 1 60); do
-    if docker exec "${container_name}" pg_isready -U test -d test >/dev/null 2>&1; then
+    if docker exec "${container_name}" pg_isready -h 127.0.0.1 -U test -d test >/dev/null 2>&1; then
       ready="true"
       break
     fi

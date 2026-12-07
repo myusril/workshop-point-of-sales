@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Founding inventory; re-audit at every release and before handover |
-| Date | 2026-12-06 |
+| Status | WP7 handover inventory; re-audit at every release and before handover |
+| Date | 2026-12-07 |
 | Policy | Permissive-only application dependencies; zero GPL/AGPL/SSPL/commercial runtime assets |
 | Related | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md), [ADR-0001](../adr/0001-stack-and-architecture.md) |
 
@@ -115,6 +115,8 @@ NativeWind 5 requires the root `@expo/metro-config` → `lightningcss` 1.30.1 ov
 | `jest` | pinned | MIT | Mobile test runner | Build-time |
 | `jest-expo` | pinned | MIT | Expo Jest preset | Build-time |
 | `playwright` | pinned | Apache-2.0 | Web E2E | Build-time |
+| `lighthouse` | 12.8.2 (npx; not in lockfile) | Apache-2.0 | Accessibility audit | Dev-only, not distributed |
+| `axe-core` | transitive (Lighthouse / `eslint-plugin-jsx-a11y`) | MPL-2.0 | Accessibility audit engine | Dev-only, not distributed |
 | `tsx` | pinned | MIT | Script runner | Build-time |
 | `@types/*` | pinned | MIT | Type declarations | Build-time |
 | `expo-dev-client` | pinned | MIT | Development build (planned; not installed in WP1) | Planned |
