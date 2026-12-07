@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Date | 2026-12-07 |
-| Phase | WP5 complete (reports, consolidated views, formula-safe exports); WP6 next |
-| Next gate | WP6 — Android operations and Bluetooth printing |
+| Phase | WP6 implementation complete; Lead aggregate gate and Founder device demo pending |
+| Next gate | WP6 QA + reference-device checklist |
 | Buyer | Prospective workshop business; demo first, purchase optional |
 | License | Proprietary; copyright transfers to Buyer at handover |
 | Deployment | Single-tenant Docker Compose |
@@ -22,6 +22,8 @@
 - WP5 evidence: six role-scoped reports (daily sales, revenue by method/type, mechanic workload, stock, payables aging, void log) with Owner consolidated views; daily sales/payment reconciliation variance 0; void/include-void separation; ExcelJS formula-injection-safe exports with bounded ranges/rows and `report.export` audit; 120 unit, 97 integration, 35 Playwright; no schema migration/new dependency; license audit green.
 - Better Auth telemetry is explicitly disabled (`telemetry.enabled: false`); no analytics, error tracking, or outbound telemetry is configured.
 - [ADR-0002](../adr/0002-mobile-stack-pins-and-permissive-license-allowlist.md) records the WP1 mobile stack pins (NativeWind 5.0.0-rc.2, react-native-css, lightningcss 1.30.1), the WP2 ExcelJS/Zlib amendment, and the permissive-license allowlist expansion; Founder ratification is requested at handover.
+- [ADR-0003](../adr/0003-bluetooth-classic-transport.md) replaces the WP6 thermal library with a Bluetooth Classic transport plus an in-repo ESC/POS builder. `react-native-thermal-printer` failed G0 at `jcenter()`/AGP; `react-native-bluetooth-classic@1.73.0-rc.17` was then evaluated and failed G0 at `BuildConfig` under AGP 9. The Founder-approved in-repo Kotlin RFCOMM fallback is implemented at `apps/mobile/modules/bluetooth-escpos`; no `node_modules` patch, no New Architecture change.
+- WP6 evidence: mobile typecheck, lint, and format check green; Jest 67/67 (session/API error mapping, capability, draft/idempotency, payment overpay/tender, receipt 58/80, print/PDF adapters and hook state machines, printer settings); `npm run mobile:export` green (8.6 MB Hermes Android bundle); `npm run mobile:prebuild` plus `:app:assembleDebug` `BUILD SUCCESSFUL` (universal and arm64-only); emulator API 36 runtime smoke: Expo module defined, Bluetooth permission granted, paired-device call resolved with 0 bonded devices (rejects/resolves, never hangs). No physical printer or reference-device demo has been run; the device checklist remains a Founder gate.
 - Discovery decisions are locked (below). Any change requires a new ADR or an explicit Founder decision.
 
 ## 2. Locked product decisions
@@ -57,7 +59,7 @@
 | WP3 | Service transactions, labour/parts lines, payments, receipt PDF/print, void, history | **Done** | Four transaction shapes; stock/void reconciliation |
 | WP4 | Suppliers, PO, receiving, supplier invoices, payments, aging | **Done** | Partial receive + partial payment reconcile |
 | WP5 | Web reports and exports | **Done** | Sales/payments variance 0; formula-injection-safe exports |
-| WP6 | Android app: auth, transaction creation, history, Bluetooth printing | Planned | Demo on reference device; PDF fallback |
+| WP6 | Android app: auth, transaction creation, history, Bluetooth printing | Implementation complete; QA/device demo pending | Demo on reference device; PDF fallback |
 | WP7 | Hardening, E2E, backup/restore drill, privacy review, license audit, handover pack | Planned | All success criteria; restore ≤ 30 min; zero violations |
 
 ## 4. Quality gates
@@ -119,9 +121,9 @@ WP1 must establish these scripts. Until a script exists, the gate is open — no
 
 ## 7. Known limitations
 
-- WP5 delivers the web reporting/export surface; Android operations and Bluetooth printing remain WP6.
+- WP6 mobile implementation is complete; the Lead aggregate gate, QA review, and Founder reference-device demo (including 58/80 physical printing) remain open.
 - Single-instance deployment; no high availability.
-- Android-only Bluetooth printing; iOS deferred.
+- Android-only Bluetooth printing; iOS deferred. Printing is paired-device-only, has no paper sensor, and is not proven on a physical printer yet.
 - Synchronous Excel import limited to 10 MB / 5,000 rows per sheet.
 - No email server: password resets are admin-managed.
 - No customer self-service portal; data-subject requests are operator-handled.
@@ -131,4 +133,4 @@ WP1 must establish these scripts. Until a script exists, the gate is open — no
 
 ## 8. Next action
 
-WP5 is complete. Start WP6 (Android operations and Bluetooth printing) from a new brief in an isolated worktree. The full authorization matrix expands as business endpoints land.
+Run the Lead aggregate gate and QA review for WP6, then execute the reference-device checklist on a physical Android device with paired 58/80 mm ESC/POS printers. No print capability is claimed until that demo is signed off.

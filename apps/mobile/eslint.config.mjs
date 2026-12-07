@@ -44,4 +44,11 @@ export default tseslint.config(
       "@typescript-eslint/no-require-imports": "error",
     },
   },
+  {
+    // Expo config plugins are CommonJS modules loaded by the Expo CLI.
+    files: ["plugins/**/*.js"],
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+    },
+  },
 );

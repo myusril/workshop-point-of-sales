@@ -2,7 +2,7 @@
 
 A proprietary, single-tenant Point of Sale for a car workshop business with multiple isolated outlets. Web back office with Next.js + shadcn/ui; Android operations app with Expo/React Native + gluestack-ui.
 
-**Status:** WP5 is complete (reports, consolidated views, formula-safe exports); WP6 next. See [docs/STATUS.md](docs/STATUS.md).
+**Status:** WP6 implementation is complete (Android till, payments, history, ESC/POS printing, PDF fallback); QA and reference-device demo pending. See [docs/STATUS.md](docs/STATUS.md).
 
 ## What it does
 
@@ -44,6 +44,7 @@ Full rationale and trade-offs: [ADR-0001](docs/adr/0001-stack-and-architecture.m
 | [docs/product/PRD.md](docs/product/PRD.md)                                         | Product scope, personas, EARS requirements, acceptance criteria, roadmap |
 | [docs/adr/0001-stack-and-architecture.md](docs/adr/0001-stack-and-architecture.md) | Stack, data model, API, deployment, alternatives |
 | [docs/adr/0002-mobile-stack-pins-and-permissive-license-allowlist.md](docs/adr/0002-mobile-stack-pins-and-permissive-license-allowlist.md) | WP1 mobile stack pins, WP2 ExcelJS/Zlib amendment, and permissive-license allowlist expansion |
+| [docs/adr/0003-bluetooth-classic-transport.md](docs/adr/0003-bluetooth-classic-transport.md) | WP6 Bluetooth Classic transport amendment and in-repo ESC/POS receipt builder |
 | [docs/product/personal-data.md](docs/product/personal-data.md)                     | UU PDP engineering inventory; Buyer as Controller                        |
 | [docs/ops/license-inventory.md](docs/ops/license-inventory.md)                     | Permissive-license policy and dependency inventory                       |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)                                   | Third-party notices and asset licenses                                   |
@@ -113,17 +114,29 @@ npm run license:notices
 
 ### Android app
 
-The WP1 Android shell includes login, outlet context, SecureStore bearer auth,
-and a home placeholder. Business flows and Bluetooth printing follow in later
-work packages. The workflow is a local development build, never Expo Go or EAS,
-because Bluetooth printing will be a native module:
+The Android operations app covers the Cashier till (customer/vehicle selection,
+labour/parts/mixed transactions final on save, payments, history, ESC/POS
+Bluetooth receipts, server A4 PDF/share) and a read-only Mechanic surface
+(assigned labour rows and vehicle service history with no financial or contact
+data). It is online-first: no offline queue, void, edit, iOS, Expo Go, or EAS.
+Bluetooth printing targets paired Bluetooth Classic SPP ESC/POS printers at 58
+or 80 mm; PDF/share is always available as fallback. The transport is a local
+Kotlin RFCOMM module with an in-repo ESC/POS builder (ADR-0003), produced by a
+local development build:
 
 ```bash
 # Prerequisites: JDK 17, Android SDK + platform tools, an emulator or device.
 npm run mobile:prebuild    # expo prebuild --platform android
+(cd apps/mobile/android && ./gradlew :app:assembleDebug)
 npm run mobile:android     # expo run:android (development build)
 npm run mobile:export      # bundle-only gate; no device required
+npm run test:mobile
 ```
+
+Printing is verified only by the documented reference-device checklist; CI
+verifies typecheck/lint/Jest/export/Gradle only. See
+[apps/mobile/README.md](apps/mobile/README.md) for permissions, capability, and
+printer compatibility.
 
 The mobile stack pins NativeWind 5.0.0-rc.2 (required by gluestack-ui v5). Root
 `package.json` overrides `@expo/metro-config`'s `lightningcss` to 1.30.1 because

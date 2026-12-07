@@ -1,0 +1,8 @@
+{
+  "name": "bluetooth-escpos",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local Expo module: Bluetooth Classic RFCOMM ESC/POS transport",
+  "main": "index.ts",
+  "license": "UNLICENSED"
+}

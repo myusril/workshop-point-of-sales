@@ -75,11 +75,12 @@ Distribution: `Bundled` means installed and shipped in WP1; `Planned` means not 
 | `react-native-css` | 4.0.0-rc.1 | MIT | NativeWind 5 CSS compiler/runtime | Bundled |
 | `tailwindcss` | 4.1.18 | MIT | Mobile styling | Bundled |
 | `lucide-react-native` | 1.88.0 | ISC | Icons | Bundled |
-| `react-native-thermal-printer` | 2.3.6 | MIT | Android ESC/POS Bluetooth printing (planned WP6; not installed in WP1) | Planned |
+| `react-native-bluetooth-classic` | 1.73.0-rc.17 | MIT | WP6 transport spike (removed after G0 AGP 9 `BuildConfig` failure); replaced by the in-repo Kotlin RFCOMM module | Not distributed |
+| `@tanstack/react-query` | 5.108.6 | MIT | Mobile server-state cache | Bundled |
+| `expo-crypto` | 58.0.9 | MIT | Idempotency-key UUIDs | Bundled |
 | `expo-secure-store` | 58.0.3 | MIT | Secure token storage | Bundled |
-| `expo-print` | 58.0.9 | MIT | HTML → PDF fallback (planned WP6) | Planned |
-| `expo-sharing` | 58.0.24 | MIT | Share PDF/receipt (planned WP6) | Planned |
-| `expo-file-system` | pinned | MIT | File handling (planned WP6) | Planned |
+| `expo-sharing` | 58.0.24 | MIT | Share the server A4 PDF through the OS sheet | Bundled |
+| `expo-file-system` | 58.0.16 | MIT | Download the server A4 PDF to cache | Bundled |
 | `expo-font` | pinned | MIT | Font loading (planned) | Planned |
 | `expo-splash-screen` | pinned | MIT | Splash screen | Bundled |
 | `expo-status-bar` | pinned | MIT | Status bar | Bundled |
@@ -93,7 +94,6 @@ Distribution: `Bundled` means installed and shipped in WP1; `Planned` means not 
 | `react-native-svg` | pinned by Expo | MIT | SVG primitives | Bundled |
 | `react-native-worklets` | pinned by Expo | MIT | Worklet runtime | Bundled |
 | `@shopify/flash-list` | 2.3.3 | MIT | List performance (planned) | Planned |
-| `@tanstack/react-query` | pinned | MIT | Server state (planned) | Planned |
 | `react-hook-form` | pinned | MIT | Forms | Bundled |
 | `@hookform/resolvers` | pinned | MIT | Zod form resolver | Bundled |
 | `zod` | 4.6.7 | MIT | Validation | Bundled |
@@ -150,6 +150,10 @@ WP1 does not vendor unDraw SVGs; the illustration directories do not exist yet.
 
 **Base image boundary.** The container base OS includes separate programs under their own licenses (for example, Alpine's BusyBox is GPL-2.0 and musl is MIT). These are not linked into the application and are not distributed as application source; they remain under their own licenses. If the Buyer's policy requires an OS-level zero-GPL image, legal/ops must select and audit a compliant minimal base before handover. This is an open item, not a hidden exception.
 
+## 6.1 WP6 in-repo Bluetooth transport
+
+WP6 does not ship a third-party native Bluetooth printer library. The transport is a local Expo module at `apps/mobile/modules/bluetooth-escpos` (proprietary, in-repo Kotlin RFCOMM) and the ESC/POS receipt bytes are built by in-repo TypeScript. It links only AndroidX `core-ktx` (Apache-2.0), already present in the Android stack. `react-native-bluetooth-classic@1.73.0-rc.17` (MIT) was evaluated under ADR-0003 and removed after the G0 Gradle spike failed; it is not distributed. No JitPack artifact, DantSu library, Glide, GPL/AGPL/SSPL runtime, or `expo-print` is used.
+
 ## 7. Explicitly excluded
 
 | Dependency/asset | Reason |
@@ -158,7 +162,8 @@ WP1 does not vendor unDraw SVGs; the illustration directories do not exist yet.
 | MinIO | AGPL-3.0 |
 | Grafana | AGPL-3.0 |
 | SheetJS `xlsx` (npm community build) | License/distribution ambiguity; ExcelJS chosen instead |
-| `react-native-bluetooth-escpos-printer` | Old/unmaintained; `react-native-thermal-printer` chosen |
+| `react-native-bluetooth-escpos-printer` | Old/unmaintained; not selected |
+| `react-native-thermal-printer` | G0 failure: AGP 7.3/jcenter and no Expo plugin; `node_modules` patching prohibited |
 | Commercial icon packs, stock photos, paid fonts | Policy |
 | Sentry/analytics/feature-flag SDKs | Runtime processor/telemetry policy |
 | Any EAS-hosted build dependency | Build processor; local Gradle/prebuild chosen |
