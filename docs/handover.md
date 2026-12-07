@@ -272,8 +272,10 @@ documented with exposure/mitigation in the security review; no high/critical is 
 - [x] Compose `config`, `up`, migrate, health, bootstrap, and demo seed observed on `wp7-drill`.
 - [x] License audit + fixtures green; generated notices present and linked (commit is Lead's).
 - [x] Lighthouse accessibility ≥ 90 on core screens (8/8; dashboard/reports 0.98, others 1.00) and
-      manual keyboard/focus/labels/tables/dialog/reflow checks recorded with open coverage items in
-      the accessibility audit. Dashboard 390 reflow defect fixed and rechecked.
+      manual keyboard/focus/labels/tables/dialog/reflow checks recorded in the accessibility audit.
+      Not full WCAG conformance: dark-mode contrast, screen-reader walkthrough, 320 px/400%, and the
+      dashboard/reports `heading-order` residual remain open; Lighthouse was not rerun after the
+      CSS-only dashboard reflow fix. Dashboard 390 reflow defect fixed and rechecked.
 - [x] Cross-outlet/RBAC matrix and PII/log/audit review green; evidence in the security review.
 - [x] Zero local paths, vendor/studio names, personal emails, private registries, secrets, or
       real personal data in tracked files. Tracked-file scans were clean on 2026-12-07; the personal
