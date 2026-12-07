@@ -6,7 +6,15 @@ import { Button, ButtonText } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
 
-export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+export function Screen({
+  children,
+  scroll = true,
+  footer,
+}: {
+  children: ReactNode;
+  scroll?: boolean;
+  footer?: ReactNode;
+}) {
   if (!scroll) {
     return (
       <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
@@ -17,11 +25,15 @@ export function Screen({ children, scroll = true }: { children: ReactNode; scrol
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
       <ScrollView
+        className="flex-1"
         contentContainerClassName="grow gap-4 px-4 py-4"
         keyboardShouldPersistTaps="handled"
       >
         {children}
       </ScrollView>
+      {footer ? (
+        <Box className="border-t border-border bg-background px-4 py-3">{footer}</Box>
+      ) : null}
     </SafeAreaView>
   );
 }

@@ -67,6 +67,13 @@ export function moneyString(cents: bigint): string {
   return formatMoney(cents);
 }
 
+/** Display a tax rate without trailing fractional zeros: "11.00" → "11", "7.50" → "7.5". */
+export function formatTaxRate(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed.includes(".")) return trimmed;
+  return trimmed.replace(/0+$/, "").replace(/\.$/, "");
+}
+
 /** Local (Asia/Jakarta) ISO date, e.g. 2026-12-07. */
 export function jakartaDateString(date: Date = new Date()): string {
   const shifted = new Date(date.getTime() + JAKARTA_OFFSET_MS);

@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { AppState } from "react-native";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { OutletSummary } from "@workshop/contracts";
 import { useAuth } from "@/features/auth/session";
 import { clearStoredOutletId, readStoredOutletId, saveStoredOutletId } from "@/lib/outlet-store";
@@ -37,6 +37,7 @@ const PROBE_STALE_MS = 5 * 60_000;
 
 export function OutletProvider({ children }: { children: ReactNode }) {
   const { user, outlets, token, client } = useAuth();
+  const queryClient = useQueryClient();
   const [selectedOutletId, setSelectedOutletId] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const lastProbeAt = useRef(0);
@@ -71,10 +72,14 @@ export function OutletProvider({ children }: { children: ReactNode }) {
     [outlets, selectedOutletId],
   );
 
-  const selectOutlet = useCallback((outletId: string) => {
-    setSelectedOutletId(outletId);
-    void saveStoredOutletId(outletId);
-  }, []);
+  const selectOutlet = useCallback(
+    (outletId: string) => {
+      setSelectedOutletId(outletId);
+      void saveStoredOutletId(outletId);
+      queryClient.clear();
+    },
+    [queryClient],
+  );
 
   const isOwner = user?.isOwner === true;
   const probeEnabled = Boolean(token && outlet && !isOwner);
@@ -121,9 +126,10 @@ export function OutletProvider({ children }: { children: ReactNode }) {
     return () => subscription.remove();
   }, [probe, probeEnabled]);
 
+  const refetchCapability = probe.refetch;
   const retryCapability = useCallback(() => {
-    void probe.refetch();
-  }, [probe.refetch]);
+    void refetchCapability();
+  }, [refetchCapability]);
 
   const capabilityStatus: CapabilityStatus =
     !hydrated || !activeOutlet

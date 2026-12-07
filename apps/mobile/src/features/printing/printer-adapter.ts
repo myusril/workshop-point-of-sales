@@ -104,12 +104,13 @@ export function createPrinterAdapter(timeoutMs = PRINT_TIMEOUT_MS): PrinterAdapt
         throw new PrintError("PERMISSION_DENIED", "Izin Bluetooth ditolak");
       }
       try {
-        const devices = await nativeModule().listPairedDevices();
+        const devices = await withTimeout(nativeModule().listPairedDevices(), timeoutMs);
         return devices.map((device) => ({
           deviceName: device.name || device.address,
           macAddress: device.address,
         }));
       } catch (error) {
+        if (error instanceof PrintError) throw error;
         throw new PrintError(
           nativeKind(error, "BLUETOOTH_UNAVAILABLE"),
           "Gagal membaca printer terpasang",

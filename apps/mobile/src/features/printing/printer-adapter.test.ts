@@ -98,6 +98,26 @@ describe("printer adapter", () => {
     ).rejects.toMatchObject({ kind: "CONNECT_FAILED" });
   });
 
+  it("maps a native list rejection instead of leaving the caller hanging", async () => {
+    native.listPairedDevices.mockRejectedValueOnce({ code: "PERMISSION_DENIED" });
+    const adapter = createPrinterAdapter();
+
+    await expect(adapter.listPaired()).rejects.toMatchObject({
+      name: "PrintError",
+      kind: "PERMISSION_DENIED",
+    });
+  });
+
+  it("times out listPaired instead of leaving the spinner running", async () => {
+    native.listPairedDevices.mockReturnValue(new Promise(() => undefined));
+    const adapter = createPrinterAdapter(10);
+
+    await expect(adapter.listPaired()).rejects.toMatchObject({
+      name: "PrintError",
+      kind: "TIMEOUT",
+    });
+  });
+
   it("times out instead of hanging the UI", async () => {
     native.print.mockReturnValue(new Promise(() => undefined));
     const adapter = createPrinterAdapter(10);

@@ -38,14 +38,14 @@ The product still requires Android Bluetooth ESC/POS printing. The transport (Bl
 
 ## Consequences
 
-- `apps/mobile/package.json` removes `react-native-thermal-printer` and adds `react-native-bluetooth-classic@1.73.0-rc.17`, alongside the frozen TanStack Query / expo-file-system / expo-sharing / expo-crypto / `@workshop/domain` additions.
+- `apps/mobile/package.json` adds no third-party Bluetooth or printer package: the transport is the in-repo `apps/mobile/modules/bluetooth-escpos` Kotlin module (`UNLICENSED` proprietary app code), alongside the frozen TanStack Query / expo-file-system / expo-sharing / expo-crypto / `@workshop/domain` additions.
 - The receipt builder is owned and tested in-repo; formatting/wrapping/cut/feed are deterministic and mockable.
 - Android Classic SPP is paired-device-only; no printer discovery/location requirement. iTunes/iOS remains out of scope.
-- License audit remains permissive; the transport is MIT. The RC status and the library's legacy Gradle dependency are explicit risks, mitigated by G0 and the Kotlin fallback.
+- License audit remains permissive: the in-repo module is proprietary/`UNLICENSED` and is not a third-party dependency; the only native third-party build dependency is AndroidX `core-ktx` (Apache-2.0). `react-native-bluetooth-classic@1.73.0-rc.17` (MIT) and `react-native-thermal-printer@2.3.6` (MIT) were evaluated and **not adopted**; neither is in `package.json` or the lockfile.
 - ADR-0001/ADR-0002 printing references are superseded by this ADR; all other mobile/stack decisions remain.
 
 ## References
 
-- `react-native-bluetooth-classic` npm 1.73.0-rc.17, MIT, modified 2025-11-19; peer `react-native >= 0.73.1`; React Native Directory New Architecture.
-- `react-native-thermal-printer@2.3.6` npm metadata, MIT, modified 2023-05-07; G0 failure evidence.
+- `react-native-bluetooth-classic` npm 1.73.0-rc.17, MIT, modified 2025-11-19; peer `react-native >= 0.73.1`; React Native Directory New Architecture. Evaluated candidate, not adopted and not distributed.
+- `react-native-thermal-printer@2.3.6` npm metadata, MIT, modified 2023-05-07; evaluated candidate, rejected at G0 and not distributed.
 - PRD US-10/FR-015/SC-02; ADR-0001 §3; ADR-0002 mobile pins.

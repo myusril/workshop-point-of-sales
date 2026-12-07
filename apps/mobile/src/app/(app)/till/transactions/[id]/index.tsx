@@ -11,6 +11,7 @@ import { useTransaction } from "@/features/till/queries";
 import {
   formatDateWib,
   formatIdr,
+  formatTaxRate,
   PAYMENT_METHOD_LABEL,
   PAYMENT_STATUS_LABEL,
   transactionStatusLabel,
@@ -114,7 +115,7 @@ export default function TransactionDetailRoute() {
             <Row label="Diskon" value={`-${formatIdr(data.discountAmount)}`} />
           ) : null}
           <Row
-            label={`PPN ${data.taxRate.replace(/\.?0+$/, "")}%${data.taxInclusive ? " termasuk" : ""}`}
+            label={`PPN ${formatTaxRate(data.taxRate)}%${data.taxInclusive ? " termasuk" : ""}`}
             value={formatIdr(data.taxAmount)}
           />
           <Row label="Total" value={formatIdr(data.total)} strong />

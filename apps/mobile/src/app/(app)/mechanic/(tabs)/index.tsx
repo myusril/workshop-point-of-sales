@@ -14,7 +14,7 @@ import { formatReceiptQuantity } from "@/features/printing/receipt-builder";
 import { ApiRequestError } from "@/lib/api-client";
 
 export default function MechanicHomeRoute() {
-  const { outlet } = useOutlet();
+  const { outlet, outlets, selectOutlet } = useOutlet();
   const range = useMemo(() => lastDaysRange(30), []);
   const workload = useMechanicWorkload(outlet?.id ?? null, range);
 
@@ -64,6 +64,25 @@ export default function MechanicHomeRoute() {
             Buka lewat tab Kendaraan untuk detail.
           </Text>
         </VStack>
+
+        {outlets.length > 1 ? (
+          <VStack space="sm">
+            <Text className="text-sm font-medium text-muted-foreground">Ganti outlet</Text>
+            <HStack space="xs" className="flex-wrap gap-2">
+              {outlets.map((item) => (
+                <Button
+                  key={item.id}
+                  variant={item.id === outlet?.id ? "default" : "outline"}
+                  className="min-h-12"
+                  onPress={() => selectOutlet(item.id)}
+                  accessibilityState={{ selected: item.id === outlet?.id }}
+                >
+                  <ButtonText>{item.name}</ButtonText>
+                </Button>
+              ))}
+            </HStack>
+          </VStack>
+        ) : null}
 
         {profileBlocked ? (
           <ErrorState message="Profil mekanik belum terhubung. Hubungi Admin." />

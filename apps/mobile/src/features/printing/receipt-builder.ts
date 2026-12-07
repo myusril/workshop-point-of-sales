@@ -1,6 +1,11 @@
 import { formatQuantity, parseQuantity } from "@workshop/domain";
 import type { OutletDetail, TransactionDetail, TransactionLine } from "@workshop/contracts";
-import { formatDateWib, formatIdr, PAYMENT_METHOD_LABEL } from "@/features/till/format";
+import {
+  formatDateWib,
+  formatIdr,
+  formatTaxRate,
+  PAYMENT_METHOD_LABEL,
+} from "@/features/till/format";
 
 export type PrinterWidth = "58" | "80";
 
@@ -203,7 +208,7 @@ export function buildReceiptLines({ outlet, transaction, width }: ReceiptInput):
       lines.push(`[L]${row}`);
     }
   }
-  const taxLabel = `PPN ${transaction.taxRate.replace(/\.?0+$/, "")}%${
+  const taxLabel = `PPN ${formatTaxRate(transaction.taxRate)}%${
     transaction.taxInclusive ? " termasuk" : ""
   }`;
   for (const row of twoColumn(taxLabel, formatIdr(transaction.taxAmount), W)) {
@@ -213,6 +218,7 @@ export function buildReceiptLines({ outlet, transaction, width }: ReceiptInput):
   const totalRows = twoColumn("TOTAL", formatIdr(transaction.total), W);
   for (const row of totalRows) lines.push(`[L]<b>${row}</b>`);
 
+  lines.push("[L]Pembayaran");
   for (const payment of transaction.payments) {
     const label = PAYMENT_METHOD_LABEL[payment.method] ?? payment.method;
     const suffix = payment.voidedAt ? " (VOID)" : "";

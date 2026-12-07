@@ -128,6 +128,33 @@ describe("receipt builder", () => {
     }
   });
 
+  it("prints the Pembayaran header between TOTAL and the payment rows", () => {
+    const lines = buildReceiptLines({ outlet, transaction: transaction(), width: "58" });
+    const header = lines.indexOf("[L]Pembayaran");
+    const total = lines.findIndex((line) => line.includes("<b>TOTAL"));
+    const cash = lines.findIndex((line) => line.includes("Tunai"));
+
+    expect(header).toBeGreaterThan(total);
+    expect(header).toBeLessThan(cash);
+  });
+
+  it("strips only fractional trailing zeros from the tax rate", () => {
+    const ten = buildReceiptLines({
+      outlet,
+      transaction: transaction({ taxRate: "10" }),
+      width: "58",
+    }).join("\n");
+    expect(ten).toContain("PPN 10%");
+    expect(ten).not.toContain("PPN 1%");
+
+    const fractional = buildReceiptLines({
+      outlet,
+      transaction: transaction({ taxRate: "7.50" }),
+      width: "58",
+    }).join("\n");
+    expect(fractional).toContain("PPN 7.5%");
+  });
+
   it("uses 48 columns at 80 mm and wraps long descriptions", () => {
     const longDescription =
       "Perawatan berkala lengkap dengan penggantian filter udara dan pemeriksaan rem ".repeat(4);

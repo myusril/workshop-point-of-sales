@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
+/* eslint-disable @typescript-eslint/no-require-imports -- Expo config plugins are CommonJS */
 const { withAndroidManifest } = require("expo/config-plugins");
 
 const MANAGED_PERMISSIONS = new Set([
@@ -15,9 +15,9 @@ const MANAGED_PERMISSIONS = new Set([
  * Android manifest permissions for paired ESC/POS printing.
  *
  * Android 12+ needs BLUETOOTH_CONNECT and BLUETOOTH_SCAN at runtime. Legacy
- * BLUETOOTH/BLUETOOTH_ADMIN stay capped at API 30. The thermal library also
- * declares BLUETOOTH_ADVERTISE, which a printer client never uses; removing it
- * keeps the permission surface minimal.
+ * BLUETOOTH/BLUETOOTH_ADMIN stay capped at API 30. No printer library ships;
+ * the in-repo transport never advertises or discovers printers, so removing
+ * BLUETOOTH_ADVERTISE and the location permissions keeps the surface minimal.
  */
 module.exports = function withBluetoothPermissions(config) {
   return withAndroidManifest(config, (config) => {

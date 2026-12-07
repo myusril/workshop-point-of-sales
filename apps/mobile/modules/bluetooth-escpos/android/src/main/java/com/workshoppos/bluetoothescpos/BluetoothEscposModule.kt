@@ -23,8 +23,10 @@ import java.util.concurrent.Executors
  * gate, receipt encoding, timeouts, and user-facing state; this module only
  * lists bonded devices and writes ESC/POS bytes to a connected RFCOMM socket.
  *
- * Every promise path resolves or rejects: a missing permission is reported
- * before any native Bluetooth call is attempted.
+ * Every promise path resolves or rejects: the permission check runs before any
+ * adapter call that needs BLUETOOTH_CONNECT (including `isEnabled` on API 31+),
+ * and the whole body is guarded so a revocation race cannot leave a promise
+ * pending.
  */
 class BluetoothEscposModule : Module() {
   private val executor = Executors.newSingleThreadExecutor()
@@ -39,25 +41,25 @@ class BluetoothEscposModule : Module() {
 
     AsyncFunction("listPairedDevices") { promise: Promise ->
       executor.execute {
-        val ctx = context
-        if (ctx == null) {
-          promise.reject("BLUETOOTH_UNAVAILABLE", "React context is unavailable", null)
-          return@execute
-        }
-        val adapter = adapter(ctx)
-        if (adapter == null) {
-          promise.reject("BLUETOOTH_UNAVAILABLE", "Bluetooth is not supported", null)
-          return@execute
-        }
-        if (!adapter.isEnabled) {
-          promise.reject("BLUETOOTH_UNAVAILABLE", "Bluetooth is disabled", null)
-          return@execute
-        }
-        if (!hasConnectPermission(ctx)) {
-          promise.reject("PERMISSION_DENIED", "Bluetooth permission is not granted", null)
-          return@execute
-        }
         try {
+          val ctx = context
+          if (ctx == null) {
+            promise.reject("BLUETOOTH_UNAVAILABLE", "React context is unavailable", null)
+            return@execute
+          }
+          if (!hasConnectPermission(ctx)) {
+            promise.reject("PERMISSION_DENIED", "Bluetooth permission is not granted", null)
+            return@execute
+          }
+          val adapter = adapter(ctx)
+          if (adapter == null) {
+            promise.reject("BLUETOOTH_UNAVAILABLE", "Bluetooth is not supported", null)
+            return@execute
+          }
+          if (!adapter.isEnabled) {
+            promise.reject("BLUETOOTH_UNAVAILABLE", "Bluetooth is disabled", null)
+            return@execute
+          }
           val devices = adapter.bondedDevices.map { device ->
             mapOf(
               "name" to (device.name ?: device.address),
@@ -75,24 +77,28 @@ class BluetoothEscposModule : Module() {
 
     AsyncFunction("print") { macAddress: String, payloadBase64: String, promise: Promise ->
       executor.execute {
-        val ctx = context
-        if (ctx == null) {
-          promise.reject("CONNECT_FAILED", "React context is unavailable", null)
-          return@execute
-        }
-        val adapter = adapter(ctx)
-        if (adapter == null || !adapter.isEnabled) {
-          promise.reject("BLUETOOTH_UNAVAILABLE", "Bluetooth is unavailable", null)
-          return@execute
-        }
-        if (!hasConnectPermission(ctx)) {
-          promise.reject("PERMISSION_DENIED", "Bluetooth permission is not granted", null)
-          return@execute
-        }
-
         var socket: BluetoothSocket? = null
         var phase = "connect"
         try {
+          val ctx = context
+          if (ctx == null) {
+            promise.reject("CONNECT_FAILED", "React context is unavailable", null)
+            return@execute
+          }
+          if (!hasConnectPermission(ctx)) {
+            promise.reject("PERMISSION_DENIED", "Bluetooth permission is not granted", null)
+            return@execute
+          }
+          val adapter = adapter(ctx)
+          if (adapter == null) {
+            promise.reject("BLUETOOTH_UNAVAILABLE", "Bluetooth is not supported", null)
+            return@execute
+          }
+          if (!adapter.isEnabled) {
+            promise.reject("BLUETOOTH_UNAVAILABLE", "Bluetooth is unavailable", null)
+            return@execute
+          }
+
           val device = adapter.getRemoteDevice(macAddress)
           if (device.bondState != BluetoothDevice.BOND_BONDED) {
             promise.reject("PRINTER_NOT_FOUND", "Printer is not paired", null)

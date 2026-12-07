@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Linking } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import type { OutletDetail } from "@workshop/contracts";
@@ -53,23 +53,28 @@ export default function ReceiptRoute() {
     };
   }, []);
 
-  const receiptOutlet: Pick<OutletDetail, "name" | "receiptHeader" | "receiptFooter"> | null =
-    outletDetail.data
-      ? outletDetail.data
-      : outlet
-        ? { name: outlet.name, receiptHeader: null, receiptFooter: null }
-        : null;
+  const receiptOutlet = useMemo<Pick<
+    OutletDetail,
+    "name" | "receiptHeader" | "receiptFooter"
+  > | null>(() => {
+    if (outletDetail.data) return outletDetail.data;
+    if (outletDetail.isError && outlet) {
+      return { name: outlet.name, receiptHeader: null, receiptFooter: null };
+    }
+    return null;
+  }, [outletDetail.data, outletDetail.isError, outlet]);
 
   const data = transaction.data;
 
   useEffect(() => {
     if (autoStarted.current) return;
-    if (!data || !receiptOutlet || settings === undefined) return;
+    if (!data || settings === undefined) return;
     if (mode === "pdf") {
       autoStarted.current = true;
       if (outlet) void pdf.sharePdf(outlet.id, data);
       return;
     }
+    if (!receiptOutlet) return;
     if (mode === "print" && settings) {
       autoStarted.current = true;
       void printing.print(data, receiptOutlet, settings);
@@ -208,7 +213,11 @@ export default function ReceiptRoute() {
       <VStack space="sm">
         <Button
           className="h-12"
-          disabled={printing.status.state === "printing" || printing.status.state === "discovering"}
+          disabled={
+            printing.status.state === "printing" ||
+            printing.status.state === "discovering" ||
+            !receiptOutlet
+          }
           onPress={() => {
             if (!receiptOutlet) return;
             if (!settings) {

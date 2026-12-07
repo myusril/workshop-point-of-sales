@@ -68,6 +68,8 @@ export function NewTransactionScreen() {
   function resetToCustomer() {
     setCustomer(null);
     setVehicle(null);
+    setOdometer("");
+    setNotes("");
     setLines([]);
     setStep("customer");
     bump();
@@ -82,7 +84,7 @@ export function NewTransactionScreen() {
 
   function selectVehicle(next: Vehicle) {
     setVehicle(next);
-    if (next.lastOdometer !== null) setOdometer(String(next.lastOdometer));
+    setOdometer(next.lastOdometer === null ? "" : String(next.lastOdometer));
     setStep("compose");
     bump();
   }
@@ -204,7 +206,22 @@ export function NewTransactionScreen() {
   }
 
   return (
-    <Screen>
+    <Screen
+      footer={
+        <Button
+          className="h-12"
+          disabled={submitting || lines.length === 0}
+          onPress={confirmSubmit}
+          accessibilityLabel="Simpan transaksi"
+        >
+          {submitting ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <ButtonText>Simpan Transaksi</ButtonText>
+          )}
+        </Button>
+      }
+    >
       <VStack space="xs">
         <Text className="text-2xl font-bold text-foreground">Transaksi Baru</Text>
         <Text className="text-sm text-muted-foreground">
@@ -404,19 +421,6 @@ export function NewTransactionScreen() {
           <Text className="text-sm text-destructive">{saveError}</Text>
         </Box>
       ) : null}
-
-      <Button
-        className="h-12"
-        disabled={submitting || lines.length === 0}
-        onPress={confirmSubmit}
-        accessibilityLabel="Simpan transaksi"
-      >
-        {submitting ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <ButtonText>Simpan Transaksi</ButtonText>
-        )}
-      </Button>
     </Screen>
   );
 }
