@@ -22,7 +22,7 @@ import {
   users,
 } from "../db/schema";
 import { ApiError, forbidden, notFound } from "../errors";
-import { decodeCursor, encodeCursor } from "../pagination";
+import { cursorDateString, decodeCursor, encodeCursor } from "../pagination";
 import { jakartaToday, payableColumns, toPayableListItem, type PayableRow } from "./aging";
 import { type Tx } from "./idempotency";
 import { resolveActiveOutlet } from "./outlet-scope";
@@ -75,12 +75,7 @@ export async function listSupplierInvoicesPage(
   }
   if (query.cursor) {
     const cursor = decodeCursor(query.cursor);
-    const dueDate = cursor.keys[0];
-    if (dueDate === null || dueDate === undefined) {
-      throw new ApiError(422, "VALIDATION_FAILED", "Cursor tidak valid", [
-        { path: "cursor", message: "Cursor tidak valid" },
-      ]);
-    }
+    const dueDate = cursorDateString(cursor.keys[0] ?? null);
     conditions.push(
       or(
         gt(supplierInvoices.dueDate, dueDate),

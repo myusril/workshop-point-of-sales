@@ -1,3 +1,4 @@
+import { uuidSchema } from "@workshop/contracts";
 import { validationFailed } from "./errors";
 import type { ApiError } from "./errors";
 
@@ -28,7 +29,8 @@ export function decodeCursor(cursor: string): DecodedCursor {
     !Array.isArray(parsed.k) ||
     !parsed.k.every((value) => value === null || typeof value === "string") ||
     !("id" in parsed) ||
-    typeof parsed.id !== "string"
+    typeof parsed.id !== "string" ||
+    !uuidSchema.safeParse(parsed.id).success
   ) {
     throw invalidCursor();
   }
@@ -40,6 +42,12 @@ export function cursorDate(value: string | null): Date {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) throw invalidCursor();
   return date;
+}
+
+export function cursorDateString(value: string | null): string {
+  if (value === null) throw invalidCursor();
+  if (Number.isNaN(new Date(value).getTime())) throw invalidCursor();
+  return value;
 }
 
 export function cursorString(value: string | null): string {

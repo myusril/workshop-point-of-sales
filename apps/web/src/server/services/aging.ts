@@ -8,8 +8,8 @@ import type {
 import { canReadAging, formatMoney, parseMoney, type Actor } from "@workshop/domain";
 import { getDb } from "../db/index";
 import { purchaseOrders, supplierInvoices, suppliers } from "../db/schema";
-import { forbidden, validationFailed } from "../errors";
-import { decodeCursor, encodeCursor } from "../pagination";
+import { forbidden } from "../errors";
+import { cursorDateString, decodeCursor, encodeCursor } from "../pagination";
 import { resolveActiveOutlet } from "./outlet-scope";
 
 export const AGING_BUCKETS: readonly AgingBucket[] = [
@@ -195,10 +195,7 @@ export async function getAgingReport(
   }
   if (query.cursor) {
     const cursor = decodeCursor(query.cursor);
-    const dueDate = cursor.keys[0];
-    if (dueDate === null || dueDate === undefined) {
-      throw validationFailed([{ path: "cursor", message: "Cursor tidak valid" }]);
-    }
+    const dueDate = cursorDateString(cursor.keys[0] ?? null);
     conditions.push(
       or(
         gt(supplierInvoices.dueDate, dueDate),
