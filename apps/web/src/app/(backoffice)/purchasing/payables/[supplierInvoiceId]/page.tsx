@@ -20,8 +20,9 @@ import {
   daysOverdueLabel,
   PayableStatusBadge,
 } from "@/components/purchasing/status";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import { Button } from "@/components/ui/button";
+import { CursorPagination } from "@/components/cursor-pagination";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -121,17 +122,13 @@ export default async function PayableDetailPage({
         />
       </div>
 
-      {notice ? (
-        <Alert variant="success" role="status">
-          {notice}
-        </Alert>
-      ) : null}
+      {notice ? <StatusAlert tone="success">{notice}</StatusAlert> : null}
 
       {payable.status === "paid" ? (
-        <Alert variant="success">{messages.purchasing.payables.detail.paidNotice}</Alert>
+        <StatusAlert tone="success">{messages.purchasing.payables.detail.paidNotice}</StatusAlert>
       ) : null}
       {outstanding <= 0n && payable.status !== "paid" ? (
-        <Alert variant="info">{messages.purchasing.payables.detail.noOutstanding}</Alert>
+        <StatusAlert tone="info">{messages.purchasing.payables.detail.noOutstanding}</StatusAlert>
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -289,17 +286,12 @@ export default async function PayableDetailPage({
             )}
 
             {payments.nextCursor ? (
-              <div className="mt-4 flex justify-end">
-                <Button asChild variant="outline">
-                  <Link
-                    href={`/purchasing/payables/${payable.id}?paymentCursor=${encodeURIComponent(
-                      payments.nextCursor,
-                    )}`}
-                  >
-                    {messages.common.loadMore}
-                  </Link>
-                </Button>
-              </div>
+              <CursorPagination
+                className="mt-4"
+                nextHref={`/purchasing/payables/${payable.id}?paymentCursor=${encodeURIComponent(
+                  payments.nextCursor,
+                )}`}
+              />
             ) : null}
           </CardContent>
         </Card>

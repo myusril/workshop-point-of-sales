@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { ActivityIndicator, useColorScheme } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
-import { Box } from "@/components/ui/box";
-import { Button, ButtonText } from "@/components/ui/button";
+import { Button, ButtonIcon, ButtonText } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { HStack } from "@/components/ui/hstack";
+import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
 import { ErrorState, Screen } from "@/components/app/screen";
@@ -22,7 +22,6 @@ import { buildTestReceiptTransaction } from "@/features/printing/test-receipt";
 import { LogOut } from "lucide-react-native";
 
 export default function TillSettingsRoute() {
-  const colorScheme = useColorScheme();
   const { signOut } = useAuth();
   const { outlet } = useOutlet();
   const outletDetail = useOutletDetail(outlet?.id ?? null);
@@ -32,7 +31,6 @@ export default function TillSettingsRoute() {
   const [devices, setDevices] = useState<PrinterDevice[] | null>(null);
   const [deviceError, setDeviceError] = useState<string | null>(null);
   const [loadingDevices, setLoadingDevices] = useState(false);
-  const iconColor = colorScheme === "dark" ? "#F8FAFC" : "#0F172A";
 
   const settings = printerSettings.data ?? null;
 
@@ -91,14 +89,14 @@ export default function TillSettingsRoute() {
         </Text>
       </VStack>
 
-      <Box className="rounded-2xl border border-border bg-card p-4">
+      <Card className="gap-0 rounded-2xl p-4">
         <VStack space="xs">
           <Text className="text-sm font-medium text-muted-foreground">Pajak outlet</Text>
           <Text className="text-base text-card-foreground">
             PPN {outlet?.taxRate ?? "—"}% {outlet?.taxInclusive ? "(termasuk)" : "(ditambahkan)"}
           </Text>
         </VStack>
-      </Box>
+      </Card>
 
       <VStack space="sm">
         <Text className="text-base font-semibold text-foreground">Printer Bluetooth</Text>
@@ -106,7 +104,7 @@ export default function TillSettingsRoute() {
           Pasangkan printer lewat Pengaturan Bluetooth Android, lalu pilih di sini. Hanya printer
           ESC/POS Bluetooth Classic yang sudah dipasangkan.
         </Text>
-        <Box className="rounded-2xl border border-border bg-card p-4">
+        <Card className="gap-0 rounded-2xl p-4">
           <VStack space="sm">
             <Text className="text-base text-card-foreground">
               {settings
@@ -153,11 +151,11 @@ export default function TillSettingsRoute() {
               </Button>
             </HStack>
           </VStack>
-        </Box>
+        </Card>
 
         {loadingDevices ? (
           <HStack space="sm" className="items-center">
-            <ActivityIndicator />
+            <Spinner />
             <Text className="text-sm text-muted-foreground">Mencari printer terpasang…</Text>
           </HStack>
         ) : null}
@@ -195,7 +193,7 @@ export default function TillSettingsRoute() {
         }}
         accessibilityLabel="Keluar"
       >
-        <LogOut size={18} color={iconColor} />
+        <ButtonIcon as={LogOut} />
         <ButtonText>Keluar</ButtonText>
       </Button>
     </Screen>

@@ -9,11 +9,17 @@ import { IDLE_ACTION_STATE, fieldError, type ActionState } from "@/lib/action-re
 import { formatMoney, moneyInputValue } from "@/lib/format";
 import { messages } from "@/lib/messages";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { DialogShell } from "@/components/dialog-shell";
 import { FieldError, FormFeedback } from "@/components/form-feedback";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type PaymentState = ActionState<SupplierPaymentResponse["data"]>;
 
@@ -103,19 +109,22 @@ function PaymentForm({
             *
           </span>
         </Label>
-        <Select
-          id="supplier-payment-method"
-          name="method"
-          defaultValue="transfer"
-          required
-          aria-required
-          aria-invalid={Boolean(fieldError(state, "method")) || undefined}
-        >
-          {methods.map((method) => (
-            <option key={method} value={method}>
-              {messages.transactions.paymentMethods[method]}
-            </option>
-          ))}
+        <Select name="method" defaultValue="transfer" required>
+          <SelectTrigger
+            id="supplier-payment-method"
+            aria-required
+            aria-invalid={Boolean(fieldError(state, "method")) || undefined}
+            className="h-10 w-full"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {methods.map((method) => (
+              <SelectItem key={method} value={method}>
+                {messages.transactions.paymentMethods[method]}
+              </SelectItem>
+            ))}
+          </SelectContent>
         </Select>
         <FieldError state={state} name="method" />
       </div>
@@ -177,7 +186,7 @@ export function SupplierPaymentDialog({
         <Plus className="size-4" aria-hidden />
         {messages.purchasing.payables.detail.recordPayment}
       </Button>
-      <Dialog
+      <DialogShell
         open={open}
         onOpenChange={setOpen}
         title={messages.purchasing.payables.payment.title}
@@ -196,7 +205,7 @@ export function SupplierPaymentDialog({
             onDone={() => setOpen(false)}
           />
         ) : null}
-      </Dialog>
+      </DialogShell>
     </>
   );
 }

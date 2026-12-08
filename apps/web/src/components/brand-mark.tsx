@@ -5,12 +5,14 @@ import { messages } from "@/lib/messages";
 export function BrandMark({
   showTagline = false,
   inverted = false,
+  className,
 }: {
   showTagline?: boolean;
   inverted?: boolean;
+  className?: string;
 }) {
   return (
-    <div className="flex items-center gap-2.5">
+    <div className={cn("flex items-center gap-2.5", className)}>
       <span
         className={cn(
           "grid size-9 shrink-0 place-items-center rounded-lg",
@@ -20,7 +22,7 @@ export function BrandMark({
       >
         <Wrench className="size-4.5" strokeWidth={2.2} />
       </span>
-      <span className="min-w-0">
+      <span className="min-w-0 group-data-[collapsible=icon]:hidden">
         <span
           className={cn(
             "block truncate text-sm font-semibold tracking-tight",

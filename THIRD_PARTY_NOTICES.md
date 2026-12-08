@@ -25,6 +25,7 @@ This file records the third-party software and assets used by Workshop POS. It i
 | next-themes | MIT | https://github.com/pacocoursey/next-themes |
 | Sonner | MIT | https://github.com/emilkowalski/sonner |
 | cmdk | MIT | https://github.com/pacocoursey/cmdk |
+| tw-animate-css | MIT | https://github.com/Wombosvideo/tw-animate-css |
 | Vaul | MIT | https://github.com/emilkowalski/vaul |
 | React Day Picker | MIT | https://github.com/gpbl/react-day-picker |
 | Embla Carousel | MIT | https://github.com/davidjerleke/embla-carousel |

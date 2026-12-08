@@ -1,12 +1,13 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, FlatList, RefreshControl } from "react-native";
+import { FlatList, RefreshControl } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { PaymentStatus } from "@workshop/contracts";
 import { Box } from "@/components/ui/box";
 import { Button, ButtonText } from "@/components/ui/button";
 import { Input, InputField } from "@/components/ui/input";
 import { HStack } from "@/components/ui/hstack";
+import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
 import { EmptyState, ErrorState } from "@/components/app/screen";
@@ -87,7 +88,7 @@ export default function TillHistoryRoute() {
         ListEmptyComponent={
           transactions.isPending ? (
             <VStack className="items-center py-10">
-              <ActivityIndicator />
+              <Spinner />
             </VStack>
           ) : transactions.isError ? undefined : (
             <EmptyState message="Belum ada data." />
@@ -115,7 +116,7 @@ export default function TillHistoryRoute() {
         ListFooterComponent={
           transactions.isFetchingNextPage ? (
             <VStack className="items-center py-4">
-              <ActivityIndicator />
+              <Spinner />
             </VStack>
           ) : undefined
         }

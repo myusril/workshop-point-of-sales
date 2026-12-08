@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Wrench } from "lucide-react";
 import { getBackofficeContext } from "@/lib/backoffice-context";
@@ -12,9 +11,9 @@ import { EmptyState } from "@/components/empty-state";
 import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
 import { MechanicDialog } from "@/components/settings/mechanic-dialog";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { CursorPagination } from "@/components/cursor-pagination";
 import {
   Table,
   TableBody,
@@ -79,11 +78,7 @@ export default async function MechanicSettingsPage({
         actions={<MechanicDialog mode="create" showIcon />}
       />
 
-      {notice ? (
-        <Alert variant="success" role="status">
-          {notice}
-        </Alert>
-      ) : null}
+      {notice ? <StatusAlert tone="success">{notice}</StatusAlert> : null}
 
       {page.data.length === 0 ? (
         <EmptyState
@@ -163,13 +158,7 @@ export default async function MechanicSettingsPage({
               ))}
             </TableBody>
           </Table>
-          {nextHref ? (
-            <div className="flex justify-end">
-              <Button asChild variant="outline">
-                <Link href={nextHref}>{messages.common.loadMore}</Link>
-              </Button>
-            </div>
-          ) : null}
+          {nextHref ? <CursorPagination nextHref={nextHref} /> : null}
         </>
       )}
     </div>

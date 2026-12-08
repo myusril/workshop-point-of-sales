@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { authFile } from "./support/paths";
+import { chooseOption, optionNames, toggleTheme } from "./support/ui-library";
 import { E2E_CUSTOMERS, E2E_MECHANICS, E2E_OUTLETS } from "./support/fixtures";
 import { createLabourTransaction, switchOutlet } from "./support/transactions";
 import {
@@ -28,7 +29,12 @@ test.describe("WP5 reports and exports", () => {
 
       await page.getByRole("button", { name: "Tambah pembayaran" }).click();
       let dialog = page.getByRole("dialog");
-      await dialog.getByLabel("Metode pembayaran").selectOption("cash");
+      await chooseOption(
+        page,
+        "Metode pembayaran",
+        "Tunai",
+        dialog.getByLabel("Metode pembayaran"),
+      );
       await dialog.getByLabel("Nominal diterima").fill("200000");
       await dialog.getByRole("button", { name: "Simpan pembayaran" }).click();
       await expect(page.getByText("Lunas").first()).toBeVisible();
@@ -37,7 +43,12 @@ test.describe("WP5 reports and exports", () => {
       await page.getByRole("button", { name: "Batalkan transaksi" }).click();
       dialog = page.getByRole("dialog");
       await dialog.getByLabel("Alasan pembatalan").fill(reason);
-      await dialog.getByLabel("Metode pengembalian").selectOption("transfer");
+      await chooseOption(
+        page,
+        "Metode pengembalian",
+        "Transfer",
+        dialog.getByLabel("Metode pengembalian"),
+      );
       await dialog.getByLabel("Referensi pengembalian").fill(`REF-${suffix}`);
       await dialog.getByRole("button", { name: "Batalkan transaksi" }).click();
       await expect(page.getByText("Transaksi berhasil dibatalkan.")).toBeVisible();
@@ -64,9 +75,7 @@ test.describe("WP5 reports and exports", () => {
       await page.goto(`/reports/daily-sales?from=${from}&to=${to}`);
       await expect(page.getByRole("heading", { level: 1, name: "Penjualan Harian" })).toBeVisible();
       await expect(page.getByLabel("Outlet laporan")).toBeVisible();
-      await expect(
-        page.getByLabel("Outlet laporan").locator("option", { hasText: "Konsolidasi" }),
-      ).toHaveCount(1);
+      expect(await optionNames(page, "Outlet laporan")).toContain("Konsolidasi");
       const dailyExport = await page
         .getByRole("link", { name: "Ekspor Excel" })
         .getAttribute("href");
@@ -78,7 +87,7 @@ test.describe("WP5 reports and exports", () => {
       await expect(page).toHaveURL(/includeVoid=true/);
       await expect(page.getByRole("heading", { name: "Bagian void" })).toBeVisible();
 
-      await page.getByLabel("Outlet laporan").selectOption("all");
+      await chooseOption(page, "Outlet laporan", "Konsolidasi");
       await page.getByRole("button", { name: "Terapkan", exact: true }).click();
       await expect(page).toHaveURL(/outletId=all/);
       await expect(page.getByRole("row", { name: /01 Jakarta E2E/ }).first()).toBeVisible();
@@ -146,7 +155,7 @@ test.describe("WP5 reports and exports", () => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(`/reports/daily-sales?from=${from}&to=${to}`);
       await expect(page.getByRole("heading", { level: 1, name: "Penjualan Harian" })).toBeVisible();
-      await page.getByRole("button", { name: "Ganti tema terang atau gelap" }).click();
+      await toggleTheme(page);
       await expect(page.locator("html")).toHaveClass(/dark/);
       const wideOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth + 1,
@@ -162,10 +171,10 @@ test.describe("WP5 reports and exports", () => {
       expect(narrowOverflow).toBe(false);
 
       await page.goto("/reports/void-log?from=2099-01-01&to=2099-01-31");
-      await expect(page.getByText("Belum ada void pada periode ini")).toBeVisible();
+      await expect(page.getByText("Belum ada void pada periode ini").first()).toBeVisible();
 
       await page.goto("/reports/daily-sales?from=2026-12-10&to=2026-12-01");
-      await expect(page.getByText(/Filter tidak valid/)).toBeVisible();
+      await expect(page.getByText(/Filter tidak valid/).first()).toBeVisible();
 
       const outletId = await currentActorOutletId(page);
       const tooLarge = await page.request.get(
@@ -201,7 +210,7 @@ test.describe("WP5 reports and exports", () => {
 
       await page.goto(`/reports/daily-sales?from=${from}&to=${to}`);
       await expect(page.getByRole("heading", { level: 1, name: "Penjualan Harian" })).toBeVisible();
-      await expect(page.locator('select[name="outletId"]')).toHaveCount(0);
+      await expect(page.getByRole("combobox", { name: "Outlet laporan" })).toHaveCount(0);
       const exportHref = await page
         .getByRole("link", { name: "Ekspor Excel" })
         .getAttribute("href");
@@ -249,7 +258,7 @@ test.describe("WP5 reports and exports", () => {
 
       await page.goto(`/reports/daily-sales?from=${from}&to=${to}`);
       await expect(page.getByRole("heading", { level: 1, name: "Penjualan Harian" })).toBeVisible();
-      await expect(page.locator('select[name="outletId"]')).toHaveCount(0);
+      await expect(page.getByRole("combobox", { name: "Outlet laporan" })).toHaveCount(0);
 
       await page.goto(`/reports/daily-sales?from=${from}&to=${to}&outletId=all`);
       await expect(page.getByRole("heading", { name: "Akses ditolak" })).toBeVisible();
@@ -312,7 +321,7 @@ test.describe("WP5 reports and exports", () => {
       await expect(page.getByRole("columnheader", { name: "Nilai" })).toHaveCount(0);
       await expect(page.getByText(E2E_CUSTOMERS.bandung.name)).toHaveCount(0);
       await expect(page.getByText(E2E_CUSTOMERS.bandung.phone)).toHaveCount(0);
-      await expect(page.locator('select[name="outletId"]')).toHaveCount(0);
+      await expect(page.getByRole("combobox", { name: "Outlet laporan" })).toHaveCount(0);
 
       const exportHref = await page
         .getByRole("link", { name: "Ekspor Excel" })

@@ -1,16 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Building2,
   ChartColumn,
-  ChevronRight,
   ClipboardList,
   FlaskConical,
   LayoutDashboard,
-  Menu,
   Package,
   ReceiptText,
   Truck,
@@ -18,19 +15,38 @@ import {
   Users,
   Wallet,
   Wrench,
-  X,
   type LucideIcon,
 } from "lucide-react";
 import type { OutletSummary } from "@workshop/contracts";
 import { messages } from "@/lib/messages";
-import { initials } from "@/lib/display";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "@/components/brand-mark";
 import { OutletSwitcher } from "@/components/outlet-switcher";
-import { SignOutButton } from "@/components/sign-out-button";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { UserMenu } from "@/components/user-menu";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarRail,
+  SidebarTrigger,
+  useSidebar,
+} from "@/components/ui/sidebar";
 
 type ShellRole = "owner" | "admin" | "cashier" | "mechanic" | "staff";
 
@@ -42,6 +58,7 @@ type AppShellProps = {
   outlets: OutletSummary[];
   activeOutlet: OutletSummary | null;
   demoMode: boolean;
+  defaultSidebarOpen: boolean;
   children: React.ReactNode;
 };
 
@@ -49,7 +66,7 @@ function isActivePath(pathname: string, href: string): boolean {
   return pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
 }
 
-function NavLink({
+function NavItem({
   href,
   label,
   icon: Icon,
@@ -60,31 +77,17 @@ function NavLink({
   label: string;
   icon: LucideIcon;
   active: boolean;
-  onNavigate?: () => void;
+  onNavigate: () => void;
 }) {
   return (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      onClick={onNavigate}
-      className={cn(
-        "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
-        active
-          ? "bg-secondary text-secondary-foreground"
-          : "text-foreground hover:bg-accent hover:text-accent-foreground",
-      )}
-    >
-      <Icon className="size-4.5 shrink-0" aria-hidden />
-      {label}
-    </Link>
-  );
-}
-
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="px-2.5 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-      {children}
-    </p>
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild isActive={active} tooltip={label}>
+        <Link href={href} aria-current={active ? "page" : undefined} onClick={onNavigate}>
+          <Icon aria-hidden />
+          <span>{label}</span>
+        </Link>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
   );
 }
 
@@ -95,7 +98,6 @@ function Navigation({
   canUsePurchasing,
   canUseSettings,
   reportLinks,
-  onNavigate,
 }: {
   pathname: string;
   canViewTransactions: boolean;
@@ -103,159 +105,148 @@ function Navigation({
   canUsePurchasing: boolean;
   canUseSettings: boolean;
   reportLinks: { href: string; label: string; icon: LucideIcon }[];
-  onNavigate?: () => void;
 }) {
+  const { setOpenMobile } = useSidebar();
+  const onNavigate = () => setOpenMobile(false);
+
   return (
-    <nav aria-label={messages.shell.primaryNavigation} className="space-y-5">
-      <div className="space-y-1">
-        <NavLink
-          href="/dashboard"
-          label={messages.nav.dashboard}
-          icon={LayoutDashboard}
-          active={isActivePath(pathname, "/dashboard")}
-          onNavigate={onNavigate}
-        />
-      </div>
-
-      <div className="space-y-1">
-        <SectionLabel>{messages.shell.operational}</SectionLabel>
-        {canViewTransactions ? (
-          <NavLink
-            href="/transactions"
-            label={messages.nav.transactions}
-            icon={ReceiptText}
-            active={isActivePath(pathname, "/transactions")}
-            onNavigate={onNavigate}
-          />
-        ) : null}
-        <NavLink
-          href="/customers"
-          label={messages.nav.customers}
-          icon={Users}
-          active={isActivePath(pathname, "/customers")}
-          onNavigate={onNavigate}
-        />
-        {canViewInventory ? (
-          <NavLink
-            href="/inventory"
-            label={messages.nav.inventory}
-            icon={Package}
-            active={isActivePath(pathname, "/inventory")}
-            onNavigate={onNavigate}
-          />
-        ) : null}
-      </div>
-
-      {reportLinks.length > 0 ? (
-        <div className="space-y-1">
-          <SectionLabel>{messages.nav.reports}</SectionLabel>
-          {reportLinks.map((link) => (
-            <NavLink
-              key={link.href}
-              href={link.href}
-              label={link.label}
-              icon={link.icon}
-              active={isActivePath(pathname, link.href)}
+    <nav aria-label={messages.shell.primaryNavigation} className="flex flex-col gap-1">
+      <SidebarGroup>
+        <SidebarGroupContent>
+          <SidebarMenu>
+            <NavItem
+              href="/dashboard"
+              label={messages.nav.dashboard}
+              icon={LayoutDashboard}
+              active={isActivePath(pathname, "/dashboard")}
               onNavigate={onNavigate}
             />
-          ))}
-        </div>
+          </SidebarMenu>
+        </SidebarGroupContent>
+      </SidebarGroup>
+
+      <SidebarGroup>
+        <SidebarGroupLabel>{messages.shell.operational}</SidebarGroupLabel>
+        <SidebarGroupContent>
+          <SidebarMenu>
+            {canViewTransactions ? (
+              <NavItem
+                href="/transactions"
+                label={messages.nav.transactions}
+                icon={ReceiptText}
+                active={isActivePath(pathname, "/transactions")}
+                onNavigate={onNavigate}
+              />
+            ) : null}
+            <NavItem
+              href="/customers"
+              label={messages.nav.customers}
+              icon={Users}
+              active={isActivePath(pathname, "/customers")}
+              onNavigate={onNavigate}
+            />
+            {canViewInventory ? (
+              <NavItem
+                href="/inventory"
+                label={messages.nav.inventory}
+                icon={Package}
+                active={isActivePath(pathname, "/inventory")}
+                onNavigate={onNavigate}
+              />
+            ) : null}
+          </SidebarMenu>
+        </SidebarGroupContent>
+      </SidebarGroup>
+
+      {reportLinks.length > 0 ? (
+        <SidebarGroup>
+          <SidebarGroupLabel>{messages.nav.reports}</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {reportLinks.map((link) => (
+                <NavItem
+                  key={link.href}
+                  href={link.href}
+                  label={link.label}
+                  icon={link.icon}
+                  active={isActivePath(pathname, link.href)}
+                  onNavigate={onNavigate}
+                />
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
       ) : null}
 
       {canUsePurchasing ? (
-        <div className="space-y-1">
-          <SectionLabel>{messages.nav.purchasing}</SectionLabel>
-          <NavLink
-            href="/purchasing/suppliers"
-            label={messages.nav.suppliers}
-            icon={Truck}
-            active={isActivePath(pathname, "/purchasing/suppliers")}
-            onNavigate={onNavigate}
-          />
-          <NavLink
-            href="/purchasing/purchase-orders"
-            label={messages.nav.purchaseOrders}
-            icon={ClipboardList}
-            active={isActivePath(pathname, "/purchasing/purchase-orders")}
-            onNavigate={onNavigate}
-          />
-          <NavLink
-            href="/purchasing/payables"
-            label={messages.nav.payables}
-            icon={Wallet}
-            active={isActivePath(pathname, "/purchasing/payables")}
-            onNavigate={onNavigate}
-          />
-          <NavLink
-            href="/purchasing/aging"
-            label={messages.nav.aging}
-            icon={ChartColumn}
-            active={isActivePath(pathname, "/purchasing/aging")}
-            onNavigate={onNavigate}
-          />
-        </div>
+        <SidebarGroup>
+          <SidebarGroupLabel>{messages.nav.purchasing}</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <NavItem
+                href="/purchasing/suppliers"
+                label={messages.nav.suppliers}
+                icon={Truck}
+                active={isActivePath(pathname, "/purchasing/suppliers")}
+                onNavigate={onNavigate}
+              />
+              <NavItem
+                href="/purchasing/purchase-orders"
+                label={messages.nav.purchaseOrders}
+                icon={ClipboardList}
+                active={isActivePath(pathname, "/purchasing/purchase-orders")}
+                onNavigate={onNavigate}
+              />
+              <NavItem
+                href="/purchasing/payables"
+                label={messages.nav.payables}
+                icon={Wallet}
+                active={isActivePath(pathname, "/purchasing/payables")}
+                onNavigate={onNavigate}
+              />
+              <NavItem
+                href="/purchasing/aging"
+                label={messages.nav.aging}
+                icon={ChartColumn}
+                active={isActivePath(pathname, "/purchasing/aging")}
+                onNavigate={onNavigate}
+              />
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
       ) : null}
 
       {canUseSettings ? (
-        <div className="space-y-1">
-          <SectionLabel>{messages.nav.settings}</SectionLabel>
-          <NavLink
-            href="/settings/outlets"
-            label={messages.nav.outlets}
-            icon={Building2}
-            active={isActivePath(pathname, "/settings/outlets")}
-            onNavigate={onNavigate}
-          />
-          <NavLink
-            href="/settings/staff"
-            label={messages.nav.staff}
-            icon={UserCog}
-            active={isActivePath(pathname, "/settings/staff")}
-            onNavigate={onNavigate}
-          />
-          <NavLink
-            href="/settings/mechanics"
-            label={messages.nav.mechanics}
-            icon={Wrench}
-            active={isActivePath(pathname, "/settings/mechanics")}
-            onNavigate={onNavigate}
-          />
-        </div>
+        <SidebarGroup>
+          <SidebarGroupLabel>{messages.nav.settings}</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <NavItem
+                href="/settings/outlets"
+                label={messages.nav.outlets}
+                icon={Building2}
+                active={isActivePath(pathname, "/settings/outlets")}
+                onNavigate={onNavigate}
+              />
+              <NavItem
+                href="/settings/staff"
+                label={messages.nav.staff}
+                icon={UserCog}
+                active={isActivePath(pathname, "/settings/staff")}
+                onNavigate={onNavigate}
+              />
+              <NavItem
+                href="/settings/mechanics"
+                label={messages.nav.mechanics}
+                icon={Wrench}
+                active={isActivePath(pathname, "/settings/mechanics")}
+                onNavigate={onNavigate}
+              />
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
       ) : null}
     </nav>
-  );
-}
-
-function UserPanel({
-  user,
-  roleLabel,
-  className,
-}: {
-  user: { name: string; email: string };
-  roleLabel: string;
-  className?: string;
-}) {
-  return (
-    <div className={cn("space-y-2.5", className)}>
-      <div className="flex min-w-0 items-center gap-2.5">
-        <span
-          className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-sm font-semibold text-accent-foreground"
-          aria-hidden
-        >
-          {initials(user.name)}
-        </span>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium">{user.name}</p>
-          <p className="truncate text-xs text-muted-foreground">{user.email}</p>
-        </div>
-      </div>
-      <div className="flex items-center justify-between gap-2">
-        <Badge variant="secondary" className="font-medium">
-          {roleLabel}
-        </Badge>
-        <SignOutButton />
-      </div>
-    </div>
   );
 }
 
@@ -315,11 +306,10 @@ export function AppShell({
   outlets,
   activeOutlet,
   demoMode,
+  defaultSidebarOpen,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   const canViewTransactions = role === "owner" || role === "admin" || role === "cashier";
   const canViewInventory = role === "owner" || role === "admin" || role === "cashier";
@@ -366,50 +356,30 @@ export function AppShell({
           : [];
   const breadcrumb = breadcrumbFor(pathname);
 
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setMenuOpen(false);
-        menuButtonRef.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [menuOpen]);
-
-  useEffect(() => {
-    const media = window.matchMedia("(min-width: 1024px)");
-    const onChange = (event: MediaQueryListEvent) => {
-      if (event.matches) setMenuOpen(false);
-    };
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
-  }, []);
-
   return (
-    <div data-app-shell className="min-h-svh bg-muted/30">
+    <SidebarProvider defaultOpen={defaultSidebarOpen} data-app-shell className="bg-muted/30">
       <a
         href="#main-content"
         data-print-hidden
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-ring"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg focus:ring-2 focus:ring-ring focus:outline-none"
       >
         {messages.shell.skipToContent}
       </a>
 
-      <aside
-        data-print-hidden
-        className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col border-r bg-card lg:flex"
-      >
-        <div className="flex h-16 shrink-0 items-center border-b px-5">
-          <BrandMark showTagline />
-        </div>
-        <div className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
-          <OutletSwitcher
-            outlets={outlets}
-            activeOutletId={activeOutlet?.id ?? null}
-            isOwner={isOwner}
-          />
+      <Sidebar variant="inset" collapsible="icon" data-print-hidden className="print:hidden">
+        <SidebarHeader className="gap-3 px-3 py-3">
+          <div className="px-1">
+            <BrandMark showTagline className="group-data-[collapsible=icon]:justify-center" />
+          </div>
+          <div className="group-data-[collapsible=icon]:hidden">
+            <OutletSwitcher
+              outlets={outlets}
+              activeOutletId={activeOutlet?.id ?? null}
+              isOwner={isOwner}
+            />
+          </div>
+        </SidebarHeader>
+        <SidebarContent>
           <Navigation
             pathname={pathname}
             canViewTransactions={canViewTransactions}
@@ -418,13 +388,17 @@ export function AppShell({
             canUseSettings={canUseSettings}
             reportLinks={reportLinks}
           />
-        </div>
-        <div className="shrink-0 border-t p-3">
-          <UserPanel user={user} roleLabel={roleLabel} className="p-2" />
-        </div>
-      </aside>
+        </SidebarContent>
+        <SidebarFooter className="gap-2 px-2 py-2">
+          <UserMenu user={user} roleLabel={roleLabel} />
+        </SidebarFooter>
+        <SidebarRail
+          aria-label={messages.shell.toggleNavigation}
+          title={messages.shell.toggleNavigation}
+        />
+      </Sidebar>
 
-      <div className="flex min-h-svh flex-col lg:pl-72">
+      <SidebarInset id="main-content" tabIndex={-1} className="min-w-0">
         {demoMode ? (
           <div
             role="status"
@@ -437,82 +411,50 @@ export function AppShell({
         ) : null}
 
         <header
+          role="banner"
           data-print-hidden
-          className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/85 lg:px-6"
+          className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/85 md:px-6"
         >
-          <Button
-            ref={menuButtonRef}
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="lg:hidden"
-            aria-expanded={menuOpen}
-            aria-controls="mobile-navigation"
-            aria-label={menuOpen ? messages.shell.closeMenu : messages.shell.openMenu}
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            {menuOpen ? (
-              <X className="size-5" aria-hidden />
-            ) : (
-              <Menu className="size-5" aria-hidden />
-            )}
-          </Button>
+          <SidebarTrigger
+            aria-label={messages.shell.toggleNavigation}
+            title={messages.shell.toggleNavigation}
+          />
 
-          <div className="min-w-0 lg:hidden">
+          <div className="min-w-0 md:hidden">
             <BrandMark />
           </div>
 
-          <nav
-            aria-label={messages.shell.breadcrumb}
-            className="hidden items-center gap-1.5 text-sm lg:flex"
-          >
-            <span className="text-muted-foreground">{breadcrumb.group}</span>
-            <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden />
-            <span className="font-medium">{breadcrumb.label}</span>
-          </nav>
+          <Breadcrumb aria-label={messages.shell.breadcrumb} className="hidden md:block">
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <span className="text-muted-foreground">{breadcrumb.group}</span>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage className="font-medium">{breadcrumb.label}</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
 
-          <div className="ml-auto flex items-center gap-1.5">
-            {activeOutlet ? (
-              <span className="hidden max-w-56 items-center gap-1.5 rounded-full border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground sm:flex">
-                <span className="size-1.5 shrink-0 rounded-full bg-success" aria-hidden />
-                <span className="truncate">{activeOutlet.name}</span>
-                <span className="tabular-nums text-muted-foreground">{activeOutlet.code}</span>
+          {activeOutlet ? (
+            <span className="ml-auto hidden max-w-56 items-center gap-1.5 rounded-full border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground sm:flex">
+              <span className="size-1.5 shrink-0 rounded-full bg-success" aria-hidden />
+              <span className="truncate">{activeOutlet.name}</span>
+              <span className="truncate tabular-nums text-muted-foreground">
+                {activeOutlet.code}
               </span>
-            ) : null}
-            <ThemeToggle />
-          </div>
+            </span>
+          ) : null}
         </header>
 
-        {menuOpen ? (
-          <div id="mobile-navigation" data-print-hidden className="border-b bg-card lg:hidden">
-            <div className="space-y-5 px-4 py-4">
-              <OutletSwitcher
-                outlets={outlets}
-                activeOutletId={activeOutlet?.id ?? null}
-                isOwner={isOwner}
-              />
-              <Navigation
-                pathname={pathname}
-                canViewTransactions={canViewTransactions}
-                canViewInventory={canViewInventory}
-                canUsePurchasing={canUsePurchasing}
-                canUseSettings={canUseSettings}
-                reportLinks={reportLinks}
-                onNavigate={() => setMenuOpen(false)}
-              />
-              <UserPanel user={user} roleLabel={roleLabel} className="border-t pt-4" />
-            </div>
-          </div>
-        ) : null}
-
-        <main
-          id="main-content"
-          tabIndex={-1}
-          className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+        <div
+          className={cn(
+            "mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8",
+          )}
         >
           {children}
-        </main>
-      </div>
-    </div>
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

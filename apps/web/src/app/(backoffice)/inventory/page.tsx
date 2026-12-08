@@ -17,9 +17,12 @@ import { StockAdjustDialog } from "@/components/inventory/stock-adjust-dialog";
 import { StockHistoryDialog } from "@/components/inventory/stock-history-dialog";
 import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CursorPagination } from "@/components/cursor-pagination";
+import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -166,52 +169,55 @@ async function CatalogueView({
   return (
     <div className="space-y-4">
       {canManageParts ? null : (
-        <Alert variant="info">{messages.inventory.catalogue.referenceOnly}</Alert>
+        <StatusAlert tone="info">{messages.inventory.catalogue.referenceOnly}</StatusAlert>
       )}
 
-      <form
-        method="get"
-        role="search"
-        className="flex flex-col gap-3 rounded-xl border bg-card p-3 shadow-sm sm:flex-row sm:items-end"
-      >
-        <input type="hidden" name="view" value="katalog" />
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <Label htmlFor="part-search">{messages.inventory.catalogue.searchLabel}</Label>
-          <Input
-            id="part-search"
-            name="q"
-            type="search"
-            defaultValue={q}
-            maxLength={120}
-            placeholder={messages.inventory.catalogue.searchPlaceholder}
-            aria-describedby="part-search-hint"
-          />
-          <p id="part-search-hint" className="text-xs text-muted-foreground">
-            {messages.inventory.catalogue.searchHint}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              name="includeInactive"
-              value="true"
-              defaultChecked={includeInactive}
-              className="size-4 rounded border-input accent-[hsl(var(--primary))]"
+      <Card className="p-0">
+        <form
+          method="get"
+          role="search"
+          className="flex flex-col gap-3 p-3 sm:flex-row sm:items-end"
+        >
+          <input type="hidden" name="view" value="katalog" />
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <Label htmlFor="part-search">{messages.inventory.catalogue.searchLabel}</Label>
+            <Input
+              id="part-search"
+              name="q"
+              type="search"
+              defaultValue={q}
+              maxLength={120}
+              placeholder={messages.inventory.catalogue.searchPlaceholder}
+              aria-describedby="part-search-hint"
             />
-            {messages.inventory.catalogue.includeInactive}
-          </label>
-          <Button type="submit" variant="outline">
-            <Search className="size-4" aria-hidden />
-            {messages.common.search}
-          </Button>
-          {q || includeInactive ? (
-            <Button asChild type="button" variant="ghost">
-              <Link href="/inventory?view=katalog">{messages.common.reset}</Link>
+            <p id="part-search-hint" className="text-xs text-muted-foreground">
+              {messages.inventory.catalogue.searchHint}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2 text-sm">
+              <Checkbox
+                id="inventory-include-inactive"
+                name="includeInactive"
+                value="true"
+                defaultChecked={includeInactive}
+              />
+              <Label htmlFor="inventory-include-inactive" className="font-normal">
+                {messages.inventory.catalogue.includeInactive}
+              </Label>
+            </div>
+            <Button type="submit" variant="outline">
+              <Search className="size-4" aria-hidden />
+              {messages.common.search}
             </Button>
-          ) : null}
-        </div>
-      </form>
+            {q || includeInactive ? (
+              <Button asChild type="button" variant="ghost">
+                <Link href="/inventory?view=katalog">{messages.common.reset}</Link>
+              </Button>
+            ) : null}
+          </div>
+        </form>
+      </Card>
 
       {page.data.length === 0 ? (
         q || includeInactive ? (
@@ -293,13 +299,7 @@ async function CatalogueView({
             </TableBody>
           </Table>
           {page.nextCursor ? (
-            <div className="flex justify-end">
-              <Button asChild variant="outline">
-                <Link href={catalogueHref(q, includeInactive, page.nextCursor)}>
-                  {messages.common.loadMore}
-                </Link>
-              </Button>
-            </div>
+            <CursorPagination nextHref={catalogueHref(q, includeInactive, page.nextCursor)} />
           ) : null}
         </>
       )}
@@ -335,49 +335,52 @@ async function StockView({
 
   return (
     <div className="space-y-4">
-      <form
-        method="get"
-        role="search"
-        className="flex flex-col gap-3 rounded-xl border bg-card p-3 shadow-sm sm:flex-row sm:items-end"
-      >
-        <input type="hidden" name="view" value="stok" />
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <Label htmlFor="stock-search">{messages.inventory.stock.searchLabel}</Label>
-          <Input
-            id="stock-search"
-            name="q"
-            type="search"
-            defaultValue={q}
-            maxLength={120}
-            placeholder={messages.inventory.stock.searchPlaceholder}
-            aria-describedby="stock-search-hint"
-          />
-          <p id="stock-search-hint" className="text-xs text-muted-foreground">
-            {messages.inventory.stock.searchHint}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              name="lowStock"
-              value="true"
-              defaultChecked={lowStock}
-              className="size-4 rounded border-input accent-[hsl(var(--primary))]"
+      <Card className="p-0">
+        <form
+          method="get"
+          role="search"
+          className="flex flex-col gap-3 p-3 sm:flex-row sm:items-end"
+        >
+          <input type="hidden" name="view" value="stok" />
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <Label htmlFor="stock-search">{messages.inventory.stock.searchLabel}</Label>
+            <Input
+              id="stock-search"
+              name="q"
+              type="search"
+              defaultValue={q}
+              maxLength={120}
+              placeholder={messages.inventory.stock.searchPlaceholder}
+              aria-describedby="stock-search-hint"
             />
-            {messages.inventory.stock.lowStockOnly}
-          </label>
-          <Button type="submit" variant="outline">
-            <Search className="size-4" aria-hidden />
-            {messages.common.search}
-          </Button>
-          {q || lowStock ? (
-            <Button asChild type="button" variant="ghost">
-              <Link href="/inventory?view=stok">{messages.common.reset}</Link>
+            <p id="stock-search-hint" className="text-xs text-muted-foreground">
+              {messages.inventory.stock.searchHint}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2 text-sm">
+              <Checkbox
+                id="inventory-low-stock"
+                name="lowStock"
+                value="true"
+                defaultChecked={lowStock}
+              />
+              <Label htmlFor="inventory-low-stock" className="font-normal">
+                {messages.inventory.stock.lowStockOnly}
+              </Label>
+            </div>
+            <Button type="submit" variant="outline">
+              <Search className="size-4" aria-hidden />
+              {messages.common.search}
             </Button>
-          ) : null}
-        </div>
-      </form>
+            {q || lowStock ? (
+              <Button asChild type="button" variant="ghost">
+                <Link href="/inventory?view=stok">{messages.common.reset}</Link>
+              </Button>
+            ) : null}
+          </div>
+        </form>
+      </Card>
 
       {page.data.length === 0 ? (
         q || lowStock ? (
@@ -450,13 +453,7 @@ async function StockView({
             </TableBody>
           </Table>
           {page.nextCursor ? (
-            <div className="flex justify-end">
-              <Button asChild variant="outline">
-                <Link href={stockHref(q, lowStock, page.nextCursor)}>
-                  {messages.common.loadMore}
-                </Link>
-              </Button>
-            </div>
+            <CursorPagination nextHref={stockHref(q, lowStock, page.nextCursor)} />
           ) : null}
         </>
       )}

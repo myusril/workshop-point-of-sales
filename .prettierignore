@@ -17,6 +17,9 @@ backups
 # Generated release table; regenerate with npm run license:notices
 docs/handover/third-party-notices.generated.md
 
+# UI guard fixtures intentionally contain unformatted and non-compliant code
+scripts/fixtures/ui-library/
+
 # Founding policy documents are maintained by hand
 THIRD_PARTY_NOTICES.md
 

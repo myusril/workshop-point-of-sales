@@ -15,8 +15,9 @@ import { PageHeader } from "@/components/page-header";
 import { CreatePayableDialog } from "@/components/purchasing/create-payable-dialog";
 import { ReceiveDialog } from "@/components/purchasing/receive-dialog";
 import { PurchaseOrderStatusBadge } from "@/components/purchasing/status";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import { Button } from "@/components/ui/button";
+import { CursorPagination } from "@/components/cursor-pagination";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -118,18 +119,14 @@ export default async function PurchaseOrderDetailPage({
         />
       </div>
 
-      {notice ? (
-        <Alert variant="success" role="status">
-          {notice}
-        </Alert>
-      ) : null}
+      {notice ? <StatusAlert tone="success">{notice}</StatusAlert> : null}
 
-      <Alert variant="info">
+      <StatusAlert tone="info">
         <span className="flex items-start gap-2">
           <LockKeyhole className="mt-0.5 size-4 shrink-0" aria-hidden />
           {messages.purchasing.orders.detail.immutable}
         </span>
-      </Alert>
+      </StatusAlert>
 
       {!invoiceable ? (
         <p className="text-xs text-muted-foreground">
@@ -301,11 +298,7 @@ export default async function PurchaseOrderDetailPage({
           )}
 
           {receipts.nextCursor ? (
-            <div className="mt-4 flex justify-end">
-              <Button asChild variant="outline">
-                <Link href={receiptsHref(receipts.nextCursor)}>{messages.common.loadMore}</Link>
-              </Button>
-            </div>
+            <CursorPagination className="mt-4" nextHref={receiptsHref(receipts.nextCursor)} />
           ) : null}
         </CardContent>
       </Card>

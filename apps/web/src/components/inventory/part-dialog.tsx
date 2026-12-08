@@ -10,7 +10,8 @@ import { messages } from "@/lib/messages";
 import { createPartAction, updatePartAction } from "@/app/(backoffice)/inventory/actions";
 import { FormFeedback, FieldError } from "@/components/form-feedback";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DialogShell } from "@/components/dialog-shell";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -158,12 +159,11 @@ function PartForm({
       </div>
 
       <div className="flex items-center gap-2">
-        <input
+        <Checkbox
           id="part-active"
           name="isActive"
-          type="checkbox"
+          value="true"
           defaultChecked={part ? part.isActive : true}
-          className="size-4 rounded border-input accent-[hsl(var(--primary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         />
         <Label htmlFor="part-active">{messages.inventory.partForm.isActive}</Label>
       </div>
@@ -207,7 +207,7 @@ export function PartDialog({
         {showIcon ? <Plus className="size-4" aria-hidden /> : null}
         {label}
       </Button>
-      <Dialog
+      <DialogShell
         open={open}
         onOpenChange={setOpen}
         title={
@@ -223,7 +223,7 @@ export function PartDialog({
         size="lg"
       >
         {open ? <PartForm mode={mode} part={part} onDone={() => setOpen(false)} /> : null}
-      </Dialog>
+      </DialogShell>
     </>
   );
 }

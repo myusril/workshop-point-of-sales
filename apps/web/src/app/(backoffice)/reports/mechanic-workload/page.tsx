@@ -14,6 +14,7 @@ import {
   formatQuantity,
 } from "@/lib/format";
 import { messages } from "@/lib/messages";
+import { CursorPagination } from "@/components/cursor-pagination";
 import { getMechanicWorkloadReport } from "@/server/services/reports/mechanic-workload";
 import { AccessDenied } from "@/components/access-denied";
 import { NoOutlet } from "@/components/no-outlet";
@@ -37,7 +38,7 @@ import {
 } from "@/components/reports/filters";
 import { guardReport, loadReport } from "@/components/reports/guard";
 import { workloadStatusLabel } from "@/components/reports/labels";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -243,7 +244,9 @@ export default async function MechanicWorkloadReportPage({
         actions={<ExportLink href={exportHref} />}
       />
 
-      {invalid ? <Alert variant="warning">{messages.reports.common.invalidFilters}</Alert> : null}
+      {invalid ? (
+        <StatusAlert tone="warning">{messages.reports.common.invalidFilters}</StatusAlert>
+      ) : null}
 
       <ReportFilterPanel>
         {context.isOwner ? (
@@ -343,16 +346,7 @@ export default async function MechanicWorkloadReportPage({
         </>
       )}
 
-      {report.nextCursor ? (
-        <div className="flex justify-end">
-          <a
-            href={nextHref}
-            className="inline-flex h-10 items-center rounded-md border border-input bg-background px-4 text-sm font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          >
-            {messages.reports.common.loadMore}
-          </a>
-        </div>
-      ) : null}
+      {report.nextCursor ? <CursorPagination nextHref={nextHref} /> : null}
     </div>
   );
 }

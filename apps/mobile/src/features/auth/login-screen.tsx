@@ -1,8 +1,11 @@
 import { KeyboardAvoidingView, Platform, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Info } from "lucide-react-native";
+import { Alert, AlertIcon, AlertText } from "@/components/ui/alert";
 import { LoginForm } from "@/features/auth/login-form";
 import { useAuth } from "@/features/auth/session";
 import { Box } from "@/components/ui/box";
+import { Card } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
 
@@ -32,17 +35,15 @@ export function LoginScreen() {
               </Text>
             </VStack>
 
-            <Box className="rounded-2xl border border-border bg-card p-5">
+            <Card className="gap-0 rounded-2xl p-5">
               {message ? (
-                <Text
-                  accessibilityRole="alert"
-                  className="mb-4 rounded-lg border border-border bg-secondary px-3 py-2 text-sm text-secondary-foreground"
-                >
-                  {message}
-                </Text>
+                <Alert className="mb-4" accessibilityRole="alert">
+                  <AlertIcon as={Info} />
+                  <AlertText>{message}</AlertText>
+                </Alert>
               ) : null}
               <LoginForm onSubmit={signIn} />
-            </Box>
+            </Card>
 
             <Text className="text-center text-sm text-muted-foreground">
               Butuh bantuan akses? Hubungi Admin outlet Anda.

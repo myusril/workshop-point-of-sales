@@ -9,7 +9,7 @@ import { IDLE_ACTION_STATE, fieldError, type ActionState } from "@/lib/action-re
 import { formatMoney, moneyInputValue } from "@/lib/format";
 import { messages } from "@/lib/messages";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { DialogShell } from "@/components/dialog-shell";
 import { FieldError, FormFeedback } from "@/components/form-feedback";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -178,7 +178,7 @@ export function CreatePayableDialog({
         <FilePlus2 className="size-4" aria-hidden />
         {messages.purchasing.orders.detail.createPayable}
       </Button>
-      <Dialog
+      <DialogShell
         open={open}
         onOpenChange={setOpen}
         title={messages.purchasing.payables.create.title}
@@ -188,7 +188,7 @@ export function CreatePayableDialog({
         {open ? (
           <InvoiceForm purchaseOrder={purchaseOrder} today={today} onDone={() => setOpen(false)} />
         ) : null}
-      </Dialog>
+      </DialogShell>
     </>
   );
 }

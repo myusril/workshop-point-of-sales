@@ -9,10 +9,16 @@ import { messages } from "@/lib/messages";
 import { addStaffAction } from "@/app/(backoffice)/settings/actions";
 import { FormFeedback, FieldError } from "@/components/form-feedback";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { DialogShell } from "@/components/dialog-shell";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 function StaffForm({ roles, onDone }: { roles: OutletRole[]; onDone: () => void }) {
   const router = useRouter();
@@ -80,12 +86,17 @@ function StaffForm({ roles, onDone }: { roles: OutletRole[]; onDone: () => void 
             *
           </span>
         </Label>
-        <Select id="staff-role" name="role" defaultValue={roles[0]} required aria-required>
-          {roles.map((role) => (
-            <option key={role} value={role}>
-              {messages.roles[role]}
-            </option>
-          ))}
+        <Select name="role" defaultValue={roles[0]} required>
+          <SelectTrigger id="staff-role" aria-required className="h-10 w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {roles.map((role) => (
+              <SelectItem key={role} value={role}>
+                {messages.roles[role]}
+              </SelectItem>
+            ))}
+          </SelectContent>
         </Select>
         {roles.length === 2 ? (
           <p className="text-xs text-muted-foreground">{messages.settings.staff.roleAdminHint}</p>
@@ -149,7 +160,7 @@ export function StaffDialog({ roles }: { roles: OutletRole[] }) {
         <UserPlus className="size-4" aria-hidden />
         {messages.settings.staff.newStaff}
       </Button>
-      <Dialog
+      <DialogShell
         open={open}
         onOpenChange={setOpen}
         title={messages.settings.staff.addTitle}
@@ -157,7 +168,7 @@ export function StaffDialog({ roles }: { roles: OutletRole[] }) {
         size="lg"
       >
         {open ? <StaffForm roles={availableRoles} onDone={() => setOpen(false)} /> : null}
-      </Dialog>
+      </DialogShell>
     </>
   );
 }

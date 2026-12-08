@@ -73,6 +73,8 @@ WP1 establishes these scripts. If a command is missing, implement it before clai
 | `npm run db:seed:demo` | Synthetic demo seed (requires explicit flag) |
 | `npm run bootstrap:owner` | Create first Owner |
 | `npm run license:audit` | Permissive-license gate |
+| `npm run ui:guard` | UI-library manifest/raw-control guard |
+| `npm run ui:guard:test` | UI-library guard positive/negative fixtures |
 | `npm run license:notices` | Regenerate third-party notices |
 | `docker compose up -d` | Local/production stack |
 | `scripts/backup.sh` / `scripts/restore.sh` | Backup (7 daily + 4 weekly) / distinct-target restore |

@@ -8,7 +8,13 @@ import { messages } from "@/lib/messages";
 import { updateStaffRoleAction } from "@/app/(backoffice)/settings/actions";
 import { FormFeedback } from "@/components/form-feedback";
 import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export function StaffRoleForm({
   membership,
@@ -34,17 +40,17 @@ export function StaffRoleForm({
         <label htmlFor={`role-${membership.id}`} className="sr-only">
           {messages.settings.staff.role}
         </label>
-        <Select
-          id={`role-${membership.id}`}
-          name="role"
-          defaultValue={membership.role}
-          className="h-9 min-w-28"
-        >
-          {roles.map((role) => (
-            <option key={role} value={role}>
-              {messages.roles[role]}
-            </option>
-          ))}
+        <Select name="role" defaultValue={membership.role}>
+          <SelectTrigger id={`role-${membership.id}`} className="h-9 min-w-28">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {roles.map((role) => (
+              <SelectItem key={role} value={role}>
+                {messages.roles[role]}
+              </SelectItem>
+            ))}
+          </SelectContent>
         </Select>
         <Button type="submit" variant="outline" size="sm" disabled={pending} aria-busy={pending}>
           {pending ? messages.common.saving : messages.settings.staff.saveRole}

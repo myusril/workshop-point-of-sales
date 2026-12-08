@@ -16,7 +16,7 @@ import { PageHeader } from "@/components/page-header";
 import { ExportLink } from "@/components/reports/report-controls";
 import { buildReportHref } from "@/components/reports/filters";
 import { guardReport } from "@/components/reports/guard";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import {
   AgingBucketBadge,
   bucketLabel,
@@ -24,10 +24,17 @@ import {
   PayableStatusBadge,
 } from "@/components/purchasing/status";
 import { Button } from "@/components/ui/button";
+import { CursorPagination } from "@/components/cursor-pagination";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -157,7 +164,7 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
         actions={<ExportLink href={exportHref} hint={messages.reports.aging.exportHint} />}
       />
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border bg-card px-4 py-3 text-sm shadow-sm">
+      <Card className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-sm">
         <p>
           <span className="text-muted-foreground">{messages.purchasing.aging.asOf}: </span>
           <span className="font-medium">{formatDate(asOf)}</span>
@@ -172,7 +179,7 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
           </span>
           <span className="font-semibold tabular-nums">{formatMoney(totalOutstanding)}</span>
         </p>
-      </div>
+      </Card>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {bucketSummaries.map((summary) => {
@@ -224,75 +231,83 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
         })}
       </div>
 
-      <form
-        method="get"
-        role="search"
-        className="grid gap-3 rounded-xl border bg-card p-3 shadow-sm md:grid-cols-2 xl:grid-cols-5"
-      >
-        {context.isOwner ? (
+      <Card className="p-0">
+        <form method="get" role="search" className="grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-5">
+          {context.isOwner ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="aging-outlet">{messages.reports.aging.selectorLabel}</Label>
+              <Select name="outletId" defaultValue={consolidated ? "all" : selectedOutletId}>
+                <SelectTrigger id="aging-outlet" className="h-10 w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{messages.reports.aging.consolidated}</SelectItem>
+                  {context.outlets.map((outlet) => (
+                    <SelectItem key={outlet.id} value={outlet.id}>
+                      {outlet.code} · {outlet.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
+          {!consolidated ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="aging-search">{messages.purchasing.aging.searchLabel}</Label>
+              <Input
+                id="aging-search"
+                name="q"
+                type="search"
+                defaultValue={q}
+                maxLength={120}
+                placeholder={messages.purchasing.aging.searchPlaceholder}
+              />
+            </div>
+          ) : null}
           <div className="space-y-1.5">
-            <Label htmlFor="aging-outlet">{messages.reports.aging.selectorLabel}</Label>
-            <Select
-              id="aging-outlet"
-              name="outletId"
-              defaultValue={consolidated ? "all" : selectedOutletId}
-            >
-              <option value="all">{messages.reports.aging.consolidated}</option>
-              {context.outlets.map((outlet) => (
-                <option key={outlet.id} value={outlet.id}>
-                  {outlet.code} · {outlet.name}
-                </option>
-              ))}
+            <Label htmlFor="aging-bucket">{messages.purchasing.aging.filterLabel}</Label>
+            <Select name="bucket" defaultValue={bucket}>
+              <SelectTrigger id="aging-bucket" className="h-10 w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{messages.purchasing.bucket.all}</SelectItem>
+                {bucketKeys.map((key) => (
+                  <SelectItem key={key} value={key}>
+                    {messages.purchasing.bucket[key]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </div>
-        ) : null}
-        {!consolidated ? (
           <div className="space-y-1.5">
-            <Label htmlFor="aging-search">{messages.purchasing.aging.searchLabel}</Label>
-            <Input
-              id="aging-search"
-              name="q"
-              type="search"
-              defaultValue={q}
-              maxLength={120}
-              placeholder={messages.purchasing.aging.searchPlaceholder}
-            />
+            <Label htmlFor="aging-supplier">{messages.purchasing.aging.supplier}</Label>
+            <Select name="supplierId" defaultValue={supplierId || undefined}>
+              <SelectTrigger id="aging-supplier" className="h-10 w-full">
+                <SelectValue placeholder={messages.purchasing.aging.supplierAll} />
+              </SelectTrigger>
+              <SelectContent>
+                {suppliers.data.map((supplier) => (
+                  <SelectItem key={supplier.id} value={supplier.id}>
+                    {supplier.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-        ) : null}
-        <div className="space-y-1.5">
-          <Label htmlFor="aging-bucket">{messages.purchasing.aging.filterLabel}</Label>
-          <Select id="aging-bucket" name="bucket" defaultValue={bucket}>
-            <option value="all">{messages.purchasing.bucket.all}</option>
-            {bucketKeys.map((key) => (
-              <option key={key} value={key}>
-                {messages.purchasing.bucket[key]}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="aging-supplier">{messages.purchasing.aging.supplier}</Label>
-          <Select id="aging-supplier" name="supplierId" defaultValue={supplierId}>
-            <option value="">{messages.purchasing.aging.supplierAll}</option>
-            {suppliers.data.map((supplier) => (
-              <option key={supplier.id} value={supplier.id}>
-                {supplier.name}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div className="flex items-end gap-2">
-          <Button type="submit" variant="outline">
-            <Search className="size-4" aria-hidden />
-            {messages.purchasing.aging.apply}
-          </Button>
-          {filtered ? (
-            <Button asChild variant="ghost">
-              <Link href="/purchasing/aging">{messages.common.reset}</Link>
+          <div className="flex items-end gap-2">
+            <Button type="submit" variant="outline">
+              <Search className="size-4" aria-hidden />
+              {messages.purchasing.aging.apply}
             </Button>
-          ) : null}
-        </div>
-      </form>
+            {filtered ? (
+              <Button asChild variant="ghost">
+                <Link href="/purchasing/aging">{messages.common.reset}</Link>
+              </Button>
+            ) : null}
+          </div>
+        </form>
+      </Card>
 
       {consolidated ? (
         <div className="space-y-4">
@@ -356,7 +371,7 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
               </TableBody>
             </Table>
           ) : null}
-          <Alert variant="info" title={messages.reports.aging.selectOutletTitle}>
+          <StatusAlert tone="info" title={messages.reports.aging.selectOutletTitle}>
             <p>{messages.reports.aging.selectOutletDescription}</p>
             <Button asChild variant="outline" size="sm" className="mt-2">
               <Link
@@ -370,7 +385,7 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
                 {messages.reports.aging.selectOutletTitle}
               </Link>
             </Button>
-          </Alert>
+          </StatusAlert>
         </div>
       ) : report && report.data.payables.length === 0 ? (
         <EmptyState
@@ -459,21 +474,15 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
           </Table>
 
           {report.nextCursor ? (
-            <div className="flex justify-end">
-              <Button asChild variant="outline">
-                <Link
-                  href={agingHref({
-                    bucket,
-                    q,
-                    supplierId,
-                    outletId: selectedOutletId,
-                    cursor: report.nextCursor,
-                  })}
-                >
-                  {messages.common.loadMore}
-                </Link>
-              </Button>
-            </div>
+            <CursorPagination
+              nextHref={agingHref({
+                bucket,
+                q,
+                supplierId,
+                outletId: selectedOutletId,
+                cursor: report.nextCursor,
+              })}
+            />
           ) : null}
         </>
       ) : null}

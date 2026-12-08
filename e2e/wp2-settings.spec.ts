@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { authFile } from "./support/paths";
+import { optionNames } from "./support/ui-library";
 import { E2E_CUSTOMERS, E2E_USERS } from "./support/fixtures";
 
 test.describe("WP2 settings — owner", () => {
@@ -27,7 +28,7 @@ test.describe("WP2 settings — owner", () => {
     await page.getByRole("button", { name: "Tambah staf" }).click();
     const staffDialog = page.getByRole("dialog");
     await expect(staffDialog).toBeVisible();
-    const options = await staffDialog.getByLabel("Peran").locator("option").allTextContents();
+    const options = await optionNames(page, "Peran", staffDialog.getByLabel("Peran"));
     expect(options).toEqual(["Admin", "Kasir", "Mekanik"]);
     await staffDialog.getByRole("button", { name: "Batal" }).click();
   });
@@ -54,7 +55,7 @@ test.describe("WP2 settings — admin", () => {
     ).toBeVisible();
     await page.getByRole("button", { name: "Tambah staf" }).click();
     const dialog = page.getByRole("dialog");
-    const options = await dialog.getByLabel("Peran").locator("option").allTextContents();
+    const options = await optionNames(page, "Peran", dialog.getByLabel("Peran"));
     expect(options).toEqual(["Kasir", "Mekanik"]);
     await dialog.getByRole("button", { name: "Batal" }).click();
   });
@@ -83,7 +84,7 @@ test.describe("WP2 settings — cashier", () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/dashboard");
-    await page.getByRole("button", { name: "Buka menu navigasi" }).click();
+    await page.getByRole("button", { name: "Buka atau tutup navigasi" }).click();
     const mobileNav = page.getByRole("navigation", { name: "Navigasi utama" });
     await expect(mobileNav.getByRole("link", { name: "Persediaan" })).toBeVisible();
     await expect(mobileNav.getByText("Pengaturan")).toHaveCount(0);

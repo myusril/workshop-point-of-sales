@@ -3,6 +3,7 @@ import { Building, Check, ShieldCheck } from "lucide-react";
 import { messages } from "@/lib/messages";
 import { BrandMark } from "@/components/brand-mark";
 import { LoginForm } from "./login-form";
+import { Card } from "@/components/ui/card";
 
 export const metadata: Metadata = { title: messages.loginPageTitle };
 
@@ -69,9 +70,9 @@ export default function LoginPage() {
             <p className="text-sm text-muted-foreground">{messages.login.subtitle}</p>
           </div>
 
-          <div className="rounded-xl border bg-card p-5 text-card-foreground shadow-sm sm:p-6">
+          <Card className="p-5 text-card-foreground sm:p-6 gap-0">
             <LoginForm />
-          </div>
+          </Card>
 
           <p className="mt-6 text-center text-xs leading-relaxed text-muted-foreground">
             {messages.login.noSignup}

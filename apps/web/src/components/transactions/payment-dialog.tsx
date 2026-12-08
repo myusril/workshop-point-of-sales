@@ -9,10 +9,16 @@ import { IDLE_ACTION_STATE, type ActionState } from "@/lib/action-result";
 import { formatMoney, moneyInputValue } from "@/lib/format";
 import { messages } from "@/lib/messages";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { DialogShell } from "@/components/dialog-shell";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { FormFeedback } from "@/components/form-feedback";
 
 type PaymentState = ActionState<PaymentCreateResponse["data"]>;
@@ -57,21 +63,25 @@ function PaymentForm({
       <div className="space-y-1.5">
         <Label htmlFor="payment-method">{messages.transactions.payment.method}</Label>
         <Select
-          id="payment-method"
           name="method"
           value={method}
-          onChange={(event) => {
-            const next = event.target.value as PaymentMethod;
+          onValueChange={(value) => {
+            const next = value as PaymentMethod;
             setMethod(next);
             if (next !== "cash") setTendered("");
           }}
           required
         >
-          {methods.map((value) => (
-            <option key={value} value={value}>
-              {messages.transactions.paymentMethods[value]}
-            </option>
-          ))}
+          <SelectTrigger id="payment-method" className="h-10 w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {methods.map((value) => (
+              <SelectItem key={value} value={value}>
+                {messages.transactions.paymentMethods[value]}
+              </SelectItem>
+            ))}
+          </SelectContent>
         </Select>
       </div>
 
@@ -186,7 +196,7 @@ export function PaymentDialog({
         <Plus className="size-4" aria-hidden />
         {messages.transactions.detail.addPayment}
       </Button>
-      <Dialog
+      <DialogShell
         open={open}
         onOpenChange={setOpen}
         title={messages.transactions.payment.title}
@@ -202,7 +212,7 @@ export function PaymentDialog({
             onDone={() => setOpen(false)}
           />
         ) : null}
-      </Dialog>
+      </DialogShell>
     </>
   );
 }

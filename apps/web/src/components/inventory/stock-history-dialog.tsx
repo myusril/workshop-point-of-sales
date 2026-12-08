@@ -7,9 +7,9 @@ import { formatDateTime, formatMoney, formatSignedQuantity } from "@/lib/format"
 import { messages } from "@/lib/messages";
 import { cn } from "@/lib/utils";
 import { loadStockMovementsAction } from "@/app/(backoffice)/inventory/actions";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { DialogShell } from "@/components/dialog-shell";
 import {
   Table,
   TableBody,
@@ -88,7 +88,7 @@ export function StockHistoryDialog({ row }: { row: StockRow }) {
         <History className="size-4" aria-hidden />
         {messages.inventory.stock.history}
       </Button>
-      <Dialog
+      <DialogShell
         open={open}
         onOpenChange={onOpenChange}
         title={messages.inventory.history.title}
@@ -99,9 +99,7 @@ export function StockHistoryDialog({ row }: { row: StockRow }) {
           <div className="space-y-4">
             {error ? (
               <div className="space-y-2">
-                <Alert variant="error" role="alert">
-                  {error}
-                </Alert>
+                <StatusAlert tone="error">{error}</StatusAlert>
                 <Button type="button" variant="outline" size="sm" onClick={loadFirst}>
                   {messages.common.retry}
                 </Button>
@@ -184,7 +182,7 @@ export function StockHistoryDialog({ row }: { row: StockRow }) {
             ) : null}
           </div>
         ) : null}
-      </Dialog>
+      </DialogShell>
     </>
   );
 }

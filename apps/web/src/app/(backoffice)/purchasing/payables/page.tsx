@@ -17,11 +17,19 @@ import {
   daysOverdueLabel,
   PayableStatusBadge,
 } from "@/components/purchasing/status";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import { Button } from "@/components/ui/button";
+import { CursorPagination } from "@/components/cursor-pagination";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -126,68 +134,81 @@ export default async function PayablesPage({ searchParams }: { searchParams: Sea
         }
       />
 
-      <form
-        method="get"
-        role="search"
-        className="grid gap-3 rounded-xl border bg-card p-3 shadow-sm lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_auto]"
-      >
-        <div className="space-y-1.5">
-          <Label htmlFor="payable-search">{messages.purchasing.payables.searchLabel}</Label>
-          <Input
-            id="payable-search"
-            name="q"
-            type="search"
-            defaultValue={q}
-            maxLength={120}
-            placeholder={messages.purchasing.payables.searchPlaceholder}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="payable-status">{messages.purchasing.payables.filters.status}</Label>
-          <Select id="payable-status" name="status" defaultValue={status}>
-            <option value="all">{messages.purchasing.payables.filters.statusAll}</option>
-            <option value="unpaid">{messages.purchasing.payableStatus.unpaid}</option>
-            <option value="partial">{messages.purchasing.payableStatus.partial}</option>
-            <option value="paid">{messages.purchasing.payableStatus.paid}</option>
-            <option value="void">{messages.purchasing.payableStatus.void}</option>
-          </Select>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="payable-supplier">{messages.purchasing.payables.filters.supplier}</Label>
-          <Select id="payable-supplier" name="supplierId" defaultValue={supplierId}>
-            <option value="">{messages.purchasing.payables.filters.supplierAll}</option>
-            {suppliers.data.map((supplier) => (
-              <option key={supplier.id} value={supplier.id}>
-                {supplier.name}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="payable-due-from">{messages.purchasing.payables.filters.dueFrom}</Label>
-          <Input id="payable-due-from" name="dueFrom" type="date" defaultValue={rawDueFrom} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="payable-due-to">{messages.purchasing.payables.filters.dueTo}</Label>
-          <Input id="payable-due-to" name="dueTo" type="date" defaultValue={rawDueTo} />
-        </div>
-        <div className="flex items-end gap-2">
-          <Button type="submit" variant="outline">
-            <Search className="size-4" aria-hidden />
-            {messages.purchasing.payables.filters.apply}
-          </Button>
-          {filtered || rangeInvalid ? (
-            <Button asChild variant="ghost">
-              <Link href="/purchasing/payables">{messages.common.reset}</Link>
+      <Card className="p-0">
+        <form
+          method="get"
+          role="search"
+          className="grid gap-3 p-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_auto]"
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor="payable-search">{messages.purchasing.payables.searchLabel}</Label>
+            <Input
+              id="payable-search"
+              name="q"
+              type="search"
+              defaultValue={q}
+              maxLength={120}
+              placeholder={messages.purchasing.payables.searchPlaceholder}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="payable-status">{messages.purchasing.payables.filters.status}</Label>
+            <Select name="status" defaultValue={status}>
+              <SelectTrigger id="payable-status" className="h-10 w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">
+                  {messages.purchasing.payables.filters.statusAll}
+                </SelectItem>
+                <SelectItem value="unpaid">{messages.purchasing.payableStatus.unpaid}</SelectItem>
+                <SelectItem value="partial">{messages.purchasing.payableStatus.partial}</SelectItem>
+                <SelectItem value="paid">{messages.purchasing.payableStatus.paid}</SelectItem>
+                <SelectItem value="void">{messages.purchasing.payableStatus.void}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="payable-supplier">
+              {messages.purchasing.payables.filters.supplier}
+            </Label>
+            <Select name="supplierId" defaultValue={supplierId || undefined}>
+              <SelectTrigger id="payable-supplier" className="h-10 w-full">
+                <SelectValue placeholder={messages.purchasing.payables.filters.supplierAll} />
+              </SelectTrigger>
+              <SelectContent>
+                {suppliers.data.map((supplier) => (
+                  <SelectItem key={supplier.id} value={supplier.id}>
+                    {supplier.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="payable-due-from">{messages.purchasing.payables.filters.dueFrom}</Label>
+            <Input id="payable-due-from" name="dueFrom" type="date" defaultValue={rawDueFrom} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="payable-due-to">{messages.purchasing.payables.filters.dueTo}</Label>
+            <Input id="payable-due-to" name="dueTo" type="date" defaultValue={rawDueTo} />
+          </div>
+          <div className="flex items-end gap-2">
+            <Button type="submit" variant="outline">
+              <Search className="size-4" aria-hidden />
+              {messages.purchasing.payables.filters.apply}
             </Button>
-          ) : null}
-        </div>
-      </form>
+            {filtered || rangeInvalid ? (
+              <Button asChild variant="ghost">
+                <Link href="/purchasing/payables">{messages.common.reset}</Link>
+              </Button>
+            ) : null}
+          </div>
+        </form>
+      </Card>
 
       {rangeInvalid ? (
-        <Alert variant="error" role="alert">
-          {messages.purchasing.payables.filters.dateRange}
-        </Alert>
+        <StatusAlert tone="error">{messages.purchasing.payables.filters.dateRange}</StatusAlert>
       ) : null}
 
       {page.data.length === 0 ? (
@@ -296,22 +317,16 @@ export default async function PayablesPage({ searchParams }: { searchParams: Sea
           </Table>
 
           {page.nextCursor ? (
-            <div className="flex justify-end">
-              <Button asChild variant="outline">
-                <Link
-                  href={payablesHref({
-                    q,
-                    status,
-                    supplierId,
-                    dueFrom,
-                    dueTo,
-                    cursor: page.nextCursor,
-                  })}
-                >
-                  {messages.common.loadMore}
-                </Link>
-              </Button>
-            </div>
+            <CursorPagination
+              nextHref={payablesHref({
+                q,
+                status,
+                supplierId,
+                dueFrom,
+                dueTo,
+                cursor: page.nextCursor,
+              })}
+            />
           ) : null}
         </>
       )}

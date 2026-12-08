@@ -10,8 +10,10 @@ import { CustomerDialog } from "@/components/customers/customer-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
-import { Alert } from "@/components/ui/alert";
+import { StatusAlert } from "@/components/status-alert";
 import { Button } from "@/components/ui/button";
+import { CursorPagination } from "@/components/cursor-pagination";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -83,44 +85,48 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
         }
       />
 
-      {canReadPii ? null : <Alert variant="info">{messages.customers.mechanicNotice}</Alert>}
+      {canReadPii ? null : (
+        <StatusAlert tone="info">{messages.customers.mechanicNotice}</StatusAlert>
+      )}
 
-      <form
-        method="get"
-        role="search"
-        className="flex flex-col gap-2 rounded-xl border bg-card p-3 shadow-sm sm:flex-row sm:items-end"
-      >
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <Label htmlFor="customer-search">{messages.customers.searchLabel}</Label>
-          <Input
-            id="customer-search"
-            name="q"
-            type="search"
-            defaultValue={q}
-            maxLength={120}
-            placeholder={
-              canReadPii
-                ? messages.customers.searchPlaceholder
-                : messages.customers.searchPlaceholderMechanic
-            }
-            aria-describedby="customer-search-hint"
-          />
-          <p id="customer-search-hint" className="text-xs text-muted-foreground">
-            {canReadPii ? messages.customers.searchHint : messages.customers.searchHintMechanic}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button type="submit" variant="outline">
-            <Search className="size-4" aria-hidden />
-            {messages.common.search}
-          </Button>
-          {q ? (
-            <Button asChild type="button" variant="ghost">
-              <Link href="/customers">{messages.common.reset}</Link>
+      <Card className="p-0">
+        <form
+          method="get"
+          role="search"
+          className="flex flex-col gap-2 p-3 sm:flex-row sm:items-end"
+        >
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <Label htmlFor="customer-search">{messages.customers.searchLabel}</Label>
+            <Input
+              id="customer-search"
+              name="q"
+              type="search"
+              defaultValue={q}
+              maxLength={120}
+              placeholder={
+                canReadPii
+                  ? messages.customers.searchPlaceholder
+                  : messages.customers.searchPlaceholderMechanic
+              }
+              aria-describedby="customer-search-hint"
+            />
+            <p id="customer-search-hint" className="text-xs text-muted-foreground">
+              {canReadPii ? messages.customers.searchHint : messages.customers.searchHintMechanic}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Button type="submit" variant="outline">
+              <Search className="size-4" aria-hidden />
+              {messages.common.search}
             </Button>
-          ) : null}
-        </div>
-      </form>
+            {q ? (
+              <Button asChild type="button" variant="ghost">
+                <Link href="/customers">{messages.common.reset}</Link>
+              </Button>
+            ) : null}
+          </div>
+        </form>
+      </Card>
 
       {page.data.length === 0 ? (
         q ? (
@@ -192,13 +198,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
             </TableBody>
           </Table>
 
-          {page.nextCursor ? (
-            <div className="flex justify-end">
-              <Button asChild variant="outline">
-                <Link href={listHref(q, page.nextCursor)}>{messages.common.loadMore}</Link>
-              </Button>
-            </div>
-          ) : null}
+          {page.nextCursor ? <CursorPagination nextHref={listHref(q, page.nextCursor)} /> : null}
         </>
       )}
     </div>

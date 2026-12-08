@@ -2,13 +2,14 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CircleAlert, Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { isRateLimitError } from "@/lib/auth-error";
 import { messages } from "@/lib/messages";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { StatusAlert } from "@/components/status-alert";
 
 type ErrorKind = "missing" | "invalid" | "rate-limited" | null;
 
@@ -137,14 +138,9 @@ export function LoginForm() {
       </div>
 
       {errorMessage ? (
-        <p
-          id="login-error"
-          role="alert"
-          className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-        >
-          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <StatusAlert id="login-error" tone="error" className="px-3 py-2">
           {errorMessage}
-        </p>
+        </StatusAlert>
       ) : null}
 
       <Button type="submit" size="lg" className="w-full" disabled={pending} aria-busy={pending}>

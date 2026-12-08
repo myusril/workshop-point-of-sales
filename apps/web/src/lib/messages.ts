@@ -30,6 +30,7 @@ export const messages = {
     saved: "Perubahan tersimpan.",
     loadMore: "Muat berikutnya",
     scrollableTable: "Tabel yang dapat digulir",
+    pagination: "Navigasi halaman",
     notAvailable: "—",
     dismiss: "Tutup pesan",
   },
@@ -61,6 +62,10 @@ export const messages = {
   shell: {
     skipToContent: "Lewati ke konten utama",
     primaryNavigation: "Navigasi utama",
+    toggleNavigation: "Buka atau tutup navigasi",
+    userMenu: "Menu pengguna",
+    signedInAs: "Masuk sebagai",
+    applyOutlet: "Terapkan outlet",
     openMenu: "Buka menu navigasi",
     closeMenu: "Tutup menu navigasi",
     breadcrumb: "Jejak navigasi",

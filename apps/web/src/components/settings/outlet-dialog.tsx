@@ -10,7 +10,8 @@ import { messages } from "@/lib/messages";
 import { createOutletAction, updateOutletAction } from "@/app/(backoffice)/settings/actions";
 import { FormFeedback, FieldError } from "@/components/form-feedback";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DialogShell } from "@/components/dialog-shell";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -131,12 +132,11 @@ function OutletForm({
       </div>
 
       <div className="flex items-center gap-2">
-        <input
+        <Checkbox
           id="outlet-tax-inclusive"
           name="taxInclusive"
-          type="checkbox"
+          value="true"
           defaultChecked={outlet?.taxInclusive ?? false}
-          className="size-4 rounded border-input accent-[hsl(var(--primary))]"
         />
         <Label htmlFor="outlet-tax-inclusive">{messages.settings.outlets.taxInclusive}</Label>
       </div>
@@ -204,7 +204,7 @@ export function OutletDialog({
         {showIcon ? <Plus className="size-4" aria-hidden /> : null}
         {label}
       </Button>
-      <Dialog
+      <DialogShell
         open={open}
         onOpenChange={setOpen}
         title={
@@ -220,7 +220,7 @@ export function OutletDialog({
         size="lg"
       >
         {open ? <OutletForm mode={mode} outlet={outlet} onDone={() => setOpen(false)} /> : null}
-      </Dialog>
+      </DialogShell>
     </>
   );
 }

@@ -1,5 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { OverlayProvider } from "@gluestack-ui/core/overlay/creator";
 import { NewTransactionScreen } from "@/features/till/new-transaction";
+
+jest.mock("expo-crypto", () => ({ randomUUID: () => "1f2a3b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b" }));
+
+const mockClient = { createTransaction: jest.fn() };
 
 jest.mock("expo-router", () => ({
   router: { back: jest.fn(), replace: jest.fn(), push: jest.fn() },
@@ -53,7 +58,7 @@ jest.mock("@/features/outlet/outlet-context", () => ({
 }));
 
 jest.mock("@/features/auth/session", () => ({
-  useAuth: () => ({ client: {}, token: "test-token" }),
+  useAuth: () => ({ client: mockClient, token: "test-token" }),
 }));
 
 jest.mock("@tanstack/react-query", () => ({
@@ -73,7 +78,7 @@ jest.mock("@/features/till/queries", () => ({
     data: { data: [mockVehicleWithOdometer, mockVehicleWithoutOdometer], nextCursor: null },
   }),
   useStock: () => ({ isPending: false, isError: false, data: { data: [], nextCursor: null } }),
-  useMechanics: () => ({ isPending: false, isError: false, data: { data: [] } }),
+  useMechanics: () => ({ isPending: false, isError: false, data: [] }),
 }));
 
 async function selectCustomer() {
@@ -82,6 +87,25 @@ async function selectCustomer() {
 
 async function selectVehicle(plateNumber: string) {
   await fireEvent.press(screen.getByText(plateNumber));
+}
+
+async function addLabourLine() {
+  await fireEvent.press(screen.getByRole("button", { name: "Jasa" }));
+  const description = await screen.findByPlaceholderText("Deskripsi jasa");
+  await fireEvent.changeText(description, "Ganti oli");
+  await fireEvent.changeText(screen.getByPlaceholderText("Harga satuan"), "150000");
+  await fireEvent.press(screen.getByText("Tambah"));
+}
+
+async function renderComposeStep() {
+  await render(
+    <OverlayProvider>
+      <NewTransactionScreen />
+    </OverlayProvider>,
+  );
+  await selectCustomer();
+  await selectVehicle(mockVehicleWithOdometer.plateNumber);
+  await addLabourLine();
 }
 
 describe("NewTransactionScreen draft carryover", () => {
@@ -118,5 +142,35 @@ describe("NewTransactionScreen draft carryover", () => {
     await selectVehicle(mockVehicleWithoutOdometer.plateNumber);
 
     expect(screen.getByPlaceholderText("Odometer (km)")).toHaveProp("value", "");
+  });
+
+  it("requires confirmation and cancels without saving", async () => {
+    mockClient.createTransaction.mockClear();
+    await renderComposeStep();
+
+    await fireEvent.press(screen.getByText("Simpan Transaksi"));
+    expect(
+      await screen.findByText("Transaksi final tidak dapat diubah. Simpan?"),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByText("Batal"));
+    await waitFor(() =>
+      expect(screen.queryByText("Transaksi final tidak dapat diubah. Simpan?")).toBeNull(),
+    );
+    expect(mockClient.createTransaction).not.toHaveBeenCalled();
+  });
+
+  it("saves once after the confirmation is accepted", async () => {
+    mockClient.createTransaction.mockClear();
+    mockClient.createTransaction.mockResolvedValueOnce({ id: "transaction-1" });
+    await renderComposeStep();
+
+    await fireEvent.press(screen.getByText("Simpan Transaksi"));
+    expect(
+      await screen.findByText("Transaksi final tidak dapat diubah. Simpan?"),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByText("Simpan"));
+    await waitFor(() => expect(mockClient.createTransaction).toHaveBeenCalledTimes(1));
   });
 });
