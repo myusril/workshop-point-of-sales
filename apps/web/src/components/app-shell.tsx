@@ -82,12 +82,7 @@ function NavItem({
   return (
     <SidebarMenuItem>
       <SidebarMenuButton asChild isActive={active} tooltip={label}>
-        <Link
-          href={href}
-          prefetch={false}
-          aria-current={active ? "page" : undefined}
-          onClick={onNavigate}
-        >
+        <Link href={href} aria-current={active ? "page" : undefined} onClick={onNavigate}>
           <Icon aria-hidden />
           <span>{label}</span>
         </Link>

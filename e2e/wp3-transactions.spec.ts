@@ -171,9 +171,7 @@ test.describe("WP3 transactions", () => {
   test("loading, empty and invalid filter states render", async ({ page }) => {
     await page.route("**/transactions*", async (route) => {
       if (route.request().url().includes("_rsc")) {
-        const { promise, resolve } = Promise.withResolvers<void>();
-        setTimeout(resolve, 1_200);
-        await promise;
+        await new Promise((resolve) => setTimeout(resolve, 1_200));
       }
       await route.continue();
     });
@@ -184,6 +182,13 @@ test.describe("WP3 transactions", () => {
       .click();
     await expect(page.getByText("Memuat transaksi…")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Transaksi", level: 1 })).toBeVisible();
+    await page.unroute("**/transactions*");
+
+    await page.goto("/transactions?q=NO-SUCH-TRANSACTION-E2E");
+    await expect(page.getByText("Transaksi tidak ditemukan")).toBeVisible();
+
+    await page.goto("/transactions?status=invalid");
+    await expect(page.getByText(/Filter tidak valid/).first()).toBeVisible();
   });
 
   test("list is usable at 1440 and 390 in light and dark themes", async ({ page }) => {
