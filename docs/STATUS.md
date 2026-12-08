@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Date | 2026-12-08 |
-| Phase | WP8 UI-library migration implemented; aggregate gate green; P2 accessibility fixes re-verified; ready for Founder demo review/merge |
+| Phase | WP8 merged (`caa9744`); code/QA complete; Founder device demo, Buyer legal/retention, and remote/deployment decisions pending |
 | Next gate | Founder demo review; physical reference-device 58/80/SC-02 sign-off; Buyer legal/retention and remote/deployment decisions |
 | Buyer | Prospective workshop business; demo first, purchase optional |
 | License | Proprietary; copyright transfers to Buyer at handover |
@@ -25,7 +25,7 @@
 - [ADR-0003](adr/0003-bluetooth-classic-transport.md) replaces the WP6 thermal library with a Bluetooth Classic transport plus an in-repo ESC/POS builder. `react-native-thermal-printer` failed G0 at `jcenter()`/AGP; `react-native-bluetooth-classic@1.73.0-rc.17` was then evaluated and failed G0 at `BuildConfig` under AGP 9. The Founder-approved in-repo Kotlin RFCOMM fallback is implemented at `apps/mobile/modules/bluetooth-escpos`; no `node_modules` patch, no New Architecture change.
 - WP6 evidence: mobile typecheck, lint, and format check green; Jest 73/73 (session/API error mapping, capability, draft/idempotency, payment overpay/tender, receipt 58/80, print/PDF adapters and hook state machines, printer settings, notes/odometer reset); `npm run mobile:export` green (8.6 MB Hermes Android bundle); `npm run mobile:prebuild` plus `:app:assembleDebug` `BUILD SUCCESSFUL` (universal and arm64-only); emulator API 36 runtime smoke: Expo module defined, Bluetooth permission granted, paired-device call resolved with 0 bonded devices (rejects/resolves, never hangs). QA P2 fix pass: `Pembayaran` receipt header, outlet-detail-gated printing, query-cache clear on outlet switch, notes/odometer reset, mechanic outlet picker, sticky save footer, native permission ordering + list timeout. No physical printer or reference-device demo has been run; the device checklist remains a Founder gate.
 - WP7 evidence: aggregate gate (QA-2 final) 120 unit, 73 mobile, 105 integration (including 8 retention tests), 35 Playwright, production build, license audit + fixtures, 8.6 MB Android export; retention report-only twice byte-identical, no writes/PII, integrity/schema unchanged; backup/restore drill 96,444-byte dump in 2 s, restore 1 s, full backup→restore→smoke 9 s, 11-row fingerprint and five invariants identical/0, directory `0700`/file `0600`, 7+4 weekly; Lighthouse accessibility 8/8 ≥0.90 (dashboard/reports 0.98 heading-order residual, others 1.00; Lighthouse 12.8.2 / Chrome 158.0.8127.108); `npm audit --omit=dev` high/critical 0, 30 moderate documented in `docs/ops/security-review.md`; QA-1 found the Bash 3.2 encrypted-restore false success and the init readiness race; both fixed and QA-2 PASS.
-- WP8 evidence (QA, working tree): official shadcn `new-york-v4` source for 24 components plus `use-mobile` (web manifest 25) and official gluestack-ui v5 source for 21 mobile files; UI guard 0 violations and 10/10 fixtures; aggregate gate 120 unit, 79 mobile, 105 integration, 35 Playwright, production build, license audit + fixtures, 8.6 MB Android export; `mobile:prebuild` + `:app:assembleDebug` `BUILD SUCCESSFUL`; Lighthouse 8/8 ≥0.90 (login/transactions/purchase-orders/payables/settings-outlets 1.00; dashboard/transaction-detail/reports 0.98 heading-order). QA-2 re-verified A11Y-1–A11Y-4 on a fresh disposable production stack: Dialog and mobile-Sheet Escape return focus to their triggers, AlertDialog starts focus on cancel and traps 25 Tab presses, every settings/inventory Tabs `aria-controls` resolves; no open P2. P3 residuals (`heading-order`, English `sr-only` Sheet title) documented in `docs/ops/accessibility-audit.md` §5. `npm audit --omit=dev` high/critical 0 (30 moderate, unchanged); no API/schema/contracts/domain change.
+- WP8 evidence (merged `caa9744`; commits `546e772` + `370c384`): official shadcn `new-york-v4` source for 24 components plus `use-mobile` (web manifest 25) and official gluestack-ui v5 source for 21 mobile files; UI guard 0 violations and 10/10 fixtures; QA-2 aggregate gate 120 unit, 79 mobile, 105 integration, 35 Playwright, production build, license audit + fixtures, 8.6 MB Android export; `mobile:prebuild` + `:app:assembleDebug` `BUILD SUCCESSFUL` (APK ~250,048,050 bytes); durable `e2e/wp8-ui-library.spec.ts` (5 tests) added in `370c384`; full Playwright 40/40 twice on the final code; default Link prefetch restored and the genuine `transactions/loading.tsx` boundary retained. The isolated WP3 loading assertion is a documented Next-dev timing flake (held/slow RSC cannot stream the fallback; assertion kept, not weakened); the 40-test full suite was not run inside the pre-spec QA-2 `scripts/check.sh`. Lighthouse 8/8 ≥0.90 (login/transactions/purchase-orders/payables/settings-outlets 1.00; dashboard/transaction-detail/reports 0.98 heading-order). QA-2 re-verified A11Y-1–A11Y-4 on a fresh disposable production stack: Dialog and mobile-Sheet Escape return focus to their triggers, AlertDialog starts focus on cancel and traps 25 Tab presses, every settings/inventory Tabs `aria-controls` resolves; no open P2. P3 residuals (`heading-order`, English `sr-only` Sheet title) documented in `docs/ops/accessibility-audit.md` §5. `npm audit --omit=dev` high/critical 0 (30 moderate, unchanged); no API/schema/contracts/domain change.
 - Discovery decisions are locked (below). Any change requires a new ADR or an explicit Founder decision.
 
 ## 2. Locked product decisions
@@ -63,7 +63,7 @@
 | WP5 | Web reports and exports | **Done** | Sales/payments variance 0; formula-injection-safe exports |
 | WP6 | Android app: auth, transaction creation, history, Bluetooth printing | Done (code/QA); reference-device sign-off pending | Demo on reference device; PDF fallback |
 | WP7 | Hardening, E2E, backup/restore drill, privacy review, license audit, handover pack | Done (code/QA); Founder/Buyer open gates | All success criteria; restore ≤ 30 min; zero violations |
-| WP8 | Full UI-library compliance: official shadcn/ui web primitives and official gluestack-ui v5 mobile primitives; manifest guard | Implemented; aggregate gate green; **P2 fixes re-verified, no open P2**; Founder demo pending | Guard 0 violations; all flows pass; Lighthouse 8/8 ≥0.90; no API/domain change |
+| WP8 | Full UI-library compliance: official shadcn/ui web primitives and official gluestack-ui v5 mobile primitives; manifest guard | **Done (code/QA); Founder demo pending** | Guard 0 violations; all flows pass; Lighthouse 8/8 ≥0.90; no API/domain change |
 
 ## 4. Quality gates
 
@@ -119,13 +119,15 @@ WP1 must establish these scripts. Until a script exists, the gate is open — no
 - [x] Backup/restore drill completed and timed (9 s full smoke, ≤30 min); backup directory `0700`; offsite decision recorded as Buyer-owned.
 - [x] `THIRD_PARTY_NOTICES.md` regenerated/linked; license audit green; generated notices present.
 - [x] PRD, ADR, STATUS, README, AGENTS.md, security review, accessibility audit, backup/restore, retention, and handover docs current.
-- [x] Cross-outlet authorization matrix green; mechanic PII restrictions green (105 integration + 35 Playwright).
+- [x] Cross-outlet authorization matrix green; mechanic PII restrictions green (105 integration + 40 Playwright; QA-2 pre-spec gate was 35).
 - [ ] Mobile build reproducible locally; signing keys and build instructions handed over.
 - [ ] Domain, DNS, TLS, and repository ownership transferred or re-created under Buyer control.
 
 ## 7. Known limitations
 
 - WP6 code and QA are complete; the Founder reference-device demo (including 58/80 physical printing, paper-out/disconnect, SC-02) remains open. WP7 engineering gates are complete; Buyer legal/retention and remote/deployment decisions remain open.
+- WP8 is code/QA complete and merged (`caa9744`). The isolated WP3 “Memuat transaksi…” assertion is a Next dev-server timing flake: a held/slow RSC response cannot stream the `loading.tsx` fallback, so the assertion is timing-dependent despite the genuine boundary and assertion being retained. Full Playwright is 40/40 twice on the final code; the pre-spec QA-2 aggregate gate ran 35 Playwright tests.
+- WP8 P3 accessibility residuals: `heading-order` 0.98 on dashboard/transaction detail/reports; English `sr-only` Sheet title; dark-mode contrast, screen-reader session, and 320 px/400% reflow remain unmeasured.
 - Single-instance deployment; no high availability.
 - Android-only Bluetooth printing; iOS deferred. Printing is paired-device-only, has no paper sensor, and is not proven on a physical printer yet.
 - Synchronous Excel import limited to 10 MB / 5,000 rows per sheet.
