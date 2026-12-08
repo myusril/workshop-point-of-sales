@@ -62,3 +62,8 @@ export const E2E_MECHANICS = {
   jakarta: "Mekanik E2E Jakarta",
   bandung: "Mekanik E2E Bandung",
 } as const;
+
+export const E2E_SERVICES = {
+  oil: { name: "Ganti Oli E2E", defaultPrice: "150000.00", sortOrder: 10 },
+  tuneUp: { name: "Tune Up E2E", defaultPrice: "300000.00", sortOrder: 20 },
+} as const;

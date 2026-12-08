@@ -5,9 +5,11 @@ import {
   canImportMasterData,
   canImportParts,
   canManageMechanics,
+  canManageServiceCatalogue,
   canReadCustomerPii,
   canReadMechanics,
   canReadPartFinancials,
+  canReadServiceCatalogue,
   canReadStock,
   canWriteCustomers,
   canCreateTransaction,
@@ -101,6 +103,23 @@ describe("permissions", () => {
     expect(canReadPartFinancials(adminA, "a")).toBe(true);
     expect(canReadPartFinancials(cashierA, "a")).toBe(true);
     expect(canReadPartFinancials(mechanicA, "a")).toBe(false);
+  });
+});
+
+describe("WP9 service catalogue permissions", () => {
+  it("allows Owner and any outlet Admin to manage the global catalogue", () => {
+    expect(canManageServiceCatalogue(owner)).toBe(true);
+    expect(canManageServiceCatalogue(adminA)).toBe(true);
+    expect(canManageServiceCatalogue(cashierA)).toBe(false);
+    expect(canManageServiceCatalogue(mechanicA)).toBe(false);
+  });
+
+  it("scopes the POS read path to the active outlet's admin/cashier", () => {
+    expect(canReadServiceCatalogue(owner, "a")).toBe(true);
+    expect(canReadServiceCatalogue(adminA, "a")).toBe(true);
+    expect(canReadServiceCatalogue(cashierA, "a")).toBe(true);
+    expect(canReadServiceCatalogue(cashierA, "b")).toBe(false);
+    expect(canReadServiceCatalogue(mechanicA, "a")).toBe(false);
   });
 });
 

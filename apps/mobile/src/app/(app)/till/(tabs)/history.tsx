@@ -91,7 +91,7 @@ export default function TillHistoryRoute() {
               <Spinner />
             </VStack>
           ) : transactions.isError ? undefined : (
-            <EmptyState message="Belum ada data." />
+            <EmptyState message="Belum ada data." illustration="empty-no-data" />
           )
         }
         renderItem={({ item }) => (

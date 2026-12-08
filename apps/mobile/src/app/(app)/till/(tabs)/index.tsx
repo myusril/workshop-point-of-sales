@@ -112,7 +112,7 @@ export default function TillHomeRoute() {
         ) : recent.isError ? (
           <ErrorState message="Gagal memuat transaksi." onRetry={() => recent.refetch()} />
         ) : transactions.length === 0 ? (
-          <EmptyState message="Belum ada transaksi." />
+          <EmptyState message="Belum ada transaksi." illustration="empty-cart" />
         ) : (
           <VStack space="sm">
             {transactions.map((transaction) => (

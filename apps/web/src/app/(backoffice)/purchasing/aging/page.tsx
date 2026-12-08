@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ChartColumn, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { agingQuerySchema, uuidSchema } from "@workshop/contracts";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
@@ -389,7 +389,7 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
         </div>
       ) : report && report.data.payables.length === 0 ? (
         <EmptyState
-          icon={ChartColumn}
+          illustration={filtered ? "no-results" : "empty-no-data"}
           title={messages.purchasing.aging.emptyTitle}
           description={messages.purchasing.aging.emptyDescription}
           action={

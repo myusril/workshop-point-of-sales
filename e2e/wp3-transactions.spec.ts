@@ -4,6 +4,7 @@ import { chooseOption, toggleTheme } from "./support/ui-library";
 import { E2E_CUSTOMERS, E2E_MECHANICS, E2E_OUTLETS, E2E_PARTS } from "./support/fixtures";
 import {
   E2E_BASE_URL,
+  addPartLine,
   createLabourTransaction,
   fillLabourLine,
   selectCustomerAndVehicle,
@@ -63,19 +64,11 @@ test.describe("WP3 transactions", () => {
   test("owner creates a parts-only transaction with stock availability", async ({ page }) => {
     await page.goto("/transactions/new");
     await selectCustomerAndVehicle(page, E2E_CUSTOMERS.jakarta.name);
-    await page.getByRole("button", { name: "Tambah suku cadang" }).click();
-    await page.getByLabel("Cari suku cadang").fill("TIDAK-ADA-E2E");
-    await expect(page.getByText("Tidak ada hasil untuk pencarian ini.")).toBeVisible();
-    await page.getByLabel("Cari suku cadang").fill(E2E_PARTS.oil.sku);
-    await chooseOption(
-      page,
-      "Suku cadang",
-      `${E2E_PARTS.oil.sku} · ${E2E_PARTS.oil.name}`,
-      page.getByLabel("Suku cadang").last(),
-    );
-    await expect(page.getByText(/Tersedia/).last()).toBeVisible();
-    await page.getByLabel("Kuantitas").last().fill("1");
-    await page.getByRole("button", { name: "Hapus baris 1" }).click();
+    await addPartLine(page, {
+      sku: E2E_PARTS.oil.sku,
+      name: E2E_PARTS.oil.name,
+      quantity: "1",
+    });
     const { invoice } = await submitTransaction(page);
 
     await expect(page.getByRole("heading", { name: invoice, level: 1 })).toBeVisible();
@@ -90,25 +83,14 @@ test.describe("WP3 transactions", () => {
     await page.goto("/transactions/new");
     await selectCustomerAndVehicle(page, E2E_CUSTOMERS.jakarta.name);
     await fillLabourLine(page, { description: "Jasa ganti oli E2E", unitPrice: "50000" });
-    await page.getByRole("button", { name: "Tambah suku cadang" }).click();
-    await page.getByLabel("Cari suku cadang").fill("TIDAK-ADA-E2E");
-    await expect(page.getByText("Tidak ada hasil untuk pencarian ini.")).toBeVisible();
-    await page.getByLabel("Cari suku cadang").fill(E2E_PARTS.oil.sku);
-    await chooseOption(
-      page,
-      "Suku cadang",
-      `${E2E_PARTS.oil.sku} · ${E2E_PARTS.oil.name}`,
-      page.getByLabel("Suku cadang").last(),
-    );
-    await page.getByLabel("Kuantitas").last().fill("1");
-    await page.getByLabel("Harga satuan").last().fill("90000");
-    await page.getByLabel("Diskon baris").last().fill("5000");
-    await chooseOption(
-      page,
-      "Alasan override",
-      "Promosi",
-      page.getByRole("region", { name: "Baris transaksi" }).getByLabel("Alasan override").last(),
-    );
+    await addPartLine(page, {
+      sku: E2E_PARTS.oil.sku,
+      name: E2E_PARTS.oil.name,
+      quantity: "1",
+      unitPrice: "90000",
+      discount: "5000",
+      reasonCode: "Promosi",
+    });
     const { invoice } = await submitTransaction(page);
 
     await expect(page.getByRole("heading", { name: invoice, level: 1 })).toBeVisible();

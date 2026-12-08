@@ -117,7 +117,6 @@ test.describe("WP3 payments and void", () => {
       name: E2E_PARTS.filter.name,
       quantity: "3",
     });
-    await page.getByRole("button", { name: "Hapus baris 1" }).click();
     await expect(page.getByText(/Stok kurang: tersedia 2, diminta 3/).first()).toBeVisible();
     await page.getByLabel("Alasan override stok").fill("Override stok E2E disetujui pelanggan");
     const { id } = await submitTransaction(page);

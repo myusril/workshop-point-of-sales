@@ -2,7 +2,7 @@
 
 A proprietary, single-tenant Point of Sale for a car workshop business with multiple isolated outlets. Web back office with Next.js + shadcn/ui; Android operations app with Expo/React Native + gluestack-ui.
 
-**Status:** WP6 implementation is complete (Android till, payments, history, ESC/POS printing, PDF fallback); QA and reference-device demo pending. See [docs/STATUS.md](docs/STATUS.md).
+**Status:** WP9 (shadcn/ui docs parity, dashboard banner, POS split-pane + service catalogue, unDraw web/mobile) is code/QA complete; Founder visual review and merge pending. See [docs/STATUS.md](docs/STATUS.md).
 
 ## What it does
 

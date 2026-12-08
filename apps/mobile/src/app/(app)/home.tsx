@@ -3,6 +3,7 @@ import { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CircleAlert, Info, LogOut } from "lucide-react-native";
 import { Alert, AlertIcon, AlertText } from "@/components/ui/alert";
+import { Illustration } from "@/components/app/illustration";
 import { Button, ButtonIcon, ButtonText } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { HStack } from "@/components/ui/hstack";
@@ -40,6 +41,7 @@ export function HomeScreen() {
     return (
       <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
         <ScrollView contentContainerClassName="grow gap-5 px-5 py-8">
+          <Illustration name="no-outlet" width={160} height={120} />
           <Alert accessibilityRole="alert">
             <AlertIcon as={Info} />
             <AlertText>

@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { LoaderCircle, Plus, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import type { Mechanic, OverrideReasonCode, StockRow } from "@workshop/contracts";
 import { formatMoney, formatQuantity, moneyInputValue } from "@/lib/format";
 import { messages } from "@/lib/messages";
 import { cn } from "@/lib/utils";
-import { StatusAlert } from "@/components/status-alert";
+import { EmptyState } from "@/components/empty-state";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -22,6 +22,8 @@ import {
 export type LineDraft = {
   key: string;
   lineType: "labour" | "part";
+  origin: "manual" | "service" | "part";
+  serviceId?: string;
   description: string;
   partId: string;
   quantity: string;
@@ -31,7 +33,8 @@ export type LineDraft = {
   overrideReasonCode: "" | OverrideReasonCode;
 };
 
-const reasonCodes = messages.transactions.create.reasonCodes;
+const copy = messages.transactions.create;
+const reasonCodes = copy.reasonCodes;
 
 function stockLabel(part: StockRow): string {
   return `${part.part.sku} · ${part.part.name}`;
@@ -40,132 +43,51 @@ function stockLabel(part: StockRow): string {
 export function LineEditor({
   lines,
   lineTotals,
+  cartTotal,
   parts,
   mechanics,
   canOverride,
-  catalogueEmpty,
-  partSearchPending,
-  partSearchNoResults,
-  partSearchError,
-  onSearchParts,
   onChange,
   onRemove,
-  onAddLabour,
-  onAddPart,
+  onAddManualLabour,
 }: {
   lines: LineDraft[];
   lineTotals: string[];
+  cartTotal: string | null;
   parts: StockRow[];
   mechanics: Mechanic[];
   canOverride: boolean;
-  catalogueEmpty: boolean;
-  partSearchPending: boolean;
-  partSearchNoResults: boolean;
-  partSearchError: string | null;
-  onSearchParts: (query: string) => void;
   onChange: (index: number, patch: Partial<LineDraft>) => void;
   onRemove: (index: number) => void;
-  onAddLabour: () => void;
-  onAddPart: () => void;
+  onAddManualLabour: () => void;
 }) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const searchTimer = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      window.clearTimeout(searchTimer.current ?? undefined);
-    };
-  }, []);
-
-  function scheduleSearch(value: string) {
-    setSearchQuery(value);
-    window.clearTimeout(searchTimer.current ?? undefined);
-    searchTimer.current = window.setTimeout(() => {
-      searchTimer.current = null;
-      onSearchParts(value);
-    }, 350);
-  }
-
-  function runSearchNow() {
-    window.clearTimeout(searchTimer.current ?? undefined);
-    searchTimer.current = null;
-    onSearchParts(searchQuery);
-  }
-
   return (
     <section aria-labelledby="transaction-lines-heading" className="space-y-3">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 id="transaction-lines-heading" className="text-base font-semibold tracking-tight">
-            {messages.transactions.create.itemsTitle}
+            {copy.itemsTitle}
           </h2>
-          <p className="text-sm text-muted-foreground">
-            {messages.transactions.create.itemsDescription}
-          </p>
+          <p className="text-sm text-muted-foreground">{copy.itemsDescription}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={onAddLabour}>
-            <Plus className="size-4" aria-hidden />
-            {messages.transactions.create.addLabour}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onAddPart}
-            disabled={parts.length === 0}
-          >
-            <Plus className="size-4" aria-hidden />
-            {messages.transactions.create.addPart}
-          </Button>
-        </div>
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="transaction-part-search">
-          {messages.transactions.create.partSearchLabel}
-        </Label>
-        <div className="flex items-center gap-2">
-          <Input
-            id="transaction-part-search"
-            type="search"
-            value={searchQuery}
-            maxLength={120}
-            placeholder={messages.transactions.create.partSearchPlaceholder}
-            onChange={(event) => scheduleSearch(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter") return;
-              event.preventDefault();
-              runSearchNow();
-            }}
-            aria-describedby="transaction-part-search-hint"
-          />
-          {partSearchPending ? (
-            <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-              <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
-              {messages.transactions.create.partSearchPending}
-            </span>
-          ) : null}
-        </div>
-        <p id="transaction-part-search-hint" className="text-xs text-muted-foreground">
-          {messages.transactions.create.partSearchHint}
+        <p className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
+          {copy.cartLineCount.replace("{count}", String(lines.length))} · {copy.cartTotalLabel}{" "}
+          {cartTotal ?? "—"}
         </p>
-        {partSearchError ? (
-          <StatusAlert tone="error" className="px-2.5 py-1.5 text-xs">
-            {partSearchError}
-          </StatusAlert>
-        ) : null}
-        {searchQuery.trim() !== "" && !partSearchPending && partSearchNoResults ? (
-          <p className="text-xs text-muted-foreground">
-            {messages.transactions.create.partSearchEmpty}
-          </p>
-        ) : null}
       </div>
 
-      {catalogueEmpty && parts.length === 0 ? (
-        <StatusAlert tone="info" title={messages.transactions.create.noPartsTitle}>
-          {messages.transactions.create.noPartsDescription}
-        </StatusAlert>
+      {lines.length === 0 ? (
+        <EmptyState
+          illustration="empty-cart"
+          title={copy.cartEmptyTitle}
+          description={copy.cartEmptyDescription}
+          className="py-10"
+          action={
+            <Button type="button" variant="outline" size="sm" onClick={onAddManualLabour}>
+              {copy.addLabour}
+            </Button>
+          }
+        />
       ) : null}
 
       <ol className="space-y-3">
@@ -188,30 +110,29 @@ export function LineEditor({
             <li key={line.key}>
               <Card className="gap-0 p-4">
                 <div className="flex items-start justify-between gap-3">
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-sm font-semibold">
-                      {messages.transactions.create.lineLabel.replace(
-                        "{number}",
-                        String(index + 1),
-                      )}
+                      {copy.lineLabel.replace("{number}", String(index + 1))}
                     </p>
-                    <p className="text-xs text-muted-foreground">
-                      {line.lineType === "labour"
-                        ? messages.transactions.create.lineTypeLabour
-                        : messages.transactions.create.lineTypePart}
-                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <Badge variant={line.lineType === "labour" ? "secondary" : "outline"}>
+                        {line.lineType === "labour" ? copy.lineTypeLabour : copy.lineTypePart}
+                      </Badge>
+                      {line.origin === "service" ? (
+                        <Badge variant="outline">{copy.catalogueProvenance}</Badge>
+                      ) : null}
+                    </div>
                   </div>
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="text-destructive-text"
+                    className="shrink-0 text-destructive-text"
                     onClick={() => onRemove(index)}
-                    disabled={lines.length <= 1}
-                    aria-label={`${messages.transactions.create.removeLine} ${index + 1}`}
+                    aria-label={`${copy.removeLine} ${index + 1}`}
                   >
                     <Trash2 className="size-4" aria-hidden />
-                    {messages.transactions.create.removeLine}
+                    {copy.removeLine}
                   </Button>
                 </div>
 
@@ -220,7 +141,7 @@ export function LineEditor({
                     <>
                       <div className="space-y-1.5 lg:col-span-6">
                         <Label htmlFor={`${lineId}-description`}>
-                          {messages.transactions.create.description}
+                          {copy.description}
                           <span className="ml-1 text-destructive-text" aria-hidden>
                             *
                           </span>
@@ -229,24 +150,20 @@ export function LineEditor({
                           id={`${lineId}-description`}
                           value={line.description}
                           maxLength={200}
-                          placeholder={messages.transactions.create.descriptionPlaceholder}
+                          placeholder={copy.descriptionPlaceholder}
                           onChange={(event) => onChange(index, { description: event.target.value })}
                           required
                           aria-required
                         />
                       </div>
                       <div className="space-y-1.5 lg:col-span-6">
-                        <Label htmlFor={`${lineId}-mechanic`}>
-                          {messages.transactions.create.mechanic}
-                        </Label>
+                        <Label htmlFor={`${lineId}-mechanic`}>{copy.mechanic}</Label>
                         <Select
                           value={line.mechanicId}
                           onValueChange={(value) => onChange(index, { mechanicId: value })}
                         >
                           <SelectTrigger id={`${lineId}-mechanic`} className="h-10 w-full">
-                            <SelectValue
-                              placeholder={messages.transactions.create.mechanicPlaceholder}
-                            />
+                            <SelectValue placeholder={copy.mechanicPlaceholder} />
                           </SelectTrigger>
                           <SelectContent>
                             {mechanics.map((mechanic) => (
@@ -260,28 +177,10 @@ export function LineEditor({
                     </>
                   ) : (
                     <div className="space-y-1.5 lg:col-span-12">
-                      <Label htmlFor={`${lineId}-part`}>
-                        {messages.transactions.create.part}
-                        <span className="ml-1 text-destructive-text" aria-hidden>
-                          *
-                        </span>
-                      </Label>
-                      <Select
-                        value={line.partId}
-                        onValueChange={(value) => onChange(index, { partId: value })}
-                        required
-                      >
-                        <SelectTrigger id={`${lineId}-part`} aria-required className="h-10 w-full">
-                          <SelectValue placeholder={messages.transactions.create.partPlaceholder} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {parts.map((item) => (
-                            <SelectItem key={item.part.id} value={item.part.id}>
-                              {stockLabel(item)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <p className="text-sm font-medium">{copy.part}</p>
+                      <p className="min-w-0 break-words text-sm">
+                        {part ? stockLabel(part) : line.description}
+                      </p>
                       {part ? (
                         <p
                           className={cn(
@@ -290,10 +189,10 @@ export function LineEditor({
                           )}
                         >
                           {short
-                            ? messages.transactions.create.stockShort
+                            ? copy.stockShort
                                 .replace("{available}", formatQuantity(part.quantityOnHand))
                                 .replace("{requested}", formatQuantity(line.quantity || "0"))
-                            : messages.transactions.create.stockAvailable
+                            : copy.stockAvailable
                                 .replace("{quantity}", formatQuantity(part.quantityOnHand))
                                 .replace("{unit}", part.part.unit)}
                         </p>
@@ -303,7 +202,7 @@ export function LineEditor({
 
                   <div className="space-y-1.5 lg:col-span-3">
                     <Label htmlFor={`${lineId}-quantity`}>
-                      {messages.transactions.create.quantity}
+                      {copy.quantity}
                       <span className="ml-1 text-destructive-text" aria-hidden>
                         *
                       </span>
@@ -321,18 +220,18 @@ export function LineEditor({
 
                   <div className="space-y-1.5 lg:col-span-4">
                     <Label htmlFor={`${lineId}-price`}>
-                      {messages.transactions.create.unitPrice}
+                      {copy.unitPrice}
                       <span className="ml-1 text-destructive-text" aria-hidden>
                         *
                       </span>
                     </Label>
                     {line.lineType === "part" && !canOverride ? (
-                      <div
+                      <Input
                         id={`${lineId}-price`}
-                        className="flex h-11 items-center rounded-md border bg-muted/40 px-3 text-sm tabular-nums"
-                      >
-                        {part ? formatMoney(part.part.sellingPrice) : "—"}
-                      </div>
+                        readOnly
+                        value={part ? formatMoney(part.part.sellingPrice) : "—"}
+                        className="bg-muted/40 tabular-nums"
+                      />
                     ) : (
                       <Input
                         id={`${lineId}-price`}
@@ -345,18 +244,13 @@ export function LineEditor({
                     )}
                     {line.lineType === "part" && part ? (
                       <p className="text-xs text-muted-foreground">
-                        {messages.transactions.create.unitPriceHint.replace(
-                          "{price}",
-                          formatMoney(part.part.sellingPrice),
-                        )}
+                        {copy.unitPriceHint.replace("{price}", formatMoney(part.part.sellingPrice))}
                       </p>
                     ) : null}
                   </div>
 
                   <div className="space-y-1.5 lg:col-span-3">
-                    <Label htmlFor={`${lineId}-discount`}>
-                      {messages.transactions.create.discount}
-                    </Label>
+                    <Label htmlFor={`${lineId}-discount`}>{copy.discount}</Label>
                     {canOverride ? (
                       <Input
                         id={`${lineId}-discount`}
@@ -368,15 +262,18 @@ export function LineEditor({
                         }
                       />
                     ) : (
-                      <div className="flex h-11 items-center rounded-md border bg-muted/40 px-3 text-sm tabular-nums">
-                        {formatMoney("0.00")}
-                      </div>
+                      <Input
+                        id={`${lineId}-discount`}
+                        readOnly
+                        value={formatMoney("0.00")}
+                        className="bg-muted/40 tabular-nums"
+                      />
                     )}
                   </div>
 
                   <div className="space-y-1.5 lg:col-span-2">
-                    <p className="text-sm font-medium">{messages.transactions.create.lineTotal}</p>
-                    <p className="flex h-11 items-center justify-end rounded-md bg-muted/40 px-3 text-sm font-semibold tabular-nums">
+                    <p className="text-sm font-medium">{copy.lineTotal}</p>
+                    <p className="flex h-9 items-center justify-end rounded-md bg-muted/40 px-3 text-sm font-semibold tabular-nums">
                       {lineTotals[index] ?? "—"}
                     </p>
                   </div>
@@ -384,7 +281,7 @@ export function LineEditor({
                   {needsReason ? (
                     <div className="space-y-1.5 lg:col-span-12">
                       <Label htmlFor={`${lineId}-reason`}>
-                        {messages.transactions.create.reasonCode}
+                        {copy.reasonCode}
                         <span className="ml-1 text-destructive-text" aria-hidden>
                           *
                         </span>
@@ -403,9 +300,7 @@ export function LineEditor({
                           aria-required
                           className="h-10 w-full"
                         >
-                          <SelectValue
-                            placeholder={messages.transactions.create.reasonCodePlaceholder}
-                          />
+                          <SelectValue placeholder={copy.reasonCodePlaceholder} />
                         </SelectTrigger>
                         <SelectContent>
                           {Object.entries(reasonCodes).map(([code, label]) => (
@@ -423,10 +318,6 @@ export function LineEditor({
           );
         })}
       </ol>
-
-      {lines.length === 0 ? (
-        <StatusAlert tone="error">{messages.transactions.create.invalidItems}</StatusAlert>
-      ) : null}
     </section>
   );
 }

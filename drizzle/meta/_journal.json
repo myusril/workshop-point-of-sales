@@ -15,6 +15,13 @@
       "when": 1796564980141,
       "tag": "0001_allow_negative_stock_override",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796728046100,
+      "tag": "0002_lying_songbird",
+      "breakpoints": true
     }
   ]
 }

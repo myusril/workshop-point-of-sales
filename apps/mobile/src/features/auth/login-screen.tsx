@@ -2,6 +2,7 @@ import { KeyboardAvoidingView, Platform, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Info } from "lucide-react-native";
 import { Alert, AlertIcon, AlertText } from "@/components/ui/alert";
+import { Illustration } from "@/components/app/illustration";
 import { LoginForm } from "@/features/auth/login-form";
 import { useAuth } from "@/features/auth/session";
 import { Box } from "@/components/ui/box";
@@ -25,6 +26,7 @@ export function LoginScreen() {
           keyboardDismissMode="on-drag"
         >
           <VStack space="2xl" className="mx-auto w-full max-w-md">
+            <Illustration name="login-workshop" width={180} height={140} />
             <VStack space="sm">
               <Box className="h-12 w-12 items-center justify-center rounded-xl bg-primary">
                 <Text className="text-2xl font-bold text-primary-foreground">W</Text>

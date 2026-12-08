@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { ClipboardList } from "lucide-react";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import { messages } from "@/lib/messages";
@@ -167,7 +166,6 @@ export default async function DailySalesReportPage({
 
       {empty ? (
         <EmptyState
-          icon={ClipboardList}
           title={messages.reports.dailySales.emptyTitle}
           description={messages.reports.dailySales.emptyDescription}
         />

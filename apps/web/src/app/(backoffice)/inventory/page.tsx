@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Package, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import type { Part, RestrictedPart, StockRow } from "@workshop/contracts";
 import { getBackofficeContext, type BackofficeContext } from "@/lib/backoffice-context";
 import { formatMoney, formatQuantity } from "@/lib/format";
@@ -222,7 +222,7 @@ async function CatalogueView({
       {page.data.length === 0 ? (
         q || includeInactive ? (
           <EmptyState
-            icon={Package}
+            illustration="no-results"
             title={messages.inventory.catalogue.emptyFilteredTitle}
             description={messages.inventory.catalogue.emptyFilteredDescription}
             action={
@@ -233,7 +233,6 @@ async function CatalogueView({
           />
         ) : (
           <EmptyState
-            icon={Package}
             title={messages.inventory.catalogue.emptyTitle}
             description={messages.inventory.catalogue.emptyDescription}
             action={canManageParts ? <PartDialog mode="create" showIcon /> : undefined}
@@ -385,7 +384,7 @@ async function StockView({
       {page.data.length === 0 ? (
         q || lowStock ? (
           <EmptyState
-            icon={Package}
+            illustration="no-results"
             title={messages.inventory.stock.emptyFilteredTitle}
             description={messages.inventory.stock.emptyFilteredDescription}
             action={
@@ -396,7 +395,6 @@ async function StockView({
           />
         ) : (
           <EmptyState
-            icon={Package}
             title={messages.inventory.stock.emptyTitle}
             description={messages.inventory.stock.emptyDescription}
           />

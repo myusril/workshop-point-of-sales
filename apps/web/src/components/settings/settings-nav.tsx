@@ -8,6 +8,7 @@ const tabs = [
   { href: "/settings/outlets", label: messages.settings.tabs.outlets },
   { href: "/settings/staff", label: messages.settings.tabs.staff },
   { href: "/settings/mechanics", label: messages.settings.tabs.mechanics },
+  { href: "/settings/services", label: messages.settings.tabs.services },
 ];
 
 export function SettingsNav() {

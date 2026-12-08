@@ -50,7 +50,7 @@ export default function MechanicVehiclesRoute() {
               <Spinner />
             </VStack>
           ) : vehicles.isError ? undefined : (
-            <EmptyState message="Belum ada data." />
+            <EmptyState message="Belum ada data." illustration="empty-no-data" />
           )
         }
         renderItem={({ item }) => (

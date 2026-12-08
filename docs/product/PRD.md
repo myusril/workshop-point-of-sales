@@ -320,6 +320,7 @@ Conventions: cursor pagination, `{ data, nextCursor }`, `{ error: { code, messag
 | Self-hosted operations | Downtime/data loss | Compose, health checks, backup/restore scripts, runbook, restore drill |
 | Native build complexity | Mobile blocked | Expo prebuild + local Gradle; avoid EAS dependency; document plugins |
 | Buyer legal obligations | Compliance | Buyer as Controller, no processors, retention policy, legal review |
+| Global service-catalogue write | An Admin in any outlet can edit the global service list, widening the parts policy (parts remain Owner-only) | Founder-approved Owner/Admin CRUD for services only; every create/price/activate/deactivate is audited with no PII; cashier/mechanic denial and no transaction FK are covered by integration/Playwright tests; recorded in this §5.2 row, `docs/STATUS.md` §7, and the service integration test description |
 
 ### 5.3 Open decisions (owner: Buyer/Founder)
 

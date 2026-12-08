@@ -4,6 +4,7 @@ import { messages } from "@/lib/messages";
 import { BrandMark } from "@/components/brand-mark";
 import { LoginForm } from "./login-form";
 import { Card } from "@/components/ui/card";
+import { Illustration } from "@/components/illustration";
 
 export const metadata: Metadata = { title: messages.loginPageTitle };
 
@@ -48,6 +49,12 @@ export default function LoginPage() {
               </li>
             ))}
           </ul>
+
+          <Illustration
+            name="login-workshop"
+            decorative
+            className="mx-auto h-40 w-auto sm:h-48 xl:h-56"
+          />
         </div>
 
         <p className="flex items-center gap-2 text-xs text-panel-muted">

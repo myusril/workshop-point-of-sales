@@ -141,7 +141,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Se
       {page.data.length === 0 ? (
         filtered ? (
           <EmptyState
-            icon={Search}
+            illustration="no-results"
             title={messages.purchasing.suppliers.emptyFilteredTitle}
             description={messages.purchasing.suppliers.emptyFilteredDescription}
             action={
@@ -152,7 +152,6 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Se
           />
         ) : (
           <EmptyState
-            icon={Truck}
             title={messages.purchasing.suppliers.emptyTitle}
             description={messages.purchasing.suppliers.emptyDescription}
             action={

@@ -206,7 +206,7 @@ export default async function PurchaseOrdersPage({ searchParams }: { searchParam
       {page.data.length === 0 ? (
         filtered ? (
           <EmptyState
-            icon={Search}
+            illustration="no-results"
             title={messages.purchasing.orders.emptyFilteredTitle}
             description={messages.purchasing.orders.emptyFilteredDescription}
             action={
@@ -217,7 +217,6 @@ export default async function PurchaseOrdersPage({ searchParams }: { searchParam
           />
         ) : (
           <EmptyState
-            icon={ClipboardList}
             title={messages.purchasing.orders.emptyTitle}
             description={messages.purchasing.orders.emptyDescription}
             action={

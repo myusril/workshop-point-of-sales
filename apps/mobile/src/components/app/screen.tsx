@@ -11,6 +11,7 @@ import { Divider } from "@/components/ui/divider";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
+import { Illustration, type IllustrationName } from "./illustration";
 
 export function Screen({
   children,
@@ -72,10 +73,17 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   );
 }
 
-export function EmptyState({ message }: { message: string }) {
+export function EmptyState({
+  message,
+  illustration = "empty-no-data",
+}: {
+  message: string;
+  illustration?: IllustrationName;
+}) {
   return (
-    <Card className="gap-0 rounded-2xl border-dashed p-5 shadow-none">
-      <Text className="text-sm text-muted-foreground">{message}</Text>
+    <Card className="items-center gap-3 rounded-2xl border-dashed p-5 shadow-none">
+      <Illustration name={illustration} width={128} height={96} />
+      <Text className="text-center text-sm text-muted-foreground">{message}</Text>
     </Card>
   );
 }

@@ -13,6 +13,7 @@ import {
   PaymentStatusBadge,
   TransactionStatusBadge,
 } from "@/components/transactions/transaction-status-badge";
+import { DashboardBanner } from "@/components/dashboard-banner";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: messages.dashboardPageTitle };
@@ -24,6 +25,7 @@ export default async function DashboardPage() {
   const { activeOutlet, outlets, roleLabel, user } = context;
   const canTransact =
     context.role === "owner" || context.role === "admin" || context.role === "cashier";
+  const canViewReports = context.role !== "staff";
   const recent =
     activeOutlet && canTransact
       ? await listTransactionsPage(context.actor, activeOutlet.id, {
@@ -35,31 +37,29 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1.5">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent-foreground">
-            {messages.dashboard.eyebrow}
-          </p>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            {messages.dashboard.title}
-          </h1>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            {activeOutlet
-              ? `${messages.dashboard.subtitle} Outlet ${activeOutlet.name}.`
-              : user.isOwner
-                ? messages.dashboard.noOutletsOwner
-                : messages.dashboard.noOutletsStaff}
-          </p>
-        </div>
-        {canTransact ? (
-          <Button asChild>
-            <Link href="/transactions/new">
-              <Plus className="size-4" aria-hidden />
-              {messages.dashboard.quickTransactions}
-            </Link>
-          </Button>
-        ) : null}
+      <header className="space-y-1.5">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent-foreground">
+          {messages.dashboard.eyebrow}
+        </p>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+          {messages.dashboard.title}
+        </h1>
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          {activeOutlet
+            ? `${messages.dashboard.subtitle} Outlet ${activeOutlet.name}.`
+            : user.isOwner
+              ? messages.dashboard.noOutletsOwner
+              : messages.dashboard.noOutletsStaff}
+        </p>
       </header>
+
+      <DashboardBanner
+        name={user.name}
+        outletName={activeOutlet?.name ?? null}
+        canTransact={canTransact}
+        canViewReports={canViewReports}
+        isOwner={user.isOwner}
+      />
 
       {activeOutlet ? (
         <>

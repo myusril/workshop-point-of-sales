@@ -11,6 +11,7 @@ import {
   outletMemberships,
   outlets,
   parts,
+  serviceCatalogue,
   users,
   vehicles,
 } from "../apps/web/src/server/db/schema";
@@ -19,6 +20,7 @@ import {
   E2E_MECHANICS,
   E2E_OUTLETS,
   E2E_PARTS,
+  E2E_SERVICES,
   E2E_PASSWORD,
   E2E_USERS,
   type E2eRole,
@@ -275,6 +277,21 @@ async function ensurePart(
   return partId;
 }
 
+async function ensureService(
+  db: Database,
+  service: (typeof E2E_SERVICES)["oil"] | (typeof E2E_SERVICES)["tuneUp"],
+): Promise<void> {
+  await db
+    .insert(serviceCatalogue)
+    .values({
+      name: service.name,
+      defaultPrice: service.defaultPrice,
+      sortOrder: service.sortOrder,
+      isActive: true,
+    })
+    .onConflictDoNothing({ target: serviceCatalogue.name });
+}
+
 export default async function globalSetup(): Promise<void> {
   const db = getDb();
   try {
@@ -298,6 +315,9 @@ export default async function globalSetup(): Promise<void> {
 
     await ensurePart(db, jakartaId, E2E_PARTS.oil);
     await ensurePart(db, jakartaId, E2E_PARTS.filter);
+
+    await ensureService(db, E2E_SERVICES.oil);
+    await ensureService(db, E2E_SERVICES.tuneUp);
 
     if (!ownerId) throw new Error("Owner fixture missing");
     await writeAuthStates();

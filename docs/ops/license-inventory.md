@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | WP8 UI-library inventory; re-audit at every release and before handover |
+| Status | WP9 asset inventory (8 unDraw SVGs, web + mobile); re-audit at every release and before handover |
 | Date | 2026-12-08 |
 | Policy | Permissive-only application dependencies; zero GPL/AGPL/SSPL/commercial runtime assets |
 | Related | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md), [ADR-0001](../adr/0001-stack-and-architecture.md) |
@@ -126,19 +126,33 @@ NativeWind 5 requires the root `@expo/metro-config` → `lightningcss` 1.30.1 ov
 
 | Asset | License | Terms | Use | Distribution |
 |---|---|---|---|---|
-| unDraw illustrations | unDraw License, Copyright 2026 Katerina Limpitsouni | Free commercial/personal use; no attribution; no compiling/redistributing as a pack or competing service; **no AI/ML training**; embedded brand logos are trademarks | Empty states, onboarding, login | Not bundled in WP1; empty states use CSS/Lucide. When added, vendor under `apps/web/public/illustrations/` and `apps/mobile/assets/illustrations/` with `SOURCES.md` |
+| unDraw illustrations | unDraw License, Copyright 2026 Katerina Limpitsouni | Free commercial/personal use; no attribution; no compiling/redistributing as a pack or competing service; **no AI/ML training**; embedded brand logos are trademarks | 8 SVGs for login, dashboard banner, empty/no-result, no-outlet, access-denied, and not-found states. Web: `apps/web/public/illustrations/` + `SOURCES.md`; mobile: `apps/mobile/assets/illustrations/` + `SOURCES.md` | Bundled (web `<img>` and mobile generated `SvgXml`); no CDN or runtime fetch |
 | Inter font | SIL OFL-1.1 | Free use/embedding; reserved font name; include OFL notice | UI typography | Self-hosted via `@fontsource-variable/inter` in web and bundled in mobile |
 | Lucide icons | ISC | Attribution notice | Icons | Bundled |
 | No stock photos, commercial icon packs, or third-party logos | — | — | — | — |
 
 **unDraw process.**
 
-WP1 does not vendor unDraw SVGs; the illustration directories do not exist yet.
+WP9 vendors **eight** unDraw SVGs (login/workshop, welcome, no data, search, empty cart,
+business shop, access denied, not found) under `apps/web/public/illustrations/` and mirrors the
+same bytes to `apps/mobile/assets/illustrations/`. Both directories carry `SOURCES.md` with the
+local file, unDraw title, source page, exact CDN URL, download date `2026-12-08`, original
+SHA-256, vendored SHA-256, modification note, and licence. The mobile copy is byte-identical to
+the web copy (same vendored SHA-256) and feeds `scripts/generate-mobile-illustrations.mjs`, which
+embeds the SVGs as `SvgXml` strings; no Metro SVG loader or new asset dependency is used.
 
-1. When assets are added, download only the SVGs actually used; record the source URL and download date in `apps/web/public/illustrations/SOURCES.md`.
-2. Keep the unDraw license text in `THIRD_PARTY_NOTICES.md`.
-3. Do not use the assets as training data for AI/ML, do not redistribute them as an illustration pack, and do not build a competing illustration service.
-4. Do not use illustrations that imply endorsement or contain third-party brand logos.
+1. Download only the SVGs actually used; record the exact `media` URL, download date, and both
+   SHA-256 values in the relevant `SOURCES.md`. A 404 stops the change and is re-resolved from the
+   live unDraw index; do not substitute from memory.
+2. Recolour only the palette (`#6c63ff` → `#d97706`; `#2f2e41`/`#3f3d56` → `#64748b`;
+   `#f2f2f2`/`#e6e6e6` → `#cbd5e1`) and keep shapes unchanged. No CSS filter, `currentColor`,
+   external `<image>`, `<script>`, or `<foreignObject>`.
+3. Keep the unDraw license text in `THIRD_PARTY_NOTICES.md`.
+4. Do not use the assets as training data for AI/ML, do not redistribute them as an illustration
+   pack, and do not build a competing illustration service.
+5. Do not use illustrations that imply endorsement or contain third-party brand logos.
+6. Serve assets locally only. No `undraw.co` request at runtime; the accessibility re-audit
+   observed zero external illustration requests.
 
 ## 6. Infrastructure and runtime images
 
@@ -194,6 +208,6 @@ The CI gate must fail on a forbidden license, a missing lockfile entry, or an un
 
 1. Re-audit transitive licenses before every release; the allowlist is defined in §1.
 2. Confirm the base-image policy with the Buyer (Alpine OS components vs a stricter minimal base).
-3. Record the exact unDraw SVGs, source URLs, and download dates.
+3. unDraw: 8 SVGs recorded with exact source URLs, download date, original/vendored SHA-256, and mobile mirror in `apps/web/public/illustrations/SOURCES.md` and `apps/mobile/assets/illustrations/SOURCES.md`; re-verify the files and licence before release.
 4. Package the Inter OFL text with the web and mobile distributions.
 5. Re-audit before handover and attach the generated notices to the handover pack.

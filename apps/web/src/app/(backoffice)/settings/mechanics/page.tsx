@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Wrench } from "lucide-react";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { messages } from "@/lib/messages";
 import { setMechanicActiveAction } from "@/app/(backoffice)/settings/actions";
@@ -82,7 +81,6 @@ export default async function MechanicSettingsPage({
 
       {page.data.length === 0 ? (
         <EmptyState
-          icon={Wrench}
           title={messages.settings.mechanics.emptyTitle}
           description={messages.settings.mechanics.emptyDescription}
           action={<MechanicDialog mode="create" showIcon />}

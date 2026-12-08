@@ -35,7 +35,7 @@ export default function MechanicVehicleHistoryRoute() {
         ) : history.isError ? (
           <ErrorState message="Gagal memuat riwayat." onRetry={() => history.refetch()} />
         ) : rows.length === 0 ? (
-          <EmptyState message="Belum ada riwayat pekerjaan." />
+          <EmptyState message="Belum ada riwayat pekerjaan." illustration="empty-no-data" />
         ) : (
           rows.map((item) => (
             <Button

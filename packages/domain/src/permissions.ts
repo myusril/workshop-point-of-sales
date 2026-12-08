@@ -95,6 +95,18 @@ export function canReadPartFinancials(actor: Actor, outletId: string): boolean {
   return hasOutletRole(actor, outletId, ["admin", "cashier"]);
 }
 
+/* ------------------------------------------------------- WP9 service catalogue */
+
+/** Global service catalogue: Owner and any outlet Admin (Founder-approved). */
+export function canManageServiceCatalogue(actor: Actor): boolean {
+  return actor.isOwner || actor.memberships.some((membership) => membership.role === "admin");
+}
+
+/** POS read path is cashier/admin scoped to the active outlet; mechanics excluded. */
+export function canReadServiceCatalogue(actor: Actor, outletId: string): boolean {
+  return hasOutletRole(actor, outletId, ["admin", "cashier"]);
+}
+
 /* ---------------------------------------------------------- WP3 transactions */
 
 export function canCreateTransaction(actor: Actor, outletId: string): boolean {

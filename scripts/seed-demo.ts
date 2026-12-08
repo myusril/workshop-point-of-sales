@@ -36,6 +36,7 @@ import {
   periodForInstant,
   roundHalfUpDiv,
 } from "@workshop/domain";
+import { ensureDemoServices } from "./demo-services";
 
 if (process.env.SEED_DEMO_DATA !== "true") {
   console.error("Refusing to seed: set SEED_DEMO_DATA=true explicitly.");
@@ -67,6 +68,7 @@ async function seed(): Promise<void> {
     .where(eq(outlets.code, "DEMO-JKT"))
     .limit(1);
   if (existing[0]) {
+    await ensureDemoServices(db);
     await ensureDemoStaff(db);
     await ensureDemoTransactions(db);
     await ensureDemoPurchasing(db);
@@ -529,6 +531,7 @@ async function seed(): Promise<void> {
     ]);
   });
 
+  await ensureDemoServices(db);
   await ensureDemoStaff(db);
   await ensureDemoTransactions(db);
   await ensureDemoPurchasing(db);
@@ -540,6 +543,7 @@ async function seed(): Promise<void> {
       customers: sql<number>`(select count(*)::int from customers)`,
       vehicles: sql<number>`(select count(*)::int from vehicles)`,
       parts: sql<number>`(select count(*)::int from parts)`,
+      services: sql<number>`(select count(*)::int from service_catalogue)`,
       transactions: sql<number>`(select count(*)::int from service_transactions)`,
       payments: sql<number>`(select count(*)::int from payments)`,
     })
