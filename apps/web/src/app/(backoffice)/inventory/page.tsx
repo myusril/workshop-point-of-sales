@@ -114,7 +114,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Se
   );
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <PageHeader
         eyebrow={messages.inventory.eyebrow}
         title={messages.inventory.title}
@@ -167,12 +167,12 @@ async function CatalogueView({
   });
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-6">
       {canManageParts ? null : (
         <StatusAlert tone="info">{messages.inventory.catalogue.referenceOnly}</StatusAlert>
       )}
 
-      <Card className="p-0">
+      <Card className="min-w-0 p-0">
         <form
           method="get"
           role="search"
@@ -285,7 +285,8 @@ async function CatalogueView({
                             mode="edit"
                             part={priced}
                             triggerLabel={messages.common.edit}
-                            triggerVariant="outline"
+                            triggerVariant="ghost"
+                            showIcon
                           />
                         ) : (
                           messages.common.notAvailable
@@ -333,8 +334,8 @@ async function StockView({
   });
 
   return (
-    <div className="space-y-4">
-      <Card className="p-0">
+    <div className="min-w-0 space-y-6">
+      <Card className="min-w-0 p-0">
         <form
           method="get"
           role="search"
@@ -440,8 +441,8 @@ async function StockView({
                   <TableCell>
                     <StockStatus lowStock={row.lowStock} />
                   </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap justify-end gap-1.5">
+                  <TableCell className="text-right">
+                    <div className="flex flex-nowrap items-center justify-end gap-1">
                       <StockHistoryDialog row={row} />
                       {canAdjustStock ? <StockAdjustDialog row={row} /> : null}
                     </div>

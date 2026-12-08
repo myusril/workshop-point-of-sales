@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { Gauge, ListChecks } from "lucide-react";
 import type {
   MechanicWorkloadSelfRow,
   WorkloadAggregateRow,
@@ -26,10 +27,9 @@ import {
   OwnerOutletField,
   ReportError,
   ReportFilterPanel,
-  ReportKpi,
-  ReportKpiGrid,
   ReportRangeFields,
 } from "@/components/reports/report-controls";
+import { StatCard, StatGrid } from "@/components/stat-card";
 import {
   buildReportHref,
   parseReportRange,
@@ -162,7 +162,7 @@ export default async function MechanicWorkloadReportPage({
 
   if (!context.activeOutlet) {
     return (
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <PageHeader
           eyebrow={messages.reports.eyebrow}
           title={messages.reports.nav.mechanicWorkload}
@@ -236,7 +236,7 @@ export default async function MechanicWorkloadReportPage({
   );
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <PageHeader
         eyebrow={messages.reports.eyebrow}
         title={title}
@@ -306,16 +306,18 @@ export default async function MechanicWorkloadReportPage({
               <span className="font-medium text-foreground">{report.data.mechanic.name}</span>
             </p>
           </div>
-          <ReportKpiGrid>
-            <ReportKpi
+          <StatGrid>
+            <StatCard
               label={messages.reports.workload.summary.lineCount}
               value={formatNumber(report.data.summary.lineCount)}
+              icon={ListChecks}
             />
-            <ReportKpi
+            <StatCard
               label={messages.reports.workload.summary.quantity}
               value={formatQuantity(report.data.summary.quantity)}
+              icon={Gauge}
             />
-          </ReportKpiGrid>
+          </StatGrid>
 
           {selfFinalRows.length > 0 ? (
             <SelfTable rows={selfFinalRows} caption={messages.reports.workload.selfTable.caption} />

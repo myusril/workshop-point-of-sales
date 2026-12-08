@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Search } from "lucide-react";
+import { CalendarDays, ArrowUpRight, ReceiptText, Search, Wallet } from "lucide-react";
 import { agingQuerySchema, uuidSchema } from "@workshop/contracts";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
@@ -13,10 +13,12 @@ import { AccessDenied } from "@/components/access-denied";
 import { EmptyState } from "@/components/empty-state";
 import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
+import { TableAction } from "@/components/table-action";
 import { ExportLink } from "@/components/reports/report-controls";
 import { buildReportHref } from "@/components/reports/filters";
 import { guardReport } from "@/components/reports/guard";
 import { StatusAlert } from "@/components/status-alert";
+import { StatCard, StatGrid } from "@/components/stat-card";
 import {
   AgingBucketBadge,
   bucketLabel,
@@ -25,7 +27,7 @@ import {
 } from "@/components/purchasing/status";
 import { Button } from "@/components/ui/button";
 import { CursorPagination } from "@/components/cursor-pagination";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -156,7 +158,7 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
   });
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <PageHeader
         eyebrow={messages.purchasing.eyebrow}
         title={messages.purchasing.aging.title}
@@ -164,74 +166,7 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
         actions={<ExportLink href={exportHref} hint={messages.reports.aging.exportHint} />}
       />
 
-      <Card className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-sm">
-        <p>
-          <span className="text-muted-foreground">{messages.purchasing.aging.asOf}: </span>
-          <span className="font-medium">{formatDate(asOf)}</span>
-        </p>
-        <p>
-          <span className="text-muted-foreground">{messages.purchasing.aging.totalPayables}: </span>
-          <span className="font-medium tabular-nums">{formatNumber(totalPayables)}</span>
-        </p>
-        <p>
-          <span className="text-muted-foreground">
-            {messages.purchasing.aging.totalOutstanding}:{" "}
-          </span>
-          <span className="font-semibold tabular-nums">{formatMoney(totalOutstanding)}</span>
-        </p>
-      </Card>
-
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {bucketSummaries.map((summary) => {
-          const active = bucket === summary.bucket;
-          return (
-            <Link
-              key={summary.bucket}
-              href={agingHref({
-                bucket: summary.bucket,
-                q,
-                supplierId,
-                outletId: consolidated ? "all" : selectedOutletId,
-              })}
-              aria-current={active ? "page" : undefined}
-              className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              <Card
-                className={
-                  active
-                    ? "h-full border-accent-foreground/50 ring-1 ring-accent-foreground/30"
-                    : "h-full transition-colors hover:bg-muted/30"
-                }
-              >
-                <CardHeader className="gap-1 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    {bucketLabel(summary.bucket)}
-                  </p>
-                  <CardTitle className="text-xl tabular-nums">
-                    {formatMoney(summary.outstanding)}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-1 p-4 pt-0 text-xs text-muted-foreground">
-                  <p>
-                    {messages.purchasing.aging.payableCount.replace(
-                      "{count}",
-                      formatNumber(summary.payableCount),
-                    )}
-                  </p>
-                  <p className="tabular-nums">
-                    {messages.purchasing.aging.bucketTotal.replace(
-                      "{total}",
-                      formatMoney(summary.total),
-                    )}
-                  </p>
-                </CardContent>
-              </Card>
-            </Link>
-          );
-        })}
-      </div>
-
-      <Card className="p-0">
+      <Card className="min-w-0 p-0">
         <form method="get" role="search" className="grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-5">
           {context.isOwner ? (
             <div className="space-y-1.5">
@@ -308,6 +243,51 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
           </div>
         </form>
       </Card>
+
+      <StatGrid>
+        <StatCard
+          label={messages.purchasing.aging.asOf}
+          value={formatDate(asOf)}
+          icon={CalendarDays}
+        />
+        <StatCard
+          label={messages.purchasing.aging.totalPayables}
+          value={formatNumber(totalPayables)}
+          icon={ReceiptText}
+        />
+        <StatCard
+          label={messages.purchasing.aging.totalOutstanding}
+          value={formatMoney(totalOutstanding)}
+          icon={Wallet}
+        />
+      </StatGrid>
+
+      <StatGrid>
+        {bucketSummaries.map((summary) => {
+          const active = bucket === summary.bucket;
+          return (
+            <StatCard
+              key={summary.bucket}
+              href={agingHref({
+                bucket: summary.bucket,
+                q,
+                supplierId,
+                outletId: consolidated ? "all" : selectedOutletId,
+              })}
+              selected={active}
+              label={bucketLabel(summary.bucket)}
+              value={formatMoney(summary.outstanding)}
+              hint={`${messages.purchasing.aging.payableCount.replace(
+                "{count}",
+                formatNumber(summary.payableCount),
+              )} · ${messages.purchasing.aging.bucketTotal.replace(
+                "{total}",
+                formatMoney(summary.total),
+              )}`}
+            />
+          );
+        })}
+      </StatGrid>
 
       {consolidated ? (
         <div className="space-y-4">
@@ -462,11 +442,9 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
                     <PayableStatusBadge status={payable.status} />
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button asChild variant="outline" size="sm">
-                      <Link href={`/purchasing/payables/${payable.id}`}>
-                        {messages.common.open}
-                      </Link>
-                    </Button>
+                    <TableAction href={`/purchasing/payables/${payable.id}`} icon={ArrowUpRight}>
+                      {messages.common.open}
+                    </TableAction>
                   </TableCell>
                 </TableRow>
               ))}

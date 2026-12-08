@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Hammer, LoaderCircle } from "lucide-react";
+import { Hammer, LoaderCircle, Pencil } from "lucide-react";
 import type { ServiceCatalogueItem } from "@workshop/contracts";
 import { IDLE_ACTION_STATE, fieldError, type ActionState } from "@/lib/action-result";
 import { moneyInputValue } from "@/lib/format";
@@ -162,11 +162,19 @@ export function ServiceDialog({
 }: ServiceDialogProps) {
   const [open, setOpen] = useState(false);
   const label = triggerLabel ?? messages.settings.services.newService;
+  const TriggerIcon = mode === "create" ? Hammer : Pencil;
 
   return (
     <>
-      <Button type="button" variant={triggerVariant} onClick={() => setOpen(true)}>
-        {showIcon ? <Hammer className="size-4" aria-hidden /> : null}
+      <Button
+        type="button"
+        variant={triggerVariant}
+        size={triggerVariant === "ghost" ? "sm" : "default"}
+        className={triggerVariant === "ghost" ? "h-8 min-h-8 px-2 font-medium" : undefined}
+        onClick={() => setOpen(true)}
+        data-table-action={triggerVariant === "ghost" ? "true" : undefined}
+      >
+        {showIcon ? <TriggerIcon className="size-4" aria-hidden /> : null}
         {label}
       </Button>
       <DialogShell

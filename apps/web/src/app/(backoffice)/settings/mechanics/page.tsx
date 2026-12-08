@@ -49,7 +49,7 @@ export default async function MechanicSettingsPage({
 
   if (!context.activeOutlet) {
     return (
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <PageHeader
           eyebrow={messages.settings.eyebrow}
           title={messages.settings.mechanics.title}
@@ -69,7 +69,7 @@ export default async function MechanicSettingsPage({
     : null;
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <PageHeader
         eyebrow={messages.settings.eyebrow}
         title={messages.settings.mechanics.title}
@@ -113,13 +113,14 @@ export default async function MechanicSettingsPage({
                         : messages.settings.mechanics.inactiveBadge}
                     </Badge>
                   </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap justify-end gap-1.5">
+                  <TableCell className="text-right">
+                    <div className="flex flex-nowrap items-center justify-end gap-1">
                       <MechanicDialog
                         mode="edit"
                         mechanic={mechanic}
                         triggerLabel={messages.common.edit}
-                        triggerVariant="outline"
+                        triggerVariant="ghost"
+                        showIcon
                       />
                       <ConfirmActionDialog
                         action={setMechanicActiveAction}
@@ -148,6 +149,7 @@ export default async function MechanicSettingsPage({
                             : messages.settings.mechanics.activateConfirm
                         }
                         triggerVariant="ghost"
+                        triggerIcon={mechanic.isActive ? "ban" : "power"}
                         confirmVariant={mechanic.isActive ? "destructive" : "default"}
                       />
                     </div>

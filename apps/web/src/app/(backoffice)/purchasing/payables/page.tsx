@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Search, Wallet } from "lucide-react";
+import { ArrowUpRight, Search, Wallet } from "lucide-react";
 import { supplierInvoiceStatusFilterSchema, uuidSchema } from "@workshop/contracts";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -12,6 +12,7 @@ import { AccessDenied } from "@/components/access-denied";
 import { EmptyState } from "@/components/empty-state";
 import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
+import { TableAction } from "@/components/table-action";
 import {
   AgingBucketBadge,
   daysOverdueLabel,
@@ -119,7 +120,7 @@ export default async function PayablesPage({ searchParams }: { searchParams: Sea
     q !== "" || status !== "all" || supplierId !== "" || dueFrom !== "" || dueTo !== "";
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <PageHeader
         eyebrow={messages.purchasing.eyebrow}
         title={messages.purchasing.payables.title}
@@ -134,7 +135,7 @@ export default async function PayablesPage({ searchParams }: { searchParams: Sea
         }
       />
 
-      <Card className="p-0">
+      <Card className="min-w-0 p-0">
         <form
           method="get"
           role="search"
@@ -304,11 +305,9 @@ export default async function PayablesPage({ searchParams }: { searchParams: Sea
                     </div>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button asChild variant="outline" size="sm">
-                      <Link href={`/purchasing/payables/${payable.id}`}>
-                        {messages.common.open}
-                      </Link>
-                    </Button>
+                    <TableAction href={`/purchasing/payables/${payable.id}`} icon={ArrowUpRight}>
+                      {messages.common.open}
+                    </TableAction>
                   </TableCell>
                 </TableRow>
               ))}

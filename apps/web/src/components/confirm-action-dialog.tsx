@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LoaderCircle } from "lucide-react";
+import { Ban, LoaderCircle, Power } from "lucide-react";
 import { IDLE_ACTION_STATE, type ActionState } from "@/lib/action-result";
 import { messages } from "@/lib/messages";
 import { FormFeedback } from "@/components/form-feedback";
@@ -28,6 +28,7 @@ type ConfirmActionDialogProps = {
   description: string;
   triggerLabel: string;
   confirmLabel: string;
+  triggerIcon?: "ban" | "power";
   triggerVariant?: "default" | "outline" | "ghost" | "secondary" | "destructive";
   confirmVariant?: "default" | "outline" | "ghost" | "secondary" | "destructive";
 };
@@ -39,6 +40,7 @@ export function ConfirmActionDialog({
   description,
   triggerLabel,
   confirmLabel,
+  triggerIcon,
   triggerVariant = "outline",
   confirmVariant = "destructive",
 }: ConfirmActionDialogProps) {
@@ -58,10 +60,27 @@ export function ConfirmActionDialog({
     return () => clearTimeout(timer);
   }, [state, router]);
 
+  const destructiveTrigger = confirmVariant === "destructive";
+  const TriggerIcon = triggerIcon === "ban" ? Ban : triggerIcon === "power" ? Power : null;
+
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button type="button" variant={triggerVariant} size="sm" onClick={() => setOpen(true)}>
+        <Button
+          type="button"
+          variant={triggerVariant}
+          size="sm"
+          className={
+            triggerVariant === "ghost"
+              ? `h-8 min-h-8 px-2 font-medium${
+                  destructiveTrigger ? " text-destructive-text hover:text-destructive-text" : ""
+                }`
+              : undefined
+          }
+          onClick={() => setOpen(true)}
+          data-table-action={triggerVariant === "ghost" && TriggerIcon ? "true" : undefined}
+        >
+          {TriggerIcon ? <TriggerIcon className="size-4" aria-hidden /> : null}
           {triggerLabel}
         </Button>
       </AlertDialogTrigger>

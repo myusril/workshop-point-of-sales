@@ -47,7 +47,7 @@ export default async function OutletSettingsPage({ searchParams }: { searchParam
   if (!context.isOwner) {
     if (!context.activeOutlet) {
       return (
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <PageHeader
             eyebrow={messages.settings.eyebrow}
             title={messages.settings.outlets.title}
@@ -59,7 +59,7 @@ export default async function OutletSettingsPage({ searchParams }: { searchParam
     }
     const outlet = await getOutlet(context.actor, context.activeOutlet.id);
     return (
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <PageHeader
           eyebrow={messages.settings.eyebrow}
           title={messages.settings.outlets.title}
@@ -78,7 +78,7 @@ export default async function OutletSettingsPage({ searchParams }: { searchParam
   const details = await Promise.all(outlets.map((outlet) => getOutlet(context.actor, outlet.id)));
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <PageHeader
         eyebrow={messages.settings.eyebrow}
         title={messages.settings.outlets.title}
@@ -124,13 +124,14 @@ export default async function OutletSettingsPage({ searchParams }: { searchParam
                       : messages.dashboard.inactive}
                   </Badge>
                 </TableCell>
-                <TableCell>
-                  <div className="flex flex-wrap justify-end gap-1.5">
+                <TableCell className="text-right">
+                  <div className="flex flex-nowrap items-center justify-end gap-1">
                     <OutletDialog
                       mode="edit"
                       outlet={outlet}
                       triggerLabel={messages.common.edit}
-                      triggerVariant="outline"
+                      triggerVariant="ghost"
+                      showIcon
                     />
                     <ConfirmActionDialog
                       action={deactivateOutletAction}
@@ -140,6 +141,7 @@ export default async function OutletSettingsPage({ searchParams }: { searchParam
                       triggerLabel={messages.settings.outlets.deactivate}
                       confirmLabel={messages.settings.outlets.deactivateConfirm}
                       triggerVariant="ghost"
+                      triggerIcon="ban"
                     />
                   </div>
                 </TableCell>

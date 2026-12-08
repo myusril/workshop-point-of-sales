@@ -10,10 +10,13 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="min-w-0 space-y-1.5">
+    <header
+      data-slot="page-header"
+      className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start lg:justify-between"
+    >
+      <div data-slot="page-header-title" className="min-w-0 flex-1 space-y-1.5">
         {eyebrow ? (
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent-foreground">
+          <p className="text-xs font-semibold tracking-[0.18em] text-accent-foreground uppercase">
             {eyebrow}
           </p>
         ) : null}
@@ -22,7 +25,14 @@ export function PageHeader({
           <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>
         ) : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        <div
+          data-slot="page-header-actions"
+          className="flex min-w-0 flex-wrap items-center gap-2 lg:shrink-0 lg:justify-end lg:pt-1"
+        >
+          {actions}
+        </div>
+      ) : null}
     </header>
   );
 }

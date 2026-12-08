@@ -10,6 +10,7 @@ import { messages } from "@/lib/messages";
 import { adjustStockAction } from "@/app/(backoffice)/inventory/actions";
 import { FormFeedback } from "@/components/form-feedback";
 import { StatusAlert } from "@/components/status-alert";
+import { TableAction } from "@/components/table-action";
 import { Button } from "@/components/ui/button";
 import { DialogShell } from "@/components/dialog-shell";
 import { Input } from "@/components/ui/input";
@@ -157,10 +158,9 @@ export function StockAdjustDialog({ row }: { row: StockRow }) {
 
   return (
     <>
-      <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
-        <SlidersHorizontal className="size-4" aria-hidden />
+      <TableAction icon={SlidersHorizontal} onClick={() => setOpen(true)}>
         {messages.inventory.stock.adjust}
-      </Button>
+      </TableAction>
       <DialogShell
         open={open}
         onOpenChange={setOpen}

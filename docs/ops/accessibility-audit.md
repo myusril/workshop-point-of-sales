@@ -80,6 +80,28 @@
 - Lighthouse was not rerun for WP10 (no colour/token change); the WP9 scores above remain the
   last measured evidence.
 
+### 1.3 WP11 index layout and action re-audit (2026-12-08)
+
+- Branch `feat/wp11-index-layout-actions`, disposable PostgreSQL 17 dev server, synthetic
+  global-setup fixtures only (no real or copied data). Lighthouse was not rerun; no colour or
+  token changed.
+- New Playwright spec `e2e/wp11-index-layout-actions.spec.ts` runs **8/8** at **390×844**,
+  **768×1024**, **1024×768**, and **1440×900**, light and dark (152 route checks over 19 index
+  routes). On every route it asserts: one `h1` and one `PageHeader`; `documentElement`/`body`
+  `scrollWidth` ≤ viewport + 1; the `h1` has no horizontal text clipping (`scrollWidth` ≤
+  `clientWidth` + 1); header actions never overlap the title block, stack below it below
+  `lg` (390 and 768), and sit beside it at 1024/1440 with the title block retaining at least
+  35% of the header width; stat cards contained by their grid, equal height within a row
+  (≤1 px), and non-overlapping; table actions expose text plus at least one `svg` and computed
+  at-rest `background-color: rgba(0, 0, 0, 0)`, zero/none border, and `box-shadow: none`.
+- Required stat grids were observed on aging (totals and five buckets), daily sales, revenue,
+  stock, and void log. Required text+icon actions were observed on customers, inventory
+  catalogue/stock, and settings outlets/staff/mechanics/services. Purchasing and transaction
+  routes were checked for overflow and header rhythm with an empty or fixture-light dataset.
+- Focused regression run (not the full suite): WP2 customers/inventory/settings **8/8**; WP3
+  transactions **8/8**; WP4 suppliers/payables-aging **4/4**; WP5 reports **5/5**; WP9
+  POS/services **9/9** — **34/34**. No threshold or rule was suppressed.
+
 ## 2. Lighthouse accessibility (QA-observed)
 
 | Page | Score | Residual |

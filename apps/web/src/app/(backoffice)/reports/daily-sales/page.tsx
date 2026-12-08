@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { CircleCheck, Clock, ReceiptText, RotateCcw, Scale, Wallet } from "lucide-react";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import { messages } from "@/lib/messages";
@@ -15,10 +16,9 @@ import {
   OwnerOutletField,
   ReportError,
   ReportFilterPanel,
-  ReportKpi,
-  ReportKpiGrid,
   ReportRangeFields,
 } from "@/components/reports/report-controls";
+import { StatCard, StatGrid } from "@/components/stat-card";
 import {
   buildReportHref,
   parseReportRange,
@@ -57,7 +57,7 @@ export default async function DailySalesReportPage({
 
   if (!context.activeOutlet) {
     return (
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <PageHeader
           eyebrow={messages.reports.eyebrow}
           title={messages.reports.nav.dailySales}
@@ -109,7 +109,7 @@ export default async function DailySalesReportPage({
   const filtered = Boolean(params.from || params.to || params.outletId || params.includeVoid);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <PageHeader
         eyebrow={messages.reports.eyebrow}
         title={messages.reports.nav.dailySales}
@@ -137,32 +137,38 @@ export default async function DailySalesReportPage({
         </span>
       </p>
 
-      <ReportKpiGrid>
-        <ReportKpi
+      <StatGrid className="xl:grid-cols-3 2xl:grid-cols-6">
+        <StatCard
           label={messages.reports.dailySales.kpi.transactions}
           value={formatNumber(report.totals.transactionCount)}
+          icon={ReceiptText}
         />
-        <ReportKpi
+        <StatCard
           label={messages.reports.dailySales.kpi.total}
           value={formatMoney(report.totals.total)}
+          icon={Wallet}
         />
-        <ReportKpi
+        <StatCard
           label={messages.reports.dailySales.kpi.paid}
           value={formatMoney(report.totals.paid)}
+          icon={CircleCheck}
         />
-        <ReportKpi
+        <StatCard
           label={messages.reports.dailySales.kpi.outstanding}
           value={formatMoney(report.totals.outstanding)}
+          icon={Clock}
         />
-        <ReportKpi
+        <StatCard
           label={messages.reports.dailySales.kpi.variance}
           value={formatMoney(report.totals.variance)}
+          icon={Scale}
         />
-        <ReportKpi
+        <StatCard
           label={messages.reports.dailySales.kpi.refunds}
           value={formatMoney(report.totals.refunds)}
+          icon={RotateCcw}
         />
-      </ReportKpiGrid>
+      </StatGrid>
 
       {empty ? (
         <EmptyState

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { Ban, ReceiptText, RotateCcw } from "lucide-react";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { formatDate, formatDateTime, formatMoney, formatNumber } from "@/lib/format";
 import { messages } from "@/lib/messages";
@@ -15,9 +16,8 @@ import {
   ReportError,
   ReportFilterPanel,
   ReportRangeFields,
-  ReportSummary,
-  ReportSummaryItem,
 } from "@/components/reports/report-controls";
+import { StatCard, StatGrid } from "@/components/stat-card";
 import {
   buildReportHref,
   parseReportRange,
@@ -53,7 +53,7 @@ export default async function VoidLogReportPage({ searchParams }: { searchParams
 
   if (!context.activeOutlet) {
     return (
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <PageHeader
           eyebrow={messages.reports.eyebrow}
           title={messages.reports.nav.voidLog}
@@ -110,7 +110,7 @@ export default async function VoidLogReportPage({ searchParams }: { searchParams
   const filtered = Boolean(params.from || params.to || params.outletId || params.cursor);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <PageHeader
         eyebrow={messages.reports.eyebrow}
         title={messages.reports.nav.voidLog}
@@ -137,20 +137,23 @@ export default async function VoidLogReportPage({ searchParams }: { searchParams
         </span>
       </p>
 
-      <ReportSummary>
-        <ReportSummaryItem
+      <StatGrid>
+        <StatCard
           label={messages.reports.voidLog.totals.count}
           value={formatNumber(report.data.totals.count)}
+          icon={Ban}
         />
-        <ReportSummaryItem
+        <StatCard
           label={messages.reports.voidLog.totals.total}
           value={formatMoney(report.data.totals.total)}
+          icon={ReceiptText}
         />
-        <ReportSummaryItem
+        <StatCard
           label={messages.reports.voidLog.totals.refunded}
           value={formatMoney(report.data.totals.refunded)}
+          icon={RotateCcw}
         />
-      </ReportSummary>
+      </StatGrid>
 
       {report.data.rows.length === 0 ? (
         <EmptyState

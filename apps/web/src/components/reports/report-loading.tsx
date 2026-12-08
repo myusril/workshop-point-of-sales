@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { StatGrid } from "@/components/stat-card";
 import { messages } from "@/lib/messages";
 
 export default function ReportLoading() {
@@ -11,11 +12,11 @@ export default function ReportLoading() {
         <Skeleton className="h-4 w-96 max-w-full" />
       </div>
       <Skeleton className="h-16 w-full" />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <StatGrid>
         {Array.from({ length: 6 }, (_, index) => (
           <Skeleton key={index} className="h-24" />
         ))}
-      </div>
+      </StatGrid>
       <Skeleton className="h-64 w-full" />
     </div>
   );

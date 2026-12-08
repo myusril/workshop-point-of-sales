@@ -72,7 +72,7 @@ export default async function ReportsIndexPage() {
 
   if (!context.activeOutlet) {
     return (
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <PageHeader
           eyebrow={messages.reports.eyebrow}
           title={messages.reports.index.title}
@@ -87,7 +87,7 @@ export default async function ReportsIndexPage() {
   if (cards.length === 0) return <AccessDenied />;
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <PageHeader
         eyebrow={messages.reports.eyebrow}
         title={messages.reports.index.title}
