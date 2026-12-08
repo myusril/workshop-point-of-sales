@@ -5,6 +5,7 @@ import { E2E_CUSTOMERS, E2E_PARTS, E2E_SERVICES } from "./support/fixtures";
 import {
   addPartLine,
   addServiceLine,
+  E2E_BASE_URL,
   selectCustomerAndVehicle,
   submitTransaction,
 } from "./support/transactions";
@@ -17,11 +18,11 @@ test.describe("WP9 POS split-pane", () => {
   test("adds service and part lines, edits values, removes a line, previews totals and pays", async ({
     page,
   }) => {
-    await page.goto("/transactions/new");
+    await page.goto("/pos");
     await selectCustomerAndVehicle(page, E2E_CUSTOMERS.jakarta.name);
 
     const cart = page.getByRole("region", { name: "Baris transaksi" });
-    await expect(page.getByRole("tab", { name: "Suku cadang" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Sparepart" })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Jasa" })).toBeVisible();
 
     await addServiceLine(page, { name: E2E_SERVICES.oil.name });
@@ -64,7 +65,7 @@ test.describe("WP9 POS split-pane", () => {
   });
 
   test("blocks an over-stock cart until a valid override reason is entered", async ({ page }) => {
-    await page.goto("/transactions/new");
+    await page.goto("/pos");
     await selectCustomerAndVehicle(page, E2E_CUSTOMERS.jakarta.name);
     await addPartLine(page, {
       sku: E2E_PARTS.filter.sku,
@@ -91,10 +92,10 @@ test.describe("WP9 POS split-pane cashier", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/transactions/new");
+    await page.goto("/pos");
     await selectCustomerAndVehicle(page, E2E_CUSTOMERS.jakarta.name);
 
-    const partsTab = page.getByRole("tab", { name: "Suku cadang" });
+    const partsTab = page.getByRole("tab", { name: "Sparepart" });
     const servicesTab = page.getByRole("tab", { name: "Jasa" });
     await partsTab.focus();
     await expect(partsTab).toBeFocused();
@@ -144,5 +145,87 @@ test.describe("WP9 POS split-pane cashier", () => {
       .getByRole("complementary", { name: "Keranjang dan pembayaran" })
       .evaluate((element) => getComputedStyle(element).position);
     expect(asidePosition).toBe("sticky");
+  });
+});
+
+test.describe("WP10 POS card catalogue", () => {
+  test.use({ storageState: authFile("owner") });
+
+  test("serves creation at /pos and redirects the legacy /transactions/new route", async ({
+    page,
+  }) => {
+    await page.goto("/pos");
+    const cookieHeader = (await page.context().cookies())
+      .map((cookie) => `${cookie.name}=${cookie.value}`)
+      .join("; ");
+    const legacy = await fetch(`${E2E_BASE_URL}/transactions/new`, {
+      redirect: "manual",
+      headers: { cookie: cookieHeader },
+    });
+    expect([307, 308]).toContain(legacy.status);
+    expect(legacy.headers.get("location")).toMatch(/\/pos$/);
+
+    await page.goto("/transactions/new");
+    await expect(page).toHaveURL(/\/pos$/);
+    await expect(page.getByRole("heading", { level: 1, name: "POS" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(page.getByRole("link", { name: "Kembali ke daftar transaksi" })).toHaveCount(0);
+    await expect(
+      page
+        .getByRole("navigation", { name: "Navigasi utama" })
+        .getByRole("link", { name: "POS", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("banner")).toContainText("POS");
+  });
+
+  test("renders 2/4-column cards with 44px add controls and no overflow at 390/1440 in light/dark", async ({
+    page,
+  }) => {
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+
+      for (const width of [390, 1440] as const) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto("/pos");
+
+        const partsGrid = page
+          .getByRole("tabpanel", { name: "Sparepart" })
+          .locator('[data-catalogue="parts"]');
+        await expect(partsGrid).toBeVisible();
+        expect(
+          await partsGrid.evaluate(
+            (grid) => getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length,
+          ),
+        ).toBe(width === 390 ? 2 : 4);
+
+        const partAdd = page.getByRole("button", {
+          name: `Tambah ${E2E_PARTS.oil.name} ke keranjang`,
+        });
+        await expect(partAdd).toBeVisible();
+        const partBox = await partAdd.boundingBox();
+        expect(partBox).not.toBeNull();
+        expect(partBox!.height).toBeGreaterThanOrEqual(44);
+        await expect(page.getByText(E2E_PARTS.oil.sku).first()).toBeVisible();
+        await expect(page.getByText(/Tersedia \d+ botol|Stok habis/).first()).toBeVisible();
+
+        await page.getByRole("tab", { name: "Jasa" }).click();
+        const servicesGrid = page
+          .getByRole("tabpanel", { name: "Jasa" })
+          .locator('[data-catalogue="services"]');
+        await expect(servicesGrid).toBeVisible();
+        const serviceAdd = page.getByRole("button", {
+          name: `Tambah ${E2E_SERVICES.oil.name} ke keranjang`,
+        });
+        await expect(serviceAdd).toBeVisible();
+        const serviceBox = await serviceAdd.boundingBox();
+        expect(serviceBox).not.toBeNull();
+        expect(serviceBox!.height).toBeGreaterThanOrEqual(44);
+
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        );
+        expect(overflow).toBeLessThanOrEqual(1);
+      }
+    }
   });
 });

@@ -60,12 +60,25 @@
     the footer has no room), `align="end"`, theme/sign-out items, focus return.
   - **Dashboard banner:** one `h1` then banner `h2`, distinct CTA names, 390 single-column and
     1440 two-column layout, light and dark, no horizontal overflow.
-  - **POS `/transactions/new`:** catalogue→cart tab order, service/part add buttons, catalogue-first
+  - **POS `/pos`:** catalogue→cart tab order, service/part add buttons, catalogue-first
     stacking at 390, sticky checkout rail at 1440, light and dark, no page-level overflow.
   - **unDraw:** eight local `/illustrations/*` assets return 200; decorative images use empty `alt`;
     **zero requests to `undraw.co`** during the audit.
 - Dark-mode evidence in this re-audit is structural/behavioural only; colour contrast remains
   unmeasured, as recorded in §6.
+
+### 1.2 WP10 re-audit (2026-12-08)
+
+- Creation moved to `/pos`; `/transactions/new` answers with an HTTP **307** `location: /pos`
+  route handler. The POS page has its own `h1`, POS nav item with `aria-current="page"`, and
+  breadcrumb.
+- Playwright verifies the card catalogue on a disposable PostgreSQL 17 dev server at 390/1440
+  and light/dark: Sparepart/Jasa cards render 2 columns at 390 and 4 at 1440, add buttons are
+  named “Tambah {name} ke keranjang” with a measured height ≥44 px, empty/no-result states use
+  the unDraw `EmptyState`, and the page has no horizontal overflow. The existing cart, sticky
+  rail, keyboard tab order, and stock/override flow remain green.
+- Lighthouse was not rerun for WP10 (no colour/token change); the WP9 scores above remain the
+  last measured evidence.
 
 ## 2. Lighthouse accessibility (QA-observed)
 
@@ -108,13 +121,13 @@ same.
 | M12 | Mobile Sheet | **PASS** | At 390 the navigation trigger opens a named Sheet dialog, focus moved inside, `Escape` closed it and returned focus to the header `SidebarTrigger` (`data-sidebar="trigger"`, accessible name “Buka atau tutup navigasi”; QA-2) |
 | M13 | 1440/390 page overflow | **PASS** | No page-level horizontal overflow on any audited page in light or dark; tables scroll inside their named region |
 | M14 | Dark mode structure | **PASS** (contrast **OPEN**) | Theme item set `dark` and persisted; same landmarks, labels, and zero page overflow at both widths. Contrast was not measured |
-| M15 | 200% reflow | **PASS** | At 640×450, `/transactions` and `/transactions/new` had `scrollWidth = clientWidth = 640`; no clipped critical control |
+| M15 | 200% reflow | **PASS** | At 640×450, `/transactions` and `/pos` had `scrollWidth = clientWidth = 640`; no clipped critical control |
 | M16 | Sidebar keyboard and persistence | **PASS** | Trigger collapsed the desktop sidebar; reload kept `data-state="collapsed"`; `Ctrl+B` expanded it |
 | M17 | Outlet switch and RBAC navigation | **PASS** (covered by the aggregate Playwright suite) | Owner outlet form, role-filtered navigation, and cross-outlet `404` were exercised by the WP2/WP3/WP4/WP5 suites |
 | M18 | TeamSwitcher | **PASS** | “Ganti outlet” trigger opens at `data-side="bottom"`, exposes `aria-expanded`, exactly one `aria-checked="true"` outlet, keyboard Enter/Space selection, redirect, pending disabled state, and focus return; no `Select`/“Terapkan outlet” remains |
 | M19 | NavUser | **PASS** | Desktop menu `data-side="right"`; 390 menu `data-side="bottom"` (`align="end"`; Radix may flip to top when the footer has no room); “Ganti tema terang atau gelap” and sign-out items; `Escape` returns focus |
 | M20 | Dashboard banner | **PASS** | Page `h1` precedes banner `h2`; “Transaksi baru”/“Lihat laporan” have distinct accessible names; 390 single-column and 1440 two-column; light and dark; no page-level overflow; banner image has empty `alt` |
-| M21 | POS split-pane | **PASS** | Catalogue heading `h2` precedes cart region; Jasa/Suku cadang tabs with `ArrowRight`; add buttons named “Tambah {name} ke keranjang”; catalogue stacks before cart at 390 and the checkout rail is `position: sticky` at 1440; light and dark; no horizontal overflow |
+| M21 | POS split-pane | **PASS** | Catalogue heading `h2` precedes cart region; Sparepart/Jasa card-grid tabs with `ArrowRight`; add buttons named “Tambah {name} ke keranjang” and ≥44 px; cards render 2 columns at 390 and 4 at 1440; catalogue stacks before cart at 390 and the checkout rail is `position: sticky` at 1440; light and dark; no horizontal overflow |
 | M22 | unDraw assets | **PASS** | Eight local `/illustrations/*` responses 200; decorative images expose empty `alt`; **zero external requests to `undraw.co`** during the audit |
 
 ### Keyboard order observed

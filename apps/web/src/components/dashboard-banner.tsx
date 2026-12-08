@@ -38,7 +38,7 @@ export function DashboardBanner({
             <div className="flex flex-wrap gap-2 pt-1">
               {canTransact ? (
                 <Button asChild>
-                  <Link href="/transactions/new">{messages.dashboard.banner.primary}</Link>
+                  <Link href="/pos">{messages.dashboard.banner.primary}</Link>
                 </Button>
               ) : null}
               {canViewReports ? (

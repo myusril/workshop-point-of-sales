@@ -350,7 +350,7 @@ export async function createServiceAction(
   try {
     const service = await createService(context.actor, parsed.data);
     revalidatePath("/settings/services");
-    revalidatePath("/transactions/new");
+    revalidatePath("/pos");
     return {
       status: "success",
       message: messages.settings.notices.serviceCreated,
@@ -384,7 +384,7 @@ export async function updateServiceAction(
   try {
     const service = await updateService(context.actor, serviceId, parsed.data);
     revalidatePath("/settings/services");
-    revalidatePath("/transactions/new");
+    revalidatePath("/pos");
     return {
       status: "success",
       message: messages.settings.notices.serviceUpdated,
@@ -410,7 +410,7 @@ export async function setServiceActiveAction(
   try {
     const service = await setServiceActive(context.actor, serviceId, isActive);
     revalidatePath("/settings/services");
-    revalidatePath("/transactions/new");
+    revalidatePath("/pos");
     return {
       status: "success",
       message: isActive

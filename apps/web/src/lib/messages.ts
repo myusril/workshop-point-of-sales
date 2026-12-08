@@ -84,6 +84,7 @@ export const messages = {
   },
   nav: {
     dashboard: "Dasbor",
+    pos: "POS",
     transactions: "Transaksi",
     customers: "Pelanggan",
     inventory: "Persediaan",
@@ -449,7 +450,7 @@ export const messages = {
     customerDetail: "Detail pelanggan",
     inventory: "Persediaan",
     transactions: "Transaksi",
-    transactionNew: "Transaksi baru",
+    pos: "POS",
     transactionDetail: "Detail transaksi",
     transactionReceipt: "Struk",
     import: "Impor data",
@@ -1207,13 +1208,19 @@ export const messages = {
       inactiveBadge: "Nonaktif",
     },
   },
+  pos: {
+    eyebrow: "Kasir",
+    title: "POS",
+    description:
+      "Buat transaksi jasa dan suku cadang pada outlet aktif, lalu simpan untuk melanjutkan pembayaran.",
+    catalogueCardsLabel: "Kartu katalog",
+  },
   transactions: {
     eyebrow: "Penjualan",
     title: "Transaksi",
     subtitle:
       "Riwayat transaksi jasa dan suku cadang pada outlet aktif. Transaksi final tidak dapat diubah; koreksi dilakukan melalui pembatalan yang tercatat.",
     newTransaction: "Transaksi baru",
-    backToList: "Kembali ke daftar transaksi",
     finalOnlyNotice:
       "Transaksi disimpan final. Periksa pelanggan, kendaraan, dan baris sebelum menyimpan.",
     paymentMethods: {
@@ -1270,9 +1277,6 @@ export const messages = {
       odometerUnit: "km",
     },
     create: {
-      eyebrow: "Transaksi baru",
-      title: "Buat transaksi",
-      subtitle: "Satu transaksi menggabungkan jasa dan suku cadang sesuai kebutuhan.",
       customerSectionTitle: "Pelanggan dan kendaraan",
       customerSectionDescription: "Pilih pelanggan outlet aktif, lalu kendaraan miliknya.",
       customerSearchLabel: "Cari pelanggan",
@@ -1292,7 +1296,7 @@ export const messages = {
       catalogueTitle: "Katalog",
       catalogueDescription: "Pilih jasa atau suku cadang untuk ditambahkan ke keranjang.",
       catalogueTabsLabel: "Katalog transaksi",
-      cataloguePartsTab: "Suku cadang",
+      cataloguePartsTab: "Sparepart",
       catalogueServicesTab: "Jasa",
       catalogueSearchLabel: "Cari katalog",
       catalogueServiceSearchPlaceholder: "Nama jasa",

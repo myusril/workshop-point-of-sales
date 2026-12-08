@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { randomUUID } from "node:crypto";
-import { ArrowLeft } from "lucide-react";
 import { canManageServiceCatalogue, canOverrideTransactionValues } from "@workshop/domain";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { messages } from "@/lib/messages";
@@ -13,16 +11,15 @@ import { listStockPage } from "@/server/services/stock";
 import { AccessDenied } from "@/components/access-denied";
 import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
-import { Button } from "@/components/ui/button";
 import { TransactionForm } from "@/components/transactions/transaction-form";
 import type { CustomerOption } from "@/app/(backoffice)/transactions/actions";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: messages.pages.transactionNew };
+export const metadata: Metadata = { title: messages.pages.pos };
 
 const financialRoles: Record<string, true> = { owner: true, admin: true, cashier: true };
 
-export default async function NewTransactionPage() {
+export default async function PosPage() {
   const context = await getBackofficeContext();
   if (!context) redirect("/login");
   if (!financialRoles[context.role]) return <AccessDenied />;
@@ -31,9 +28,9 @@ export default async function NewTransactionPage() {
     return (
       <div className="space-y-6">
         <PageHeader
-          eyebrow={messages.transactions.create.eyebrow}
-          title={messages.transactions.create.title}
-          description={messages.transactions.create.subtitle}
+          eyebrow={messages.pos.eyebrow}
+          title={messages.pos.title}
+          description={messages.pos.description}
         />
         <NoOutlet description={messages.errors.outletMissing} />
       </div>
@@ -56,19 +53,11 @@ export default async function NewTransactionPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <Button asChild variant="ghost" size="sm" className="-ml-2 mb-2">
-          <Link href="/transactions">
-            <ArrowLeft className="size-4" aria-hidden />
-            {messages.transactions.backToList}
-          </Link>
-        </Button>
-        <PageHeader
-          eyebrow={messages.transactions.create.eyebrow}
-          title={messages.transactions.create.title}
-          description={messages.transactions.create.subtitle}
-        />
-      </div>
+      <PageHeader
+        eyebrow={messages.pos.eyebrow}
+        title={messages.pos.title}
+        description={messages.pos.description}
+      />
 
       <TransactionForm
         initialCustomers={initialCustomers}

@@ -76,7 +76,7 @@ export async function addPartLine(
     reasonCode?: string;
   },
 ): Promise<void> {
-  await page.getByRole("tab", { name: "Suku cadang" }).click();
+  await page.getByRole("tab", { name: "Sparepart" }).click();
   await page.getByLabel("Cari katalog").fill(values.sku);
   const addButton = page.getByRole("button", {
     name: `Tambah ${values.name} ke keranjang`,
@@ -161,7 +161,7 @@ export async function createLabourTransaction(
     quantity?: string;
   },
 ): Promise<{ id: string; invoice: string }> {
-  await page.goto("/transactions/new");
+  await page.goto("/pos");
   await selectCustomerAndVehicle(page, options.customerName ?? E2E_CUSTOMERS.jakarta.name);
   await fillLabourLine(page, options);
   return submitTransaction(page);

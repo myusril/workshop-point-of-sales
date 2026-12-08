@@ -60,6 +60,10 @@ hashes are SHA-256 of the committed file bytes. The guard verifies both.
 DropdownMenu), `OutletSwitcher` (Select + Button), `SettingsNav`/`InventoryTabs` (Tabs),
 `AppShell` (Sidebar composition).
 
+### Reference-only design input
+
+The Dreamspos `food-pos/html/template/pos.html` template was consulted for POS information architecture and visual layout only. No HTML, CSS, JavaScript, Bootstrap, images, or other template assets were copied or added as dependencies; `/pos` is composed only from the pinned shadcn/ui primitives and project tokens.
+
 ## Mobile inventory
 
 Twenty-one official files from the pinned commit: the existing `box` (index + styles),

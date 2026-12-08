@@ -68,7 +68,7 @@ test.describe("WP9 services — owner lifecycle", () => {
     row = page.getByRole("row", { name: new RegExp(serviceName) });
     await expect(row.getByText("Nonaktif", { exact: true })).toBeVisible();
 
-    await page.goto("/transactions/new");
+    await page.goto("/pos");
     await page.getByRole("tab", { name: "Jasa" }).click();
     await page.getByLabel("Cari katalog").fill(serviceName);
     await expect(page.getByText("Tidak ada hasil untuk pencarian ini.").first()).toBeVisible();
@@ -86,7 +86,7 @@ test.describe("WP9 services — owner lifecycle", () => {
     row = page.getByRole("row", { name: new RegExp(serviceName) });
     await expect(row.getByText("Aktif", { exact: true })).toBeVisible();
 
-    await page.goto("/transactions/new");
+    await page.goto("/pos");
     await page.getByRole("tab", { name: "Jasa" }).click();
     await page.getByLabel("Cari katalog").fill(serviceName);
     await expect(

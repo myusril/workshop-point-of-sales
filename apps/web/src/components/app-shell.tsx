@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   Package,
   ReceiptText,
+  ShoppingCart,
   Truck,
   UserCog,
   Users,
@@ -131,13 +132,22 @@ function Navigation({
         <SidebarGroupContent>
           <SidebarMenu>
             {canViewTransactions ? (
-              <NavItem
-                href="/transactions"
-                label={messages.nav.transactions}
-                icon={ReceiptText}
-                active={isActivePath(pathname, "/transactions")}
-                onNavigate={onNavigate}
-              />
+              <>
+                <NavItem
+                  href="/pos"
+                  label={messages.nav.pos}
+                  icon={ShoppingCart}
+                  active={isActivePath(pathname, "/pos")}
+                  onNavigate={onNavigate}
+                />
+                <NavItem
+                  href="/transactions"
+                  label={messages.nav.transactions}
+                  icon={ReceiptText}
+                  active={isActivePath(pathname, "/transactions")}
+                  onNavigate={onNavigate}
+                />
+              </>
             ) : null}
             <NavItem
               href="/customers"
@@ -295,6 +305,9 @@ function breadcrumbFor(pathname: string): { group: string; label: string } {
   }
   if (pathname.startsWith("/customers")) {
     return { group: messages.shell.operational, label: messages.nav.customers };
+  }
+  if (pathname.startsWith("/pos")) {
+    return { group: messages.shell.operational, label: messages.nav.pos };
   }
   if (pathname.startsWith("/transactions")) {
     return { group: messages.shell.operational, label: messages.nav.transactions };
