@@ -4,11 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { LoaderCircle, Plus } from "lucide-react";
 import type { ServiceCatalogueItem, StockRow } from "@workshop/contracts";
-import { formatMoney, formatQuantity } from "@/lib/format";
 import { messages } from "@/lib/messages";
 import { StatusAlert } from "@/components/status-alert";
 import { EmptyState } from "@/components/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { PartCatalogueCard, ServiceCatalogueCard } from "@/components/pos/catalogue-cards";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -153,44 +152,16 @@ export function CataloguePanel({
           ) : null}
 
           {parts.length > 0 ? (
-            <ul className="space-y-2">
-              {parts.map((part) => {
-                const inStock = Number(part.quantityOnHand) > 0;
-                return (
-                  <li
-                    key={part.part.id}
-                    className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <p className="truncate text-sm font-medium">{part.part.name}</p>
-                      <p className="text-xs text-muted-foreground">{part.part.sku}</p>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
-                        <span className="font-medium">{formatMoney(part.part.sellingPrice)}</span>
-                        <span
-                          className={inStock ? "text-muted-foreground" : "text-destructive-text"}
-                        >
-                          {inStock
-                            ? copy.stockAvailable
-                                .replace("{quantity}", formatQuantity(part.quantityOnHand))
-                                .replace("{unit}", part.part.unit)
-                            : copy.stockEmpty}
-                        </span>
-                      </div>
-                    </div>
-                    <Button
-                      type="button"
-                      variant={inStock ? "default" : "outline"}
-                      className="min-h-11 shrink-0"
-                      aria-label={`${copy.addToCart} ${part.part.name} ke keranjang`}
-                      disabled={!inStock && !canOverride}
-                      onClick={() => onAddPart(part)}
-                    >
-                      <Plus className="size-4" aria-hidden />
-                      {copy.addToCart}
-                    </Button>
-                  </li>
-                );
-              })}
+            <ul
+              data-catalogue="parts"
+              aria-label={messages.pos.catalogueCardsLabel}
+              className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4"
+            >
+              {parts.map((part) => (
+                <li key={part.part.id} className="min-w-0">
+                  <PartCatalogueCard part={part} canOverride={canOverride} onAdd={onAddPart} />
+                </li>
+              ))}
             </ul>
           ) : null}
         </TabsContent>
@@ -233,30 +204,14 @@ export function CataloguePanel({
           ) : null}
 
           {filteredServices.length > 0 ? (
-            <ul className="space-y-2">
+            <ul
+              data-catalogue="services"
+              aria-label={messages.pos.catalogueCardsLabel}
+              className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4"
+            >
               {filteredServices.map((service) => (
-                <li
-                  key={service.id}
-                  className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <p className="truncate text-sm font-medium">{service.name}</p>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="text-xs font-medium tabular-nums">
-                        {formatMoney(service.defaultPrice)}
-                      </span>
-                      <Badge variant="secondary">{copy.catalogueProvenance}</Badge>
-                    </div>
-                  </div>
-                  <Button
-                    type="button"
-                    className="min-h-11 shrink-0"
-                    aria-label={`${copy.addToCart} ${service.name} ke keranjang`}
-                    onClick={() => onAddService(service)}
-                  >
-                    <Plus className="size-4" aria-hidden />
-                    {copy.addToCart}
-                  </Button>
+                <li key={service.id} className="min-w-0">
+                  <ServiceCatalogueCard service={service} onAdd={onAddService} />
                 </li>
               ))}
             </ul>

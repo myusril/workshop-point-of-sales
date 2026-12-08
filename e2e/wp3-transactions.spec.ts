@@ -19,7 +19,7 @@ test.describe("WP3 transactions", () => {
 
   test("owner creates a labour-only transaction and lists it", async ({ page }) => {
     const description = `Servis berkala E2E ${Date.now()}`;
-    await page.goto("/transactions/new");
+    await page.goto("/pos");
     await selectCustomerAndVehicle(page, E2E_CUSTOMERS.jakarta.name);
     await fillLabourLine(page, { description, unitPrice: "150000" });
     await page.getByLabel("Odometer (km)").fill("86000");
@@ -62,7 +62,7 @@ test.describe("WP3 transactions", () => {
   });
 
   test("owner creates a parts-only transaction with stock availability", async ({ page }) => {
-    await page.goto("/transactions/new");
+    await page.goto("/pos");
     await selectCustomerAndVehicle(page, E2E_CUSTOMERS.jakarta.name);
     await addPartLine(page, {
       sku: E2E_PARTS.oil.sku,
@@ -80,7 +80,7 @@ test.describe("WP3 transactions", () => {
   test("owner creates a mixed transaction with an audited price override and discount", async ({
     page,
   }) => {
-    await page.goto("/transactions/new");
+    await page.goto("/pos");
     await selectCustomerAndVehicle(page, E2E_CUSTOMERS.jakarta.name);
     await fillLabourLine(page, { description: "Jasa ganti oli E2E", unitPrice: "50000" });
     await addPartLine(page, {
@@ -198,7 +198,7 @@ test.describe("WP3 cashier guard", () => {
   test.use({ storageState: authFile("cashier") });
 
   test("cashier creates a transaction but cannot void or override", async ({ page }) => {
-    await page.goto("/transactions/new");
+    await page.goto("/pos");
     await expect(
       page
         .getByRole("navigation", { name: "Navigasi utama" })
@@ -266,7 +266,7 @@ test.describe("WP3 mechanic guard", () => {
 
     await page.goto("/transactions");
     await expect(page.getByRole("heading", { name: "Akses ditolak" })).toBeVisible();
-    await page.goto("/transactions/new");
+    await page.goto("/pos");
     await expect(page.getByRole("heading", { name: "Akses ditolak" })).toBeVisible();
 
     await page.goto("/customers");

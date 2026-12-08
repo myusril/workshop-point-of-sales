@@ -119,7 +119,7 @@ export default async function DashboardPage() {
                         {messages.dashboard.emptyDescription}
                       </p>
                       <Button asChild className="mt-5">
-                        <Link href="/transactions/new">
+                        <Link href="/pos">
                           <Plus className="size-4" aria-hidden />
                           {messages.dashboard.quickTransactions}
                         </Link>

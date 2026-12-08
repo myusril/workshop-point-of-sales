@@ -114,7 +114,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         description={messages.transactions.subtitle}
         actions={
           <Button asChild>
-            <Link href="/transactions/new">
+            <Link href="/pos">
               <ReceiptText className="size-4" aria-hidden />
               {messages.transactions.newTransaction}
             </Link>
@@ -184,7 +184,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
             description={messages.transactions.list.emptyDescription}
             action={
               <Button asChild>
-                <Link href="/transactions/new">{messages.transactions.newTransaction}</Link>
+                <Link href="/pos">{messages.transactions.newTransaction}</Link>
               </Button>
             }
           />

@@ -110,7 +110,7 @@ test.describe("WP3 payments and void", () => {
   });
 
   test("stock override allows negative stock and void restores the ledger", async ({ page }) => {
-    await page.goto("/transactions/new");
+    await page.goto("/pos");
     await selectCustomerAndVehicle(page, E2E_CUSTOMERS.jakarta.name);
     await addPartLine(page, {
       sku: E2E_PARTS.filter.sku,
