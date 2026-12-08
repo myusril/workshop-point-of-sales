@@ -214,7 +214,7 @@ export default async function PayablesPage({ searchParams }: { searchParams: Sea
       {page.data.length === 0 ? (
         filtered ? (
           <EmptyState
-            icon={Search}
+            illustration="no-results"
             title={messages.purchasing.payables.emptyFilteredTitle}
             description={messages.purchasing.payables.emptyFilteredDescription}
             action={
@@ -225,7 +225,6 @@ export default async function PayablesPage({ searchParams }: { searchParams: Sea
           />
         ) : (
           <EmptyState
-            icon={Wallet}
             title={messages.purchasing.payables.emptyTitle}
             description={messages.purchasing.payables.emptyDescription}
             action={

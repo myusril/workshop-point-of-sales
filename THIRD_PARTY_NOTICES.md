@@ -83,7 +83,27 @@ The container base OS contains separate programs under their own licenses (for e
 
 ## 3. unDraw illustrations
 
-WP1 does not bundle unDraw SVGs yet; empty states use restrained CSS/Lucide. When unDraw assets are added, vendor selected SVGs under `apps/web/public/illustrations/` and `apps/mobile/assets/illustrations/`, and record source URLs/download dates in `SOURCES.md`.
+WP9 bundles **eight** unDraw SVGs on web and mobile. Source, exact CDN URL, download date
+(`2026-12-08`), original/vendored SHA-256, recolour note, and mobile mirror are recorded in
+[`apps/web/public/illustrations/SOURCES.md`](apps/web/public/illustrations/SOURCES.md) and
+[`apps/mobile/assets/illustrations/SOURCES.md`](apps/mobile/assets/illustrations/SOURCES.md).
+
+| Local file | unDraw title | Use |
+|---|---|---|
+| `login-workshop.svg` | Car repair | Web login aside |
+| `dashboard-welcome.svg` | Welcome | Dashboard banner |
+| `empty-no-data.svg` | No data | Generic empty state |
+| `no-results-search.svg` | The search | Search no-results |
+| `empty-cart.svg` | Empty cart | POS/mobile empty cart |
+| `no-outlet-store.svg` | Business shop | No outlet |
+| `access-denied-security.svg` | Access denied | Access denied |
+| `page-not-found.svg` | Not found | Not found |
+
+Only the palette was recoloured (`#6c63ff` → `#d97706`; `#2f2e41`/`#3f3d56` → `#64748b`;
+`#f2f2f2`/`#e6e6e6` → `#cbd5e1`); shapes are unchanged. Mobile uses the same bytes embedded as
+`SvgXml`; no external CDN or runtime fetch is used. These assets are **not** used for AI/ML
+training, fine-tuning, or dataset creation, and are **not** redistributed as an asset pack or
+competing service.
 
 ### unDraw License
 

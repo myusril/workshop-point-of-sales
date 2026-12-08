@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { ClipboardList } from "lucide-react";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { formatDate, formatDateTime, formatMoney, formatNumber } from "@/lib/format";
 import { messages } from "@/lib/messages";
@@ -155,7 +154,6 @@ export default async function VoidLogReportPage({ searchParams }: { searchParams
 
       {report.data.rows.length === 0 ? (
         <EmptyState
-          icon={ClipboardList}
           title={messages.reports.voidLog.emptyTitle}
           description={messages.reports.voidLog.emptyDescription}
         />

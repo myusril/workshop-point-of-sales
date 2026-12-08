@@ -5,9 +5,11 @@ import {
   createMechanicSchema,
   createMembershipSchema,
   createOutletSchema,
+  createServiceSchema,
   updateMechanicSchema,
   updateMembershipSchema,
   updateOutletSchema,
+  updateServiceSchema,
   uuidSchema,
 } from "@workshop/contracts";
 import { checkboxValue, nullableText, optionalText, textValue } from "@/lib/form-data";
@@ -24,6 +26,11 @@ import {
   updateOutlet,
 } from "@/server/services/outlets";
 import { createMechanic, updateMechanic } from "@/server/services/mechanics";
+import {
+  createService,
+  setServiceActive,
+  updateService,
+} from "@/server/services/service-catalogue";
 
 export async function createOutletAction(
   _previous: ActionState<{ id: string }>,
@@ -307,6 +314,109 @@ export async function setMechanicActiveAction(
         ? messages.settings.notices.mechanicActivated
         : messages.settings.notices.mechanicDeactivated,
       data: { id: mechanic.id },
+    };
+  } catch (error) {
+    return actionError(error);
+  }
+}
+
+function serviceActionError(error: unknown) {
+  const failure = actionError(error);
+  if (failure.code !== "SERVICE_NAME_TAKEN") return failure;
+  return {
+    ...failure,
+    fieldErrors: {
+      ...failure.fieldErrors,
+      name: messages.errors.codes.SERVICE_NAME_TAKEN,
+    },
+  };
+}
+
+export async function createServiceAction(
+  _previous: ActionState<{ id: string }>,
+  formData: FormData,
+): Promise<ActionState<{ id: string }>> {
+  const context = await getBackofficeContext();
+  if (!context) return unauthorizedAction();
+  if (!context.canUseSettings) return forbiddenAction("SERVICE_MANAGE_FORBIDDEN");
+
+  const parsed = createServiceSchema.safeParse({
+    name: textValue(formData, "name"),
+    defaultPrice: textValue(formData, "defaultPrice"),
+    sortOrder: textValue(formData, "sortOrder"),
+  });
+  if (!parsed.success) return actionError(parsed.error);
+
+  try {
+    const service = await createService(context.actor, parsed.data);
+    revalidatePath("/settings/services");
+    revalidatePath("/transactions/new");
+    return {
+      status: "success",
+      message: messages.settings.notices.serviceCreated,
+      data: { id: service.id },
+    };
+  } catch (error) {
+    return serviceActionError(error);
+  }
+}
+
+export async function updateServiceAction(
+  _previous: ActionState<{ id: string }>,
+  formData: FormData,
+): Promise<ActionState<{ id: string }>> {
+  const context = await getBackofficeContext();
+  if (!context) return unauthorizedAction();
+  if (!context.canUseSettings) return forbiddenAction("SERVICE_MANAGE_FORBIDDEN");
+
+  const serviceId = textValue(formData, "serviceId");
+  if (!uuidSchema.safeParse(serviceId).success) return forbiddenAction("SERVICE_NOT_FOUND");
+
+  const sortOrder = textValue(formData, "sortOrder");
+  const parsed = updateServiceSchema.safeParse({
+    name: textValue(formData, "name"),
+    defaultPrice: textValue(formData, "defaultPrice"),
+    isActive: checkboxValue(formData, "isActive"),
+    sortOrder: sortOrder === "" ? undefined : sortOrder,
+  });
+  if (!parsed.success) return actionError(parsed.error);
+
+  try {
+    const service = await updateService(context.actor, serviceId, parsed.data);
+    revalidatePath("/settings/services");
+    revalidatePath("/transactions/new");
+    return {
+      status: "success",
+      message: messages.settings.notices.serviceUpdated,
+      data: { id: service.id },
+    };
+  } catch (error) {
+    return serviceActionError(error);
+  }
+}
+
+export async function setServiceActiveAction(
+  _previous: ActionState<{ id: string }>,
+  formData: FormData,
+): Promise<ActionState<{ id: string }>> {
+  const context = await getBackofficeContext();
+  if (!context) return unauthorizedAction();
+  if (!context.canUseSettings) return forbiddenAction("SERVICE_MANAGE_FORBIDDEN");
+
+  const serviceId = textValue(formData, "serviceId");
+  if (!uuidSchema.safeParse(serviceId).success) return forbiddenAction("SERVICE_NOT_FOUND");
+  const isActive = textValue(formData, "isActive") === "true";
+
+  try {
+    const service = await setServiceActive(context.actor, serviceId, isActive);
+    revalidatePath("/settings/services");
+    revalidatePath("/transactions/new");
+    return {
+      status: "success",
+      message: isActive
+        ? messages.settings.notices.serviceActivated
+        : messages.settings.notices.serviceDeactivated,
+      data: { id: service.id },
     };
   } catch (error) {
     return actionError(error);

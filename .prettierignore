@@ -17,6 +17,9 @@ backups
 # Generated release table; regenerate with npm run license:notices
 docs/handover/third-party-notices.generated.md
 
+# Generated inline unDraw module; regenerate with scripts/generate-mobile-illustrations.mjs
+apps/mobile/src/components/app/illustration-assets.ts
+
 # UI guard fixtures intentionally contain unformatted and non-compliant code
 scripts/fixtures/ui-library/
 

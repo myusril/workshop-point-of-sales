@@ -1,18 +1,18 @@
-import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
+import { Illustration, type IllustrationName } from "@/components/illustration";
 
 export function EmptyState({
-  icon: Icon,
   title,
   description,
   action,
+  illustration = "empty-no-data",
   className,
 }: {
-  icon: LucideIcon;
   title: string;
   description?: string;
   action?: React.ReactNode;
+  illustration?: IllustrationName;
   className?: string;
 }) {
   return (
@@ -22,12 +22,7 @@ export function EmptyState({
         className,
       )}
     >
-      <span
-        className="grid size-12 place-items-center rounded-full bg-accent text-accent-foreground"
-        aria-hidden
-      >
-        <Icon className="size-5" />
-      </span>
+      <Illustration name={illustration} decorative className="h-32 w-auto max-w-full sm:h-40" />
       <p className="mt-4 text-sm font-semibold">{title}</p>
       {description ? (
         <p className="mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>

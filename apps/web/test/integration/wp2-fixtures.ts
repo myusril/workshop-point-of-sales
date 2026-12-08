@@ -94,6 +94,7 @@ export async function resetDatabase(): Promise<void> {
       users, sessions, accounts, verifications,
       outlets, outlet_memberships, mechanics, customers, vehicles,
       parts, inventory_stock, stock_movements,
+      service_catalogue,
       service_transactions, service_transaction_items, payments,
       document_sequences, suppliers, purchase_orders, purchase_order_lines,
       goods_receipts, goods_receipt_lines, supplier_invoices, supplier_payments,

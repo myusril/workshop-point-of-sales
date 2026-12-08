@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, Car, Mail, MapPin, Phone, Users } from "lucide-react";
+import { ArrowLeft, Mail, MapPin, Phone, Users } from "lucide-react";
 import { uuidSchema } from "@workshop/contracts";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { messages } from "@/lib/messages";
@@ -181,7 +181,6 @@ export default async function CustomerDetailPage({
 
           {vehicles.data.length === 0 ? (
             <EmptyState
-              icon={Car}
               title={messages.customers.detail.noVehiclesTitle}
               description={
                 canWrite

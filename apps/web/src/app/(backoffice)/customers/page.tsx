@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Search, Users } from "lucide-react";
+import { Search } from "lucide-react";
 import type { Customer, RestrictedCustomer } from "@workshop/contracts";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { messages } from "@/lib/messages";
@@ -131,7 +131,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
       {page.data.length === 0 ? (
         q ? (
           <EmptyState
-            icon={Users}
+            illustration="no-results"
             title={messages.customers.emptyFilteredTitle}
             description={messages.customers.emptyFilteredDescription}
             action={
@@ -142,7 +142,6 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
           />
         ) : (
           <EmptyState
-            icon={Users}
             title={messages.customers.emptyTitle}
             description={messages.customers.emptyDescription}
             action={canWrite ? <CustomerDialog mode="create" showIcon /> : undefined}

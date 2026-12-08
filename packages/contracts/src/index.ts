@@ -2,6 +2,7 @@ import { z } from "zod";
 import { outletSummarySchema, uuidSchema } from "./master-data";
 
 export * from "./master-data";
+export * from "./service-catalogue";
 export * from "./imports";
 export * from "./transactions";
 export * from "./payments";

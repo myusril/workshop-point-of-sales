@@ -225,6 +225,23 @@ export const parts = pgTable(
   ],
 );
 
+export const serviceCatalogue = pgTable(
+  "service_catalogue",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    defaultPrice: money("default_price").notNull(),
+    isActive: boolean("is_active").notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("service_catalogue_name_unique").on(table.name),
+    index("service_catalogue_active_sort_idx").on(table.isActive, table.sortOrder, table.name),
+    check("service_catalogue_default_price_non_negative", sql`${table.defaultPrice} >= 0`),
+  ],
+);
+
 export const inventoryStock = pgTable(
   "inventory_stock",
   {
@@ -727,6 +744,7 @@ export const schema = {
   customers,
   vehicles,
   parts,
+  serviceCatalogue,
   inventoryStock,
   stockMovements,
   serviceTransactions,

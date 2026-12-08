@@ -168,7 +168,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       {page.data.length === 0 ? (
         hasFilters ? (
           <EmptyState
-            icon={ReceiptText}
+            illustration="no-results"
             title={messages.transactions.list.emptyFilteredTitle}
             description={messages.transactions.list.emptyFilteredDescription}
             action={
@@ -179,7 +179,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           />
         ) : (
           <EmptyState
-            icon={ReceiptText}
+            illustration="empty-cart"
             title={messages.transactions.list.emptyTitle}
             description={messages.transactions.list.emptyDescription}
             action={

@@ -94,7 +94,10 @@ export default function MechanicHomeRoute() {
         ) : workload.isError ? (
           <ErrorState message="Gagal memuat tugas." onRetry={() => workload.refetch()} />
         ) : rows.length === 0 ? (
-          <EmptyState message="Belum ada tugas pada 30 hari terakhir." />
+          <EmptyState
+            message="Belum ada tugas pada 30 hari terakhir."
+            illustration="empty-no-data"
+          />
         ) : (
           <>
             <Card className="gap-2 rounded-2xl p-4">

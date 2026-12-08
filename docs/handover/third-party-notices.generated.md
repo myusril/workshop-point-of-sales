@@ -1812,3 +1812,4 @@ Packages: 1799
 | Asset | License |
 |---|---|
 | Inter variable font (`@fontsource-variable/inter`) | OFL-1.1 |
+| unDraw illustrations (8 SVGs, web + mobile; `apps/web/public/illustrations/` and `apps/mobile/assets/illustrations/`) | unDraw License, Copyright 2026 Katerina Limpitsouni; no AI/ML training; no pack redistribution; no CDN |

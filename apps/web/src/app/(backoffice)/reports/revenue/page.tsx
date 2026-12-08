@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { ChartColumn } from "lucide-react";
 import type { RevenueLineTypeRow, RevenueMethodRow } from "@workshop/contracts";
 import { formatMoney as formatMoneyValue, parseMoney } from "@workshop/domain";
 import { getBackofficeContext } from "@/lib/backoffice-context";
@@ -233,7 +232,6 @@ export default async function RevenueReportPage({ searchParams }: { searchParams
 
       {empty ? (
         <EmptyState
-          icon={ChartColumn}
           title={messages.reports.revenue.emptyTitle}
           description={messages.reports.revenue.emptyDescription}
         />

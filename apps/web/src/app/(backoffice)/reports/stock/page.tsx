@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Package } from "lucide-react";
 import type { StockMovementReportRow, StockOnHandOutletRow } from "@workshop/contracts";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import {
@@ -372,7 +371,7 @@ export default async function StockReportPage({ searchParams }: { searchParams: 
             <p className="text-sm text-muted-foreground">{messages.reports.stock.onHandHint}</p>
             {report.data.rows.length === 0 ? (
               <EmptyState
-                icon={Package}
+                illustration={lowStock.value ? "no-results" : "empty-no-data"}
                 title={
                   lowStock.value
                     ? messages.reports.stock.emptyFiltered
@@ -401,7 +400,6 @@ export default async function StockReportPage({ searchParams }: { searchParams: 
           </p>
           {report.data.rows.length === 0 ? (
             <EmptyState
-              icon={Package}
               title={messages.reports.stock.emptyMovements}
               description={messages.reports.stock.emptyMovementsDescription}
             />

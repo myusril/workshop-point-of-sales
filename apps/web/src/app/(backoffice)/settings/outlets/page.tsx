@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Building2 } from "lucide-react";
 import type { OutletDetail } from "@workshop/contracts";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { formatTaxRate } from "@/lib/display";
@@ -91,7 +90,6 @@ export default async function OutletSettingsPage({ searchParams }: { searchParam
 
       {details.length === 0 ? (
         <EmptyState
-          icon={Building2}
           title={messages.settings.outlets.emptyTitle}
           description={messages.settings.outlets.emptyDescription}
           action={<OutletDialog mode="create" showIcon />}

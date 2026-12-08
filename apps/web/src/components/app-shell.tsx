@@ -7,6 +7,7 @@ import {
   ChartColumn,
   ClipboardList,
   FlaskConical,
+  Hammer,
   LayoutDashboard,
   Package,
   ReceiptText,
@@ -20,9 +21,8 @@ import {
 import type { OutletSummary } from "@workshop/contracts";
 import { messages } from "@/lib/messages";
 import { cn } from "@/lib/utils";
-import { BrandMark } from "@/components/brand-mark";
-import { OutletSwitcher } from "@/components/outlet-switcher";
-import { UserMenu } from "@/components/user-menu";
+import { NavUser } from "@/components/nav-user";
+import { TeamSwitcher } from "@/components/team-switcher";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -30,6 +30,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { Separator } from "@/components/ui/separator";
 import {
   Sidebar,
   SidebarContent,
@@ -242,6 +243,13 @@ function Navigation({
                 active={isActivePath(pathname, "/settings/mechanics")}
                 onNavigate={onNavigate}
               />
+              <NavItem
+                href="/settings/services"
+                label={messages.nav.services}
+                icon={Hammer}
+                active={isActivePath(pathname, "/settings/services")}
+                onNavigate={onNavigate}
+              />
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -280,7 +288,9 @@ function breadcrumbFor(pathname: string): { group: string; label: string } {
       ? messages.nav.staff
       : pathname.startsWith("/settings/mechanics")
         ? messages.nav.mechanics
-        : messages.nav.outlets;
+        : pathname.startsWith("/settings/services")
+          ? messages.nav.services
+          : messages.nav.outlets;
     return { group: messages.nav.settings, label };
   }
   if (pathname.startsWith("/customers")) {
@@ -367,17 +377,12 @@ export function AppShell({
       </a>
 
       <Sidebar variant="inset" collapsible="icon" data-print-hidden className="print:hidden">
-        <SidebarHeader className="gap-3 px-3 py-3">
-          <div className="px-1">
-            <BrandMark showTagline className="group-data-[collapsible=icon]:justify-center" />
-          </div>
-          <div className="group-data-[collapsible=icon]:hidden">
-            <OutletSwitcher
-              outlets={outlets}
-              activeOutletId={activeOutlet?.id ?? null}
-              isOwner={isOwner}
-            />
-          </div>
+        <SidebarHeader>
+          <TeamSwitcher
+            outlets={outlets}
+            activeOutletId={activeOutlet?.id ?? null}
+            isOwner={isOwner}
+          />
         </SidebarHeader>
         <SidebarContent>
           <Navigation
@@ -390,7 +395,7 @@ export function AppShell({
           />
         </SidebarContent>
         <SidebarFooter className="gap-2 px-2 py-2">
-          <UserMenu user={user} roleLabel={roleLabel} />
+          <NavUser user={user} roleLabel={roleLabel} />
         </SidebarFooter>
         <SidebarRail
           aria-label={messages.shell.toggleNavigation}
@@ -420,11 +425,9 @@ export function AppShell({
             title={messages.shell.toggleNavigation}
           />
 
-          <div className="min-w-0 md:hidden">
-            <BrandMark />
-          </div>
+          <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
 
-          <Breadcrumb aria-label={messages.shell.breadcrumb} className="hidden md:block">
+          <Breadcrumb aria-label={messages.shell.breadcrumb} className="hidden sm:block">
             <BreadcrumbList>
               <BreadcrumbItem>
                 <span className="text-muted-foreground">{breadcrumb.group}</span>
@@ -435,16 +438,6 @@ export function AppShell({
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
-
-          {activeOutlet ? (
-            <span className="ml-auto hidden max-w-56 items-center gap-1.5 rounded-full border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground sm:flex">
-              <span className="size-1.5 shrink-0 rounded-full bg-success" aria-hidden />
-              <span className="truncate">{activeOutlet.name}</span>
-              <span className="truncate tabular-nums text-muted-foreground">
-                {activeOutlet.code}
-              </span>
-            </span>
-          ) : null}
         </header>
 
         <div

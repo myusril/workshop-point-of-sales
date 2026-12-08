@@ -310,7 +310,10 @@ export function NewTransactionScreen() {
           ) : null}
 
           {lines.length === 0 ? (
-            <EmptyState message="Belum ada item. Tambahkan jasa atau sparepart." />
+            <EmptyState
+              message="Belum ada item. Tambahkan jasa atau sparepart."
+              illustration="empty-cart"
+            />
           ) : (
             lines.map((line, index) => (
               <Card key={line.localId} className="gap-0 rounded-2xl p-4">
@@ -557,7 +560,7 @@ function CustomerStep({
       ) : customers.isError ? (
         <ErrorState message="Gagal memuat pelanggan." onRetry={() => customers.refetch()} />
       ) : (customers.data?.data.length ?? 0) === 0 ? (
-        <EmptyState message="Pelanggan tidak ditemukan." />
+        <EmptyState message="Pelanggan tidak ditemukan." illustration="no-results" />
       ) : (
         <VStack space="sm">
           {customers.data?.data.map((item) => (
@@ -703,7 +706,7 @@ function VehicleStep({
       ) : vehicles.isError ? (
         <ErrorState message="Gagal memuat kendaraan." onRetry={() => vehicles.refetch()} />
       ) : (vehicles.data?.data.length ?? 0) === 0 ? (
-        <EmptyState message="Kendaraan tidak ditemukan." />
+        <EmptyState message="Kendaraan tidak ditemukan." illustration="no-results" />
       ) : (
         <VStack space="sm">
           {vehicles.data?.data.map((item) => (

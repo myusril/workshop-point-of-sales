@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| Status | WP8 manual WCAG 2.1 AA evidence; not a legal certification |
+| Status | WP8 manual WCAG 2.1 AA evidence plus WP9 re-audit; not a legal certification |
 | Date | 2026-12-08 |
-| Branch | `feat/wp8-ui-library-compliance` (working tree, not committed) |
-| Build | Disposable production Compose projects `wp8-a11y` (QA-1) and `wp8-qa2` (QA-2 re-verification), targets `web`, `migrate`, `tools`; Caddy `:80` on host ports 8090 and 8093 |
+| Branch | `feat/wp9-ui-docs-parity-undraw` (working tree, not committed) |
+| Build | Production Compose build on the WP9 branch with a disposable PostgreSQL 17 database and synthetic seed; same Lighthouse/manual method as WP8 |
 | Seed | One synthetic Owner + demo seed; `example.com` accounts only |
 | Tooling | Lighthouse 12.8.2 / Chrome 158.0.8127.108; Playwright 1.65.2 / Chrome for Testing 159.0.8154.6 |
-| Result | Lighthouse **8/8 ≥ 0.90**; structural/label/table/reflow checks pass; **A11Y-1–A11Y-4 fixed and re-verified, no open P2**; P3 residuals documented (§5) |
+| Result | Lighthouse **8/8 ≥ 0.90**; **35/35** WP9 manual checks pass; zero external `undraw.co` requests; P3 `heading-order` residual on `/reports` and transaction detail documented (§5) |
 
 > This audit records observed browser evidence on a disposable production build. It is not a
 > full WCAG conformance audit, a screen-reader certification, or legal advice. Dark-mode contrast
@@ -46,12 +46,33 @@
   repeated independently with Playwright on the production build, not taken from the builder.
 - No test threshold, Lighthouse rule, or lint rule was suppressed or weakened.
 
+### 1.1 WP9 re-audit (2026-12-08)
+
+- Branch `feat/wp9-ui-docs-parity-undraw` on a disposable production Compose build with a fresh
+  PostgreSQL 17 volume and synthetic Owner/seed. No repository `.env` or real personal data was used.
+- Lighthouse 12.8.2 / Chrome 158.0.8127.108 reran the same eight existing URLs in light mode with
+  mobile emulation and the Owner cookie header: **8/8 ≥ 0.90**, no suppressed audits. The
+  `heading-order` 0.98 residual remains on `/reports` and transaction detail; `/dashboard` is 1.00 after the banner `h2` fixed the prior h1→h3 order.
+- Manual Playwright checks passed **35/35** for the WP9 surfaces:
+  - **TeamSwitcher:** keyboard open/close, `aria-expanded`, one `aria-checked` active outlet,
+    Enter/Space selection, redirect, pending disabled state, focus return.
+  - **NavUser:** desktop `data-side="right"`, 390 `data-side="bottom"` (or Radix-flipped top when
+    the footer has no room), `align="end"`, theme/sign-out items, focus return.
+  - **Dashboard banner:** one `h1` then banner `h2`, distinct CTA names, 390 single-column and
+    1440 two-column layout, light and dark, no horizontal overflow.
+  - **POS `/transactions/new`:** catalogue→cart tab order, service/part add buttons, catalogue-first
+    stacking at 390, sticky checkout rail at 1440, light and dark, no page-level overflow.
+  - **unDraw:** eight local `/illustrations/*` assets return 200; decorative images use empty `alt`;
+    **zero requests to `undraw.co`** during the audit.
+- Dark-mode evidence in this re-audit is structural/behavioural only; colour contrast remains
+  unmeasured, as recorded in §6.
+
 ## 2. Lighthouse accessibility (QA-observed)
 
 | Page | Score | Residual |
 |---|---:|---|
 | `/login` | 1.00 | — |
-| `/dashboard` | 0.98 | `heading-order` |
+| `/dashboard` | 1.00 | — |
 | `/transactions` | 1.00 | — |
 | `/transactions/22e6fcea-d633-416e-9495-322ff6a0d73c` | 0.98 | `heading-order` |
 | `/purchasing/purchase-orders` | 1.00 | — |
@@ -90,14 +111,19 @@ same.
 | M15 | 200% reflow | **PASS** | At 640×450, `/transactions` and `/transactions/new` had `scrollWidth = clientWidth = 640`; no clipped critical control |
 | M16 | Sidebar keyboard and persistence | **PASS** | Trigger collapsed the desktop sidebar; reload kept `data-state="collapsed"`; `Ctrl+B` expanded it |
 | M17 | Outlet switch and RBAC navigation | **PASS** (covered by the aggregate Playwright suite) | Owner outlet form, role-filtered navigation, and cross-outlet `404` were exercised by the WP2/WP3/WP4/WP5 suites |
+| M18 | TeamSwitcher | **PASS** | “Ganti outlet” trigger opens at `data-side="bottom"`, exposes `aria-expanded`, exactly one `aria-checked="true"` outlet, keyboard Enter/Space selection, redirect, pending disabled state, and focus return; no `Select`/“Terapkan outlet” remains |
+| M19 | NavUser | **PASS** | Desktop menu `data-side="right"`; 390 menu `data-side="bottom"` (`align="end"`; Radix may flip to top when the footer has no room); “Ganti tema terang atau gelap” and sign-out items; `Escape` returns focus |
+| M20 | Dashboard banner | **PASS** | Page `h1` precedes banner `h2`; “Transaksi baru”/“Lihat laporan” have distinct accessible names; 390 single-column and 1440 two-column; light and dark; no page-level overflow; banner image has empty `alt` |
+| M21 | POS split-pane | **PASS** | Catalogue heading `h2` precedes cart region; Jasa/Suku cadang tabs with `ArrowRight`; add buttons named “Tambah {name} ke keranjang”; catalogue stacks before cart at 390 and the checkout rail is `position: sticky` at 1440; light and dark; no horizontal overflow |
+| M22 | unDraw assets | **PASS** | Eight local `/illustrations/*` responses 200; decorative images expose empty `alt`; **zero external requests to `undraw.co`** during the audit |
 
 ### Keyboard order observed
 
 | Surface | Order |
 |---|---|
 | `/login` | Email → Password → Show password → Submit |
-| `/dashboard` | Skip link → Outlet select → Switch outlet → Dashboard → Transactions → Customers → Inventory → Sales report links |
-| `/settings/outlets` | Outlet → Staf → Mekanik tabs; `ArrowRight` activates the next tab |
+| `/dashboard` | Skip link → Ganti outlet → Dashboard → Transactions → Customers → Inventory → Sales report links |
+| `/settings/outlets` | Outlet → Staf → Mekanik → Jasa tabs; `ArrowRight` activates the next tab |
 
 ## 4. Evidence commands
 
@@ -136,7 +162,7 @@ No open P2 accessibility findings remain.
 
 | ID | Severity | Finding | Status / evidence |
 |---|---|---|---|
-| A11Y-5 | **P3** | `CardTitle` renders `h3` directly under the page `h1`, so Lighthouse reports `heading-order` on `/dashboard`, `/reports`, and `/transactions/<id>` (0.98). Best-practice rule, threshold met | **Open / accepted.** QA-2 Lighthouse reproduces the same three nodes (“Aktivitas terbaru”, “Penjualan Harian”, “Baris transaksi”); not suppressed |
+| A11Y-5 | **P3** | `CardTitle` renders `h3` directly under the page `h1`, so Lighthouse reports `heading-order` on `/reports` and `/transactions/<id>` (0.98); `/dashboard` is 1.00 after the WP9 banner `h2`. Best-practice rule, threshold met | **Open / accepted.** QA-2 Lighthouse reproduces `/reports` and transaction detail (“Penjualan Harian”, “Baris transaksi”); not suppressed. The WP9 re-audit (2026-12-08) measured `/dashboard` 1.00 after the banner `h2` fixed the prior h1→h3 order; only `/reports` and transaction detail remain 0.98. |
 | A11Y-6 | P3 | Radix Select logged “Select is changing from uncontrolled to controlled” during the QA-1 Playwright run | **Not reproduced in QA-2.** 0 occurrences across the clean full 35-test Playwright gate (337.9 s) and the focused 13-check run. The A11Y fix pass did not change any Select source, so this is recorded as no longer observed, not as a root-cause fix |
 | A11Y-7 | P3 | The pinned sidebar Sheet keeps an English `sr-only` `SheetTitle` “Sidebar”; localizing it would edit official source | **Documented residual** in `docs/design/ui-library.md` → Known residuals. Not user-visible; the trigger’s own accessible name is localized |
 
@@ -181,3 +207,9 @@ fixed and independently re-verified on the production build by QA-2. Remaining r
 `heading-order` (A11Y-5, accepted) and the English `sr-only` Sheet title (A11Y-7, documented).
 The Select console warning (A11Y-6) was not reproduced in the clean gate. WP7’s open items
 (dark contrast, screen reader, 320/400%) remain open.
+
+**WP9 re-audit:** Lighthouse remained **8/8 ≥ 0.90** and **35/35** manual checks passed for the
+TeamSwitcher, NavUser, dashboard banner, POS split-pane (390/1440, light/dark), and unDraw asset
+usage; no external `undraw.co` request was observed. No new P2 finding was raised. The only score
+loss remains the accepted `heading-order` 0.98 residual on `/reports` and transaction detail (A11Y-5; dashboard 1.00 after banner `h2`); dark-mode contrast and
+screen-reader walkthrough remain unmeasured.

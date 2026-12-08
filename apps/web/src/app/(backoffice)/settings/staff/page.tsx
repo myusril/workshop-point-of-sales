@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { UserCog } from "lucide-react";
 import type { OutletRole } from "@workshop/contracts";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { formatDate } from "@/lib/format";
@@ -84,7 +83,6 @@ export default async function StaffSettingsPage({ searchParams }: { searchParams
 
       {page.data.length === 0 ? (
         <EmptyState
-          icon={UserCog}
           title={messages.settings.staff.emptyTitle}
           description={messages.settings.staff.emptyDescription}
           action={<StaffDialog roles={addRoles} />}
