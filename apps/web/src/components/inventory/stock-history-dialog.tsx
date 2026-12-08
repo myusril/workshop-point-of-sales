@@ -8,6 +8,7 @@ import { messages } from "@/lib/messages";
 import { cn } from "@/lib/utils";
 import { loadStockMovementsAction } from "@/app/(backoffice)/inventory/actions";
 import { StatusAlert } from "@/components/status-alert";
+import { TableAction } from "@/components/table-action";
 import { Button } from "@/components/ui/button";
 import { DialogShell } from "@/components/dialog-shell";
 import {
@@ -84,10 +85,9 @@ export function StockHistoryDialog({ row }: { row: StockRow }) {
 
   return (
     <>
-      <Button type="button" variant="ghost" size="sm" onClick={openHistory}>
-        <History className="size-4" aria-hidden />
+      <TableAction icon={History} onClick={openHistory}>
         {messages.inventory.stock.history}
-      </Button>
+      </TableAction>
       <DialogShell
         open={open}
         onOpenChange={onOpenChange}

@@ -14,6 +14,7 @@ import {
   TransactionStatusBadge,
 } from "@/components/transactions/transaction-status-badge";
 import { DashboardBanner } from "@/components/dashboard-banner";
+import { PageHeader } from "@/components/page-header";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: messages.dashboardPageTitle };
@@ -36,22 +37,18 @@ export default async function DashboardPage() {
       : null;
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1.5">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent-foreground">
-          {messages.dashboard.eyebrow}
-        </p>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          {messages.dashboard.title}
-        </h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {activeOutlet
+    <div className="min-w-0 space-y-6">
+      <PageHeader
+        eyebrow={messages.dashboard.eyebrow}
+        title={messages.dashboard.title}
+        description={
+          activeOutlet
             ? `${messages.dashboard.subtitle} Outlet ${activeOutlet.name}.`
             : user.isOwner
               ? messages.dashboard.noOutletsOwner
-              : messages.dashboard.noOutletsStaff}
-        </p>
-      </header>
+              : messages.dashboard.noOutletsStaff
+        }
+      />
 
       <DashboardBanner
         name={user.name}
@@ -89,8 +86,8 @@ export default async function DashboardPage() {
             </Card>
           </section>
 
-          <div className="grid gap-6 lg:grid-cols-3">
-            <Card className="min-w-0 lg:col-span-2">
+          <div className="grid gap-6 xl:grid-cols-3">
+            <Card className="min-w-0 xl:col-span-2">
               <CardHeader>
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div className="space-y-1.5">

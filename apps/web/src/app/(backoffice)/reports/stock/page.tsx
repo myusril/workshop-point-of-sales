@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { Package, TriangleAlert } from "lucide-react";
 import type { StockMovementReportRow, StockOnHandOutletRow } from "@workshop/contracts";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import {
@@ -24,10 +25,9 @@ import {
   OwnerOutletField,
   ReportError,
   ReportFilterPanel,
-  ReportKpi,
-  ReportKpiGrid,
   ReportRangeFields,
 } from "@/components/reports/report-controls";
+import { StatCard, StatGrid } from "@/components/stat-card";
 import {
   buildReportHref,
   parseReportRange,
@@ -161,7 +161,7 @@ export default async function StockReportPage({ searchParams }: { searchParams: 
 
   if (!context.activeOutlet) {
     return (
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <PageHeader
           eyebrow={messages.reports.eyebrow}
           title={messages.reports.nav.stock}
@@ -237,7 +237,7 @@ export default async function StockReportPage({ searchParams }: { searchParams: 
   };
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <PageHeader
         eyebrow={messages.reports.eyebrow}
         title={messages.reports.nav.stock}
@@ -296,16 +296,18 @@ export default async function StockReportPage({ searchParams }: { searchParams: 
       {report && report.data.view === "on-hand" ? (
         report.data.mode === "consolidated" ? (
           <>
-            <ReportKpiGrid>
-              <ReportKpi
+            <StatGrid>
+              <StatCard
                 label={messages.reports.stock.summary.partCount}
                 value={formatNumber(report.data.totals.partCount)}
+                icon={Package}
               />
-              <ReportKpi
+              <StatCard
                 label={messages.reports.stock.summary.lowStockCount}
                 value={formatNumber(report.data.totals.lowStockCount)}
+                icon={TriangleAlert}
               />
-            </ReportKpiGrid>
+            </StatGrid>
             <div className="space-y-3">
               <h2 className="text-base font-semibold">
                 {messages.reports.stock.consolidatedTitle}
@@ -358,16 +360,18 @@ export default async function StockReportPage({ searchParams }: { searchParams: 
           </>
         ) : (
           <>
-            <ReportKpiGrid>
-              <ReportKpi
+            <StatGrid>
+              <StatCard
                 label={messages.reports.stock.summary.partCount}
                 value={formatNumber(report.data.summary.partCount)}
+                icon={Package}
               />
-              <ReportKpi
+              <StatCard
                 label={messages.reports.stock.summary.lowStockCount}
                 value={formatNumber(report.data.summary.lowStockCount)}
+                icon={TriangleAlert}
               />
-            </ReportKpiGrid>
+            </StatGrid>
             <p className="text-sm text-muted-foreground">{messages.reports.stock.onHandHint}</p>
             {report.data.rows.length === 0 ? (
               <EmptyState

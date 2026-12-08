@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import type { TransactionListItem } from "@workshop/contracts";
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import { messages } from "@/lib/messages";
-import { Button } from "@/components/ui/button";
+import { TableAction } from "@/components/table-action";
 import {
   Table,
   TableBody,
@@ -76,11 +77,9 @@ export function TransactionTable({ transactions }: { transactions: TransactionLi
                 />
               </TableCell>
               <TableCell className="text-right">
-                <Button asChild variant="outline" size="sm">
-                  <Link href={`/transactions/${transaction.id}`}>
-                    {messages.transactions.list.open}
-                  </Link>
-                </Button>
+                <TableAction href={`/transactions/${transaction.id}`} icon={ArrowUpRight}>
+                  {messages.transactions.list.open}
+                </TableAction>
               </TableCell>
             </TableRow>
           );

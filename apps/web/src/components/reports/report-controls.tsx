@@ -6,7 +6,7 @@ import { apiErrorMessage } from "@/lib/api-errors";
 import { messages } from "@/lib/messages";
 import { StatusAlert } from "@/components/status-alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,7 +20,7 @@ import {
 
 export function ReportFilterPanel({ children }: { children: ReactNode }) {
   return (
-    <Card className="p-3">
+    <Card className="min-w-0 p-3">
       <form
         method="get"
         className="grid gap-3 md:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]"
@@ -121,40 +121,6 @@ export function ExportLink({ href, hint }: { href: string; hint?: string }) {
         {hint ?? messages.reports.common.exportHint}
       </p>
     </div>
-  );
-}
-
-export function ReportKpiGrid({ children }: { children: ReactNode }) {
-  return <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">{children}</div>;
-}
-
-export function ReportKpi({ label, value }: { label: string; value: string }) {
-  return (
-    <Card>
-      <CardHeader className="gap-1 p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {label}
-        </p>
-        <CardTitle className="text-xl tabular-nums">{value}</CardTitle>
-      </CardHeader>
-    </Card>
-  );
-}
-
-export function ReportSummary({ children }: { children: ReactNode }) {
-  return (
-    <Card className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-sm">
-      {children}
-    </Card>
-  );
-}
-
-export function ReportSummaryItem({ label, value }: { label: string; value: string }) {
-  return (
-    <p>
-      <span className="text-muted-foreground">{label}: </span>
-      <span className="font-medium tabular-nums">{value}</span>
-    </p>
   );
 }
 

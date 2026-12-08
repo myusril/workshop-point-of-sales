@@ -50,7 +50,7 @@ export default async function StaffSettingsPage({ searchParams }: { searchParams
 
   if (!context.activeOutlet) {
     return (
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <PageHeader
           eyebrow={messages.settings.eyebrow}
           title={messages.settings.staff.title}
@@ -71,7 +71,7 @@ export default async function StaffSettingsPage({ searchParams }: { searchParams
     : null;
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <PageHeader
         eyebrow={messages.settings.eyebrow}
         title={messages.settings.staff.title}
@@ -115,9 +115,9 @@ export default async function StaffSettingsPage({ searchParams }: { searchParams
                     <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">
                       {formatDate(membership.createdAt)}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="text-right">
                       {canManage ? (
-                        <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-start sm:justify-end">
+                        <div className="flex flex-nowrap items-center justify-end gap-2">
                           <StaffRoleForm membership={membership} roles={rowRoles} />
                           <ConfirmActionDialog
                             action={revokeStaffAction}
@@ -127,6 +127,7 @@ export default async function StaffSettingsPage({ searchParams }: { searchParams
                             triggerLabel={messages.settings.staff.revoke}
                             confirmLabel={messages.settings.staff.revokeConfirm}
                             triggerVariant="ghost"
+                            triggerIcon="ban"
                           />
                         </div>
                       ) : (

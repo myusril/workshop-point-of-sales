@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { ListChecks, Wallet } from "lucide-react";
 import type { RevenueLineTypeRow, RevenueMethodRow } from "@workshop/contracts";
 import { formatMoney as formatMoneyValue, parseMoney } from "@workshop/domain";
 import { getBackofficeContext } from "@/lib/backoffice-context";
@@ -18,10 +19,9 @@ import {
   ReportError,
   ReportFilterPanel,
   ReportRangeFields,
-  ReportSummary,
-  ReportSummaryItem,
   ShareBar,
 } from "@/components/reports/report-controls";
+import { StatCard, StatGrid } from "@/components/stat-card";
 import {
   buildReportHref,
   parseReportRange,
@@ -135,7 +135,7 @@ export default async function RevenueReportPage({ searchParams }: { searchParams
 
   if (!context.activeOutlet) {
     return (
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <PageHeader
           eyebrow={messages.reports.eyebrow}
           title={messages.reports.nav.revenue}
@@ -191,7 +191,7 @@ export default async function RevenueReportPage({ searchParams }: { searchParams
   const consolidated = guard.scope.mode === "consolidated";
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <PageHeader
         eyebrow={messages.reports.eyebrow}
         title={messages.reports.nav.revenue}
@@ -219,16 +219,18 @@ export default async function RevenueReportPage({ searchParams }: { searchParams
         </span>
       </p>
 
-      <ReportSummary>
-        <ReportSummaryItem
+      <StatGrid>
+        <StatCard
           label={messages.reports.revenue.totals.payments}
           value={formatMoney(report.totals.paymentTotal)}
+          icon={Wallet}
         />
-        <ReportSummaryItem
+        <StatCard
           label={messages.reports.revenue.totals.lines}
           value={formatMoney(report.totals.lineTotal)}
+          icon={ListChecks}
         />
-      </ReportSummary>
+      </StatGrid>
 
       {empty ? (
         <EmptyState

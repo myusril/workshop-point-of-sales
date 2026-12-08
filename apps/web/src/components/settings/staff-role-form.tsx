@@ -2,12 +2,13 @@
 
 import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { Check } from "lucide-react";
 import type { MembershipSummary, OutletRole } from "@workshop/contracts";
 import { IDLE_ACTION_STATE, type ActionState } from "@/lib/action-result";
 import { messages } from "@/lib/messages";
 import { updateStaffRoleAction } from "@/app/(backoffice)/settings/actions";
 import { FormFeedback } from "@/components/form-feedback";
-import { Button } from "@/components/ui/button";
+import { TableAction } from "@/components/table-action";
 import {
   Select,
   SelectContent,
@@ -52,9 +53,9 @@ export function StaffRoleForm({
             ))}
           </SelectContent>
         </Select>
-        <Button type="submit" variant="outline" size="sm" disabled={pending} aria-busy={pending}>
+        <TableAction type="submit" icon={Check} disabled={pending} pending={pending}>
           {pending ? messages.common.saving : messages.settings.staff.saveRole}
-        </Button>
+        </TableAction>
       </div>
       <FormFeedback state={state} />
     </form>

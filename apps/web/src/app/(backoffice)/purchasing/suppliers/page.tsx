@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Search, Truck } from "lucide-react";
+import { ArrowUpRight, Search, Truck } from "lucide-react";
 import { supplierStatusFilterSchema } from "@workshop/contracts";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { formatDate } from "@/lib/format";
@@ -11,6 +11,7 @@ import { AccessDenied } from "@/components/access-denied";
 import { EmptyState } from "@/components/empty-state";
 import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
+import { TableAction } from "@/components/table-action";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CursorPagination } from "@/components/cursor-pagination";
@@ -79,7 +80,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Se
   const filtered = q !== "" || status !== "active";
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <PageHeader
         eyebrow={messages.purchasing.eyebrow}
         title={messages.purchasing.suppliers.title}
@@ -94,7 +95,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Se
         }
       />
 
-      <Card className="p-0">
+      <Card className="min-w-0 p-0">
         <form
           method="get"
           role="search"
@@ -209,11 +210,9 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Se
                     {formatDate(supplier.updatedAt)}
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button asChild variant="outline" size="sm">
-                      <Link href={`/purchasing/suppliers/${supplier.id}`}>
-                        {messages.common.open}
-                      </Link>
-                    </Button>
+                    <TableAction href={`/purchasing/suppliers/${supplier.id}`} icon={ArrowUpRight}>
+                      {messages.common.open}
+                    </TableAction>
                   </TableCell>
                 </TableRow>
               ))}

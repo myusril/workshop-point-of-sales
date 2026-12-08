@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LoaderCircle, Plus } from "lucide-react";
+import { LoaderCircle, Pencil, Plus } from "lucide-react";
 import type { Part } from "@workshop/contracts";
 import { IDLE_ACTION_STATE, fieldError, type ActionState } from "@/lib/action-result";
 import { moneyInputValue } from "@/lib/format";
@@ -200,11 +200,19 @@ export function PartDialog({
 }: PartDialogProps) {
   const [open, setOpen] = useState(false);
   const label = triggerLabel ?? messages.inventory.catalogue.newPart;
+  const TriggerIcon = mode === "create" ? Plus : Pencil;
 
   return (
     <>
-      <Button type="button" variant={triggerVariant} onClick={() => setOpen(true)}>
-        {showIcon ? <Plus className="size-4" aria-hidden /> : null}
+      <Button
+        type="button"
+        variant={triggerVariant}
+        size={triggerVariant === "ghost" ? "sm" : "default"}
+        className={triggerVariant === "ghost" ? "h-8 min-h-8 px-2 font-medium" : undefined}
+        onClick={() => setOpen(true)}
+        data-table-action={triggerVariant === "ghost" ? "true" : undefined}
+      >
+        {showIcon ? <TriggerIcon className="size-4" aria-hidden /> : null}
         {label}
       </Button>
       <DialogShell

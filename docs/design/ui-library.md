@@ -58,7 +58,12 @@ hashes are SHA-256 of the committed file bytes. The guard verifies both.
 `DialogShell` (official Dialog), `StatusAlert` (official Alert), `ConfirmActionDialog`
 (official AlertDialog), `CursorPagination` (official Pagination), `UserMenu` (Avatar +
 DropdownMenu), `OutletSwitcher` (Select + Button), `SettingsNav`/`InventoryTabs` (Tabs),
-`AppShell` (Sidebar composition).
+`AppShell` (Sidebar composition), `PageHeader` (shared title/description/action alignment;
+actions stack below the title until `lg`), `StatCard`/`StatGrid` (shared metric tiles and
+responsive grid), `TableAction` (text + icon ghost row action). Index pages keep one rhythm:
+`PageHeader` → filter/toolbar card → stat grids → table/cards → pagination. Tables retain the
+official `Table` scroll container (`role="region"`, keyboard-focusable, `overflow-x-auto`);
+page containers are `min-w-0` so only the table scrolls at 390.
 
 ### Reference-only design input
 

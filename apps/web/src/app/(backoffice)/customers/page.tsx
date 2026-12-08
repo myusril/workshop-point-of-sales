@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Search } from "lucide-react";
+import { ArrowUpRight, Search } from "lucide-react";
 import type { Customer, RestrictedCustomer } from "@workshop/contracts";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { messages } from "@/lib/messages";
@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/empty-state";
 import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
 import { StatusAlert } from "@/components/status-alert";
+import { TableAction } from "@/components/table-action";
 import { Button } from "@/components/ui/button";
 import { CursorPagination } from "@/components/cursor-pagination";
 import { Card } from "@/components/ui/card";
@@ -68,7 +69,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
   });
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <PageHeader
         eyebrow={messages.customers.eyebrow}
         title={messages.customers.title}
@@ -89,7 +90,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
         <StatusAlert tone="info">{messages.customers.mechanicNotice}</StatusAlert>
       )}
 
-      <Card className="p-0">
+      <Card className="min-w-0 p-0">
         <form
           method="get"
           role="search"
@@ -187,9 +188,9 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
                       </>
                     ) : null}
                     <TableCell className="text-right">
-                      <Button asChild variant="outline" size="sm">
-                        <Link href={`/customers/${customer.id}`}>{messages.common.open}</Link>
-                      </Button>
+                      <TableAction href={`/customers/${customer.id}`} icon={ArrowUpRight}>
+                        {messages.common.open}
+                      </TableAction>
                     </TableCell>
                   </TableRow>
                 );

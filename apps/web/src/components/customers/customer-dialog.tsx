@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LoaderCircle, Plus } from "lucide-react";
+import { LoaderCircle, Pencil, Plus } from "lucide-react";
 import type { Customer } from "@workshop/contracts";
 import { IDLE_ACTION_STATE, fieldError, type ActionState } from "@/lib/action-result";
 import { messages } from "@/lib/messages";
@@ -184,16 +184,22 @@ export function CustomerDialog({
 }: CustomerDialogProps) {
   const [open, setOpen] = useState(false);
   const label = triggerLabel ?? messages.customers.newCustomer;
+  const TriggerIcon = mode === "create" ? Plus : Pencil;
 
   return (
     <>
       <Button
         type="button"
         variant={triggerVariant}
-        className={triggerClassName}
+        size={triggerVariant === "ghost" ? "sm" : "default"}
+        className={
+          triggerClassName ??
+          (triggerVariant === "ghost" ? "h-8 min-h-8 px-2 font-medium" : undefined)
+        }
         onClick={() => setOpen(true)}
+        data-table-action={triggerVariant === "ghost" ? "true" : undefined}
       >
-        {showIcon ? <Plus className="size-4" aria-hidden /> : null}
+        {showIcon ? <TriggerIcon className="size-4" aria-hidden /> : null}
         {label}
       </Button>
       <DialogShell

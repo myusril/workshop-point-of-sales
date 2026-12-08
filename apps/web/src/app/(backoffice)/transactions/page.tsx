@@ -62,7 +62,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
 
   if (!context.activeOutlet) {
     return (
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <PageHeader
           eyebrow={messages.transactions.eyebrow}
           title={messages.transactions.title}
@@ -107,7 +107,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   );
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <PageHeader
         eyebrow={messages.transactions.eyebrow}
         title={messages.transactions.title}

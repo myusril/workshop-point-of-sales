@@ -48,7 +48,7 @@ export default async function ServiceSettingsPage({
   const services = await listServicesForSettings(context.actor);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <PageHeader
         eyebrow={messages.settings.eyebrow}
         title={messages.settings.services.title}
@@ -93,13 +93,14 @@ export default async function ServiceSettingsPage({
                       : messages.settings.services.inactiveBadge}
                   </Badge>
                 </TableCell>
-                <TableCell>
-                  <div className="flex flex-wrap justify-end gap-1.5">
+                <TableCell className="text-right">
+                  <div className="flex flex-nowrap items-center justify-end gap-1">
                     <ServiceDialog
                       mode="edit"
                       service={service}
                       triggerLabel={messages.common.edit}
-                      triggerVariant="outline"
+                      triggerVariant="ghost"
+                      showIcon
                     />
                     <ConfirmActionDialog
                       action={setServiceActiveAction}
@@ -128,6 +129,7 @@ export default async function ServiceSettingsPage({
                           : messages.settings.services.activateConfirm
                       }
                       triggerVariant="ghost"
+                      triggerIcon={service.isActive ? "ban" : "power"}
                       confirmVariant={service.isActive ? "destructive" : "default"}
                     />
                   </div>
