@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { CalendarDays, ArrowUpRight, ReceiptText, Search, Wallet } from "lucide-react";
+import { CalendarDays, ArrowUpRight, ReceiptText, Wallet } from "lucide-react";
 import { agingQuerySchema, uuidSchema } from "@workshop/contracts";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
@@ -11,6 +11,12 @@ import { getPayablesAgingReport } from "@/server/services/reports/payables-aging
 import { listSuppliersPage } from "@/server/services/suppliers";
 import { AccessDenied } from "@/components/access-denied";
 import { EmptyState } from "@/components/empty-state";
+import {
+  FilterActions,
+  FilterSearchField,
+  FilterSelectField,
+  IndexFilterBar,
+} from "@/components/filters";
 import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
 import { TableAction } from "@/components/table-action";
@@ -27,16 +33,6 @@ import {
 } from "@/components/purchasing/status";
 import { Button } from "@/components/ui/button";
 import { CursorPagination } from "@/components/cursor-pagination";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -166,83 +162,66 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
         actions={<ExportLink href={exportHref} hint={messages.reports.aging.exportHint} />}
       />
 
-      <Card className="min-w-0 p-0">
-        <form method="get" role="search" className="grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-5">
-          {context.isOwner ? (
-            <div className="space-y-1.5">
-              <Label htmlFor="aging-outlet">{messages.reports.aging.selectorLabel}</Label>
-              <Select name="outletId" defaultValue={consolidated ? "all" : selectedOutletId}>
-                <SelectTrigger id="aging-outlet" className="h-10 w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{messages.reports.aging.consolidated}</SelectItem>
-                  {context.outlets.map((outlet) => (
-                    <SelectItem key={outlet.id} value={outlet.id}>
-                      {outlet.code} · {outlet.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          ) : null}
-          {!consolidated ? (
-            <div className="space-y-1.5">
-              <Label htmlFor="aging-search">{messages.purchasing.aging.searchLabel}</Label>
-              <Input
-                id="aging-search"
-                name="q"
-                type="search"
-                defaultValue={q}
-                maxLength={120}
-                placeholder={messages.purchasing.aging.searchPlaceholder}
-              />
-            </div>
-          ) : null}
-          <div className="space-y-1.5">
-            <Label htmlFor="aging-bucket">{messages.purchasing.aging.filterLabel}</Label>
-            <Select name="bucket" defaultValue={bucket}>
-              <SelectTrigger id="aging-bucket" className="h-10 w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{messages.purchasing.bucket.all}</SelectItem>
-                {bucketKeys.map((key) => (
-                  <SelectItem key={key} value={key}>
-                    {messages.purchasing.bucket[key]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="aging-supplier">{messages.purchasing.aging.supplier}</Label>
-            <Select name="supplierId" defaultValue={supplierId || undefined}>
-              <SelectTrigger id="aging-supplier" className="h-10 w-full">
-                <SelectValue placeholder={messages.purchasing.aging.supplierAll} />
-              </SelectTrigger>
-              <SelectContent>
-                {suppliers.data.map((supplier) => (
-                  <SelectItem key={supplier.id} value={supplier.id}>
-                    {supplier.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex items-end gap-2">
-            <Button type="submit" variant="outline">
-              <Search className="size-4" aria-hidden />
-              {messages.purchasing.aging.apply}
-            </Button>
-            {filtered ? (
-              <Button asChild variant="ghost">
-                <Link href="/purchasing/aging">{messages.common.reset}</Link>
-              </Button>
-            ) : null}
-          </div>
-        </form>
-      </Card>
+      <IndexFilterBar
+        label={messages.filters.label}
+        actions={
+          <FilterActions
+            applyLabel={messages.purchasing.aging.apply}
+            resetHref="/purchasing/aging"
+            showReset={filtered}
+          />
+        }
+      >
+        {context.isOwner ? (
+          <FilterSelectField
+            id="aging-outlet"
+            name="outletId"
+            label={messages.reports.aging.selectorLabel}
+            defaultValue={consolidated ? "all" : selectedOutletId}
+            options={[
+              { value: "all", label: messages.reports.aging.consolidated },
+              ...context.outlets.map((outlet) => ({
+                value: outlet.id,
+                label: `${outlet.code} · ${outlet.name}`,
+              })),
+            ]}
+          />
+        ) : null}
+        {!consolidated ? (
+          <FilterSearchField
+            id="aging-search"
+            name="q"
+            label={messages.purchasing.aging.searchLabel}
+            defaultValue={q}
+            placeholder={messages.purchasing.aging.searchPlaceholder}
+            className="md:col-span-2"
+          />
+        ) : null}
+        <FilterSelectField
+          id="aging-bucket"
+          name="bucket"
+          label={messages.purchasing.aging.filterLabel}
+          defaultValue={bucket}
+          options={[
+            { value: "all", label: messages.purchasing.bucket.all },
+            ...bucketKeys.map((key) => ({
+              value: key,
+              label: messages.purchasing.bucket[key],
+            })),
+          ]}
+        />
+        <FilterSelectField
+          id="aging-supplier"
+          name="supplierId"
+          label={messages.purchasing.aging.supplier}
+          defaultValue={supplierId || undefined}
+          placeholder={messages.purchasing.aging.supplierAll}
+          options={suppliers.data.map((supplier) => ({
+            value: supplier.id,
+            label: supplier.name,
+          }))}
+        />
+      </IndexFilterBar>
 
       <StatGrid>
         <StatCard

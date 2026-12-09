@@ -20,13 +20,13 @@ import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
 import {
   ExportLink,
-  FilterActions,
   LowStockField,
   OwnerOutletField,
   ReportError,
   ReportFilterPanel,
   ReportRangeFields,
 } from "@/components/reports/report-controls";
+import { FilterActions } from "@/components/filters";
 import { StatCard, StatGrid } from "@/components/stat-card";
 import {
   buildReportHref,
@@ -272,19 +272,24 @@ export default async function StockReportPage({ searchParams }: { searchParams: 
         </Button>
       </nav>
 
-      <ReportFilterPanel>
+      <ReportFilterPanel
+        actions={
+          <FilterActions
+            applyLabel={messages.reports.common.apply}
+            resetHref={
+              view.value === "movements" ? "/reports/stock?view=movements" : "/reports/stock"
+            }
+            resetLabel={messages.reports.common.reset}
+            showReset={filtered}
+          />
+        }
+      >
         <input type="hidden" name="view" value={view.value} />
         {context.isOwner ? (
           <OwnerOutletField outlets={context.outlets} value={outlet.outletId} />
         ) : null}
         <ReportRangeFields from={range.from} to={range.to} />
         {view.value === "on-hand" ? <LowStockField checked={lowStock.value} /> : null}
-        <FilterActions
-          resetHref={
-            view.value === "movements" ? "/reports/stock?view=movements" : "/reports/stock"
-          }
-          filtered={filtered}
-        />
       </ReportFilterPanel>
 
       {unsupported ? (

@@ -34,6 +34,11 @@ export const messages = {
     notAvailable: "—",
     dismiss: "Tutup pesan",
   },
+  filters: {
+    label: "Filter data",
+    reportLabel: "Filter laporan",
+    options: "Opsi",
+  },
   login: {
     title: "Masuk ke back office",
     subtitle: "Gunakan akun staf yang diberikan oleh Owner.",

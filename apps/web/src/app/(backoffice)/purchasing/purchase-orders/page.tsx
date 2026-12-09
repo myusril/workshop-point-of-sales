@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowUpRight, ClipboardList, Search } from "lucide-react";
+import { ArrowUpRight, ClipboardList } from "lucide-react";
 import { purchaseOrderStatusFilterSchema, uuidSchema } from "@workshop/contracts";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -10,6 +10,13 @@ import { listPurchaseOrdersPage } from "@/server/services/purchase-orders";
 import { listSuppliersPage } from "@/server/services/suppliers";
 import { AccessDenied } from "@/components/access-denied";
 import { EmptyState } from "@/components/empty-state";
+import {
+  FilterActions,
+  FilterDatePair,
+  FilterSearchField,
+  FilterSelectField,
+  IndexFilterBar,
+} from "@/components/filters";
 import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
 import { TableAction } from "@/components/table-action";
@@ -17,16 +24,6 @@ import { PurchaseOrderStatusBadge } from "@/components/purchasing/status";
 import { StatusAlert } from "@/components/status-alert";
 import { Button } from "@/components/ui/button";
 import { CursorPagination } from "@/components/cursor-pagination";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -130,75 +127,61 @@ export default async function PurchaseOrdersPage({ searchParams }: { searchParam
         }
       />
 
-      <Card className="min-w-0 p-0">
-        <form
-          method="get"
-          role="search"
-          className="grid gap-3 p-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_auto]"
-        >
-          <div className="space-y-1.5">
-            <Label htmlFor="po-search">{messages.purchasing.orders.searchLabel}</Label>
-            <Input
-              id="po-search"
-              name="q"
-              type="search"
-              defaultValue={q}
-              maxLength={120}
-              placeholder={messages.purchasing.orders.searchPlaceholder}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="po-status">{messages.purchasing.orders.filters.status}</Label>
-            <Select name="status" defaultValue={status}>
-              <SelectTrigger id="po-status" className="h-10 w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{messages.purchasing.orders.filters.statusAll}</SelectItem>
-                <SelectItem value="ordered">{messages.purchasing.status.ordered}</SelectItem>
-                <SelectItem value="partially_received">
-                  {messages.purchasing.status.partially_received}
-                </SelectItem>
-                <SelectItem value="received">{messages.purchasing.status.received}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="po-supplier">{messages.purchasing.orders.filters.supplier}</Label>
-            <Select name="supplierId" defaultValue={supplierId || undefined}>
-              <SelectTrigger id="po-supplier" className="h-10 w-full">
-                <SelectValue placeholder={messages.purchasing.orders.filters.supplierAll} />
-              </SelectTrigger>
-              <SelectContent>
-                {suppliers.data.map((supplier) => (
-                  <SelectItem key={supplier.id} value={supplier.id}>
-                    {supplier.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="po-from">{messages.purchasing.orders.filters.from}</Label>
-            <Input id="po-from" name="from" type="date" defaultValue={rawFrom} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="po-to">{messages.purchasing.orders.filters.to}</Label>
-            <Input id="po-to" name="to" type="date" defaultValue={rawTo} />
-          </div>
-          <div className="flex items-end gap-2">
-            <Button type="submit" variant="outline">
-              <Search className="size-4" aria-hidden />
-              {messages.purchasing.orders.filters.apply}
-            </Button>
-            {filtered || rangeInvalid ? (
-              <Button asChild variant="ghost">
-                <Link href="/purchasing/purchase-orders">{messages.common.reset}</Link>
-              </Button>
-            ) : null}
-          </div>
-        </form>
-      </Card>
+      <IndexFilterBar
+        label={messages.filters.label}
+        actions={
+          <FilterActions
+            applyLabel={messages.purchasing.orders.filters.apply}
+            resetHref="/purchasing/purchase-orders"
+            showReset={filtered || rangeInvalid}
+          />
+        }
+      >
+        <FilterSearchField
+          id="po-search"
+          name="q"
+          label={messages.purchasing.orders.searchLabel}
+          defaultValue={q}
+          placeholder={messages.purchasing.orders.searchPlaceholder}
+          className="md:col-span-2"
+        />
+        <FilterSelectField
+          id="po-status"
+          name="status"
+          label={messages.purchasing.orders.filters.status}
+          defaultValue={status}
+          options={[
+            { value: "all", label: messages.purchasing.orders.filters.statusAll },
+            { value: "ordered", label: messages.purchasing.status.ordered },
+            {
+              value: "partially_received",
+              label: messages.purchasing.status.partially_received,
+            },
+            { value: "received", label: messages.purchasing.status.received },
+          ]}
+        />
+        <FilterSelectField
+          id="po-supplier"
+          name="supplierId"
+          label={messages.purchasing.orders.filters.supplier}
+          defaultValue={supplierId || undefined}
+          placeholder={messages.purchasing.orders.filters.supplierAll}
+          options={suppliers.data.map((supplier) => ({
+            value: supplier.id,
+            label: supplier.name,
+          }))}
+        />
+        <FilterDatePair
+          fromId="po-from"
+          toId="po-to"
+          fromName="from"
+          toName="to"
+          fromLabel={messages.purchasing.orders.filters.from}
+          toLabel={messages.purchasing.orders.filters.to}
+          from={rawFrom}
+          to={rawTo}
+        />
+      </IndexFilterBar>
 
       {rangeInvalid ? (
         <StatusAlert tone="error">{messages.purchasing.orders.filters.dateRange}</StatusAlert>

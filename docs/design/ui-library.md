@@ -59,7 +59,13 @@ hashes are SHA-256 of the committed file bytes. The guard verifies both.
 (official AlertDialog), `CursorPagination` (official Pagination), `UserMenu` (Avatar +
 DropdownMenu), `OutletSwitcher` (Select + Button), `SettingsNav`/`InventoryTabs` (Tabs),
 `AppShell` (Sidebar composition), `PageHeader` (shared title/description/action alignment;
-actions stack below the title until `lg`), `StatCard`/`StatGrid` (shared metric tiles and
+actions stack below the title until `lg`), `IndexFilterBar` (shared filter panel: one
+`form[role="search"]` inside a full-width Card, persistent field labels, 40 px controls,
+1/2/3/4 field tracks at 390/768/1024/1440, search spanning two tracks where present, and a
+footer with primary Apply plus ghost Reset), with `FilterField`, `FilterSearchField`,
+`FilterSelectField`, `FilterDatePair`, `FilterCheckboxField`, and `FilterActions`, used by
+transactions, customers, inventory, purchasing, and reports; no page-local filter grid,
+`auto-fit` field track, or bottom-aligned checkbox remains. `StatCard`/`StatGrid` (shared metric tiles and
 responsive grid), `TableAction` (text + icon ghost row action). `/pos` uses a POS variant of
 `AppShell`: `PosShell` renders a compact topbar (brand/POS `h1`, outlet switcher, date, one
 catalogue search, cart indicator, user menu, secondary Backoffice link) and a mobile menu
@@ -69,7 +75,11 @@ transaction details disclosure, sticky totals and Bayar), and `PosWorkspaceProvi
 single search/tab/cart state. These are app compositions built from the pinned primitives; no
 new `components/ui` file, runtime dependency, or reference-template asset was added. Index
 pages keep one rhythm:
-`PageHeader` → filter/toolbar card → stat grids → table/cards → pagination. Tables retain the
+`PageHeader` → shared `IndexFilterBar` → stat grids → table/cards → pagination. The filter
+panel is the only source of filter-field grid classes; pages compose fields and a footer,
+never their own form or action cell. `FilterSelectField` raises the pinned trigger to the
+shared 40 px control height with the call-site class `data-[size=default]:h-10`; the vendored
+`select.tsx` source is unchanged. Tables retain the
 official `Table` scroll container (`role="region"`, keyboard-focusable, `overflow-x-auto`);
 page containers are `min-w-0` so only the table scrolls at 390.
 

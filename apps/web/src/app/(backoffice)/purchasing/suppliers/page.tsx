@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowUpRight, Search, Truck } from "lucide-react";
+import { ArrowUpRight, Truck } from "lucide-react";
 import { supplierStatusFilterSchema } from "@workshop/contracts";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { formatDate } from "@/lib/format";
@@ -9,22 +9,18 @@ import { messages } from "@/lib/messages";
 import { listSuppliersPage } from "@/server/services/suppliers";
 import { AccessDenied } from "@/components/access-denied";
 import { EmptyState } from "@/components/empty-state";
+import {
+  FilterActions,
+  FilterSearchField,
+  FilterSelectField,
+  IndexFilterBar,
+} from "@/components/filters";
 import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
 import { TableAction } from "@/components/table-action";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CursorPagination } from "@/components/cursor-pagination";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -95,49 +91,36 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Se
         }
       />
 
-      <Card className="min-w-0 p-0">
-        <form
-          method="get"
-          role="search"
-          className="flex flex-col gap-2 p-3 sm:flex-row sm:items-end"
-        >
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <Label htmlFor="supplier-search">{messages.purchasing.suppliers.searchLabel}</Label>
-            <Input
-              id="supplier-search"
-              name="q"
-              type="search"
-              defaultValue={q}
-              maxLength={120}
-              placeholder={messages.purchasing.suppliers.searchPlaceholder}
-            />
-          </div>
-          <div className="space-y-1.5 sm:w-48">
-            <Label htmlFor="supplier-status">{messages.purchasing.suppliers.statusLabel}</Label>
-            <Select name="status" defaultValue={status}>
-              <SelectTrigger id="supplier-status" className="h-10 w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="active">{messages.common.active}</SelectItem>
-                <SelectItem value="inactive">{messages.common.inactive}</SelectItem>
-                <SelectItem value="all">{messages.purchasing.suppliers.statusAll}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex gap-2">
-            <Button type="submit" variant="outline">
-              <Search className="size-4" aria-hidden />
-              {messages.common.search}
-            </Button>
-            {filtered ? (
-              <Button asChild type="button" variant="ghost">
-                <Link href="/purchasing/suppliers">{messages.common.reset}</Link>
-              </Button>
-            ) : null}
-          </div>
-        </form>
-      </Card>
+      <IndexFilterBar
+        label={messages.filters.label}
+        actions={
+          <FilterActions
+            applyLabel={messages.common.search}
+            resetHref="/purchasing/suppliers"
+            showReset={filtered}
+          />
+        }
+      >
+        <FilterSearchField
+          id="supplier-search"
+          name="q"
+          label={messages.purchasing.suppliers.searchLabel}
+          defaultValue={q}
+          placeholder={messages.purchasing.suppliers.searchPlaceholder}
+          className="md:col-span-2"
+        />
+        <FilterSelectField
+          id="supplier-status"
+          name="status"
+          label={messages.purchasing.suppliers.statusLabel}
+          defaultValue={status}
+          options={[
+            { value: "active", label: messages.common.active },
+            { value: "inactive", label: messages.common.inactive },
+            { value: "all", label: messages.purchasing.suppliers.statusAll },
+          ]}
+        />
+      </IndexFilterBar>
 
       {page.data.length === 0 ? (
         filtered ? (

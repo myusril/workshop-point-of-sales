@@ -126,6 +126,34 @@
   was suppressed. The WP8/WP9 `heading-order` residual on `/reports` and transaction detail
   remains unchanged.
 
+### 1.5 WP13 shared index filter bar re-audit (2026-12-09)
+
+- Branch `feat/wp13-index-filter-layout`, base `e6deccc`, fresh disposable PostgreSQL 17,
+  synthetic global-setup fixtures only. No colour or token changed. Lighthouse 12.8.2 reran all
+  eight URLs at **8/8 ≥0.90**; only the documented A11Y-5 `heading-order` residual remains on
+  `/reports` and transaction detail (0.98), with no new audit failure.
+- New `e2e/wp13-index-filter-bar.spec.ts` **11/11**: 13 filter routes (transactions, customers,
+  inventory catalogue/stock, purchasing suppliers/POs/payables/aging, reports
+  daily-sales/revenue/stock/void-log/mechanic-workload) at **390×844**, **768×1024**,
+  **1024×768**, and **1440×900**, light and dark, plus 640×450 light/dark for 200% reflow.
+- Per route the spec asserts: one visible `form[role="search"]` with a non-empty
+  `aria-label`; computed field tracks exactly 1/2/3/4 at the four widths (one column at 200%);
+  every visible search/date/select/checkbox control is **40 px ± 1**; every control is
+  label-associated and ids are unique inside the bar; fields never overlap or exceed the bar;
+  the search field spans wider than select tracks where both exist; `documentElement`/`body`
+  `scrollWidth` ≤ viewport + 1; the action footer sits below the fields with primary Apply
+  first and ghost Reset second, right-aligned at ≥640 and full-width stacked at 390; and the
+  first control shows a focus ring.
+- Apply/Reset behavior: filling search where present (reports submit their default range)
+  changes the query string, reveals Reset, and Reset returns exactly to the href declared on
+  the link. Preserved for all 13 routes.
+- Checkbox label: clicking “Tampilkan nonaktif” checks `#inventory-include-inactive`.
+- Filter-bar screenshots for Founder visual review: 78 captures (13 routes × 390/768/1440 ×
+  light/dark) outside the repository; not committed.
+- Full aggregate on the fresh database: Playwright **73/73** (62 existing + 11 WP13);
+  typecheck, lint, format check, and UI guard 0 violations + 10/10 fixtures green. No threshold
+  or rule was suppressed.
+
 ## 2. Lighthouse accessibility (QA-observed)
 
 | Page | Score | Residual |
@@ -175,6 +203,7 @@ same.
 | M20 | Dashboard banner | **PASS** | Page `h1` precedes banner `h2`; “Transaksi baru”/“Lihat laporan” have distinct accessible names; 390 single-column and 1440 two-column; light and dark; no page-level overflow; banner image has empty `alt` |
 | M21 | POS split-pane | **PASS** | Catalogue heading `h2` precedes cart region; Sparepart/Jasa card-grid tabs with `ArrowRight`; add buttons named “Tambah {name} ke keranjang” and ≥44 px; cards render 2 columns at 390 and 4 at 1440; catalogue stacks before cart at 390 and the checkout rail is `position: sticky` at 1440; light and dark; no horizontal overflow |
 | M22 | unDraw assets | **PASS** | Eight local `/illustrations/*` responses 200; decorative images expose empty `alt`; **zero external requests to `undraw.co`** during the audit |
+| M23 | Shared index filter bar | **PASS** | 13 routes: one `form[role="search"]`/Card, 1/2/3/4 field tracks at 390/768/1024/1440 and one column at 640 (200% reflow), 40 px labelled controls, no field overlap or page overflow, footer Apply/Reset right-aligned at ≥640 and stacked at 390, focus ring visible, checkbox label toggles the filter; Apply changes the query and Reset returns to the declared href |
 
 ### Keyboard order observed
 
