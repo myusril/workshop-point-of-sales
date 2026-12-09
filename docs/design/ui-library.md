@@ -84,6 +84,14 @@ shared 40 px control height with the call-site class `data-[size=default]:h-10`;
 official `Table` scroll container (`role="region"`, keyboard-focusable, `overflow-x-auto`);
 page containers are `min-w-0` so only the table scrolls at 390.
 
+`/dashboard` is the banner-first exception: it keeps one `sr-only` `h1` and uses
+`DashboardBanner` as the visible header, then a shared `StatGrid` summary (one column at 390,
+two at 768, four at 1440) before the activity/outlet panels. There is no `PageHeader` there.
+Light primary/default buttons use `--primary: 28 90% 32%` with white
+`--primary-foreground` (browser-computed 6.08:1 at rest, 4.95:1 on the `primary/90` hover
+surface); `--ring`, `--sidebar-primary`, and `--sidebar-ring` use the same copper-amber.
+Dark-theme primary tokens are unchanged.
+
 ### Reference-only design input
 
 The Dreamspos `food-pos/html/template/pos.html` template was consulted for POS information architecture and visual layout only, including the WP12 workspace redesign. No HTML, CSS, JavaScript, Bootstrap, images, or other template assets were copied or added as dependencies; `/pos` is composed only from the pinned shadcn/ui primitives and project tokens.

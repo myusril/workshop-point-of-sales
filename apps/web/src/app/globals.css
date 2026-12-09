@@ -54,10 +54,10 @@
   --popover: 0 0% 100%;
   --popover-foreground: 222 47% 11%;
 
-  /* Amber is the accent, never a text colour on white. Primary buttons use
-     dark ink on amber to stay above WCAG AA at every size. */
-  --primary: 34 100% 42%;
-  --primary-foreground: 24 30% 9%;
+  /* Amber is the accent. Primary actions use a copper-amber surface with white
+     ink so normal-size text stays above WCAG AA (6.08:1 at this token pair). */
+  --primary: 28 90% 32%;
+  --primary-foreground: 0 0% 100%;
 
   --secondary: 210 40% 96%;
   --secondary-foreground: 222 47% 11%;
@@ -73,7 +73,7 @@
 
   --border: 214 32% 88%;
   --input: 215 16% 56%;
-  --ring: 32 95% 38%;
+  --ring: 28 90% 32%;
 
   /* Brand surface used by the sign-in panel; stays dark in both themes. */
   --panel: 222 47% 10%;
@@ -82,12 +82,12 @@
 
   --sidebar: 210 40% 98%;
   --sidebar-foreground: 222 47% 11%;
-  --sidebar-primary: 34 100% 42%;
-  --sidebar-primary-foreground: 24 30% 9%;
+  --sidebar-primary: 28 90% 32%;
+  --sidebar-primary-foreground: 0 0% 100%;
   --sidebar-accent: 38 100% 94%;
   --sidebar-accent-foreground: 28 75% 21%;
   --sidebar-border: 214 32% 88%;
-  --sidebar-ring: 32 95% 38%;
+  --sidebar-ring: 28 90% 32%;
 }
 
 .dark {

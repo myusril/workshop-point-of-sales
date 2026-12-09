@@ -175,6 +175,40 @@
   `/settings/outlets` is **1.00**, and only the documented A11Y-5 `heading-order` residual
   remains on `/reports` and transaction detail (0.98). No new audit failure.
 
+### 1.7 WP15 dashboard summary and light primary contrast (2026-12-09)
+
+- Branch `feat/wp15-dashboard-stats-primary-buttons`, base `e2054ce`; disposable PostgreSQL 17
+  dev server with synthetic global-setup fixtures only. No API, schema, domain, payment, stock,
+  mobile, or service-catalogue change.
+- `/dashboard` removes the visible `PageHeader` title/subtitle. The banner is the first visual
+  block; heading order is one **sr-only `h1`** (“Dasbor”), the banner `h2`, a “Ringkasan hari
+  ini” `h2`, then the existing activity/outlet `h3` panels. There is no second visible title and
+  no `[data-slot='page-header']`.
+- The stat summary uses the shared `StatCard`/`StatGrid`: **1 column at 390**, **2 at 768**, and
+  **4 at 1440**, equal-height cards with tabular values. Owner/Admin see final sales, final
+  transaction count, average ticket, and outstanding supplier payables; Cashier sees the same
+  financial trio plus low-stock count; Mechanic sees only self labour-line count and quantity,
+  with no `Rp` totals. Data comes from the existing daily-sales, aging, stock, and
+  mechanic-workload services for the active outlet, using the Jakarta calendar day and the
+  final/void rules already frozen by reports.
+- Light primary tokens are `--primary: 28 90% 32%` with `--primary-foreground: 0 0% 100%`;
+  `--ring`, `--sidebar-primary`, and `--sidebar-ring` use the same copper-amber. The browser
+  computed **6.08:1** for white on the resting primary and **4.95:1** for the `primary/90` hover
+  surface composited on white. Dark-theme primary tokens are unchanged.
+- New `e2e/wp15-dashboard-stats-primary-buttons.spec.ts` **4/4**: hidden single `h1`/banner-first
+  hierarchy, no visible `PageHeader`, 1/2/4 columns at 390/768/1440 light/dark, role-aware cards,
+  and white primary text at ≥4.5:1 on dashboard, settings, and POS samples. WP9’s dashboard
+  heading assertion now expects the sr-only title; WP11 accepts the banner-first dashboard and
+  scans visible stat grids. The existing WP3 transactions loading-state E2E now holds
+  `service_transactions` in a test-only lock while the streamed loading shell is visible, then
+  releases it; no production route or query changed.
+- Four dashboard screenshots (390/1440 × light/dark) were captured outside the repository for
+  Founder visual review; not committed. Lighthouse was not rerun; the primary contrast evidence
+  above is browser-computed rather than a Lighthouse colour audit.
+- Full aggregate on the fresh database: Playwright **78/78**; `npm run typecheck`, `npm run lint`,
+  `npm run format:check`, and `npm run ui:guard` green (0 violations + 10/10 fixtures). No
+  threshold or rule was suppressed.
+
 ## 2. Lighthouse accessibility (QA-observed)
 
 | Page | Score | Residual |
@@ -193,7 +227,7 @@ QA-2 reran all eight URLs after the A11Y-1–A11Y-4 fixes with the same Lighthou
 with `/settings/outlets` improved from **0.95 → 1.00**. `aria-valid-attr-value` no longer fails
 on any audited URL because every Tabs trigger’s `aria-controls` now resolves. All eight URLs met
 the threshold; findings were not suppressed. The only remaining score loss is `heading-order`
-(A11Y-5, P3): `CardTitle` renders `h3` under an `h1` on `/dashboard`, `/reports`, and
+(A11Y-5, P3): `CardTitle` renders `h3` under an `h1` on `/reports` and
 `/transactions/<id>`. QA-2’s fresh seed produced its own detail id
 (`/transactions/73409b93-af70-4d69-a543-2b1b35be3694`); the audited template and score are the
 same.

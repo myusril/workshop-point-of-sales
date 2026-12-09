@@ -123,6 +123,9 @@ test.describe("WP8 UI library behaviour", () => {
   test("inventory Tabs expose a target for every aria-controls", async ({ page }) => {
     for (const path of ["/inventory?view=katalog", "/inventory?view=stok"]) {
       await page.goto(path);
+      // The route streams its loading boundary; wait for the Tabs control
+      // before reading the full tab list.
+      await expect(page.getByRole("tab").first()).toBeVisible();
       const tabs = await page.getByRole("tab").all();
       expect(tabs.length).toBeGreaterThan(0);
       for (const tab of tabs) {

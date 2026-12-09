@@ -91,7 +91,11 @@ test.describe("WP9 shadcn shell and unDraw parity", () => {
         expect(await page.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(
           colorScheme === "dark",
         );
-        await expect(page.getByRole("heading", { level: 1, name: "Dasbor" })).toBeVisible();
+        await expect(page.getByRole("heading", { level: 1, name: "Dasbor" })).toHaveCount(1);
+        await expect(page.getByRole("heading", { level: 1, name: "Dasbor" })).toHaveClass(
+          /sr-only/,
+        );
+        await expect(page.locator("[data-slot='page-header']")).toHaveCount(0);
         const heading = page.getByRole("heading", {
           level: 2,
           name: /Selamat datang, Owner E2E/,

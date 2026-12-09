@@ -1,12 +1,36 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Building, Check, Plus, ReceiptText, ShieldCheck } from "lucide-react";
+import {
+  Building,
+  Check,
+  ClipboardList,
+  Package,
+  Plus,
+  ReceiptText,
+  ShieldCheck,
+  Truck,
+  Wallet,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
+import {
+  formatMoney as formatMoneyDecimal,
+  parseMoney,
+  roundHalfUpDiv,
+  type Actor,
+} from "@workshop/domain";
 import { messages } from "@/lib/messages";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import { formatTaxRate, formatToday } from "@/lib/display";
 import { getBackofficeContext } from "@/lib/backoffice-context";
+import { getAgingReport, jakartaToday } from "@/server/services/aging";
+import { getDailySalesReport } from "@/server/services/reports/daily-sales";
+import { getMechanicWorkloadReport } from "@/server/services/reports/mechanic-workload";
+import { listStockPage } from "@/server/services/stock";
 import { listTransactionsPage } from "@/server/services/transactions";
+import { guardReport, loadReport } from "@/components/reports/guard";
+import { StatCard, StatGrid } from "@/components/stat-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -14,10 +38,85 @@ import {
   TransactionStatusBadge,
 } from "@/components/transactions/transaction-status-badge";
 import { DashboardBanner } from "@/components/dashboard-banner";
-import { PageHeader } from "@/components/page-header";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: messages.dashboardPageTitle };
+
+type DashboardStat = {
+  label: string;
+  value: string;
+  hint?: string;
+  icon: LucideIcon;
+  href?: string;
+};
+
+async function loadTodaySales(actor: Actor, outletId: string, today: string) {
+  const guard = await guardReport(actor, "daily-sales", outletId);
+  if (!guard.ok) return null;
+  const result = await loadReport(() =>
+    getDailySalesReport(guard.scope, {
+      outletId,
+      from: today,
+      to: today,
+      includeVoid: false,
+    }),
+  );
+  return result.ok ? result.value : null;
+}
+
+async function loadOutstandingPayables(actor: Actor, outletId: string) {
+  try {
+    const report = await getAgingReport(actor, outletId, { limit: 1, bucket: "all" });
+    return {
+      outstanding: report.data.totalOutstanding,
+      payableCount: report.data.totalPayables,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function countLowStockParts(actor: Actor, outletId: string): Promise<number | null> {
+  try {
+    let count = 0;
+    let cursor: string | undefined;
+    do {
+      const page = await listStockPage(actor, outletId, {
+        limit: 100,
+        cursor,
+        lowStock: true,
+      });
+      count += page.data.length;
+      cursor = page.nextCursor;
+    } while (cursor);
+    return count;
+  } catch {
+    return null;
+  }
+}
+
+async function loadTodayMechanicWork(actor: Actor, outletId: string, today: string) {
+  const guard = await guardReport(actor, "mechanic-workload", outletId);
+  if (!guard.ok) return null;
+  const result = await loadReport(() =>
+    getMechanicWorkloadReport(actor, guard.scope, {
+      outletId,
+      from: today,
+      to: today,
+      includeVoid: false,
+      limit: 1,
+    }),
+  );
+  if (!result.ok || result.value.data.mode !== "self") return null;
+  return result.value.data.summary;
+}
+
+function averageTicket(total: string, transactionCount: number): string | null {
+  if (transactionCount <= 0) return null;
+  return formatMoney(
+    formatMoneyDecimal(roundHalfUpDiv(parseMoney(total), BigInt(transactionCount))),
+  );
+}
 
 export default async function DashboardPage() {
   const context = await getBackofficeContext();
@@ -27,28 +126,121 @@ export default async function DashboardPage() {
   const canTransact =
     context.role === "owner" || context.role === "admin" || context.role === "cashier";
   const canViewReports = context.role !== "staff";
-  const recent =
+  const canViewFinancialStats = canTransact;
+  const isAdminScope = context.role === "owner" || context.role === "admin";
+  const today = jakartaToday();
+
+  const [recent, todaySales, payables, lowStockCount, mechanicWork] = await Promise.all([
     activeOutlet && canTransact
-      ? await listTransactionsPage(context.actor, activeOutlet.id, {
+      ? listTransactionsPage(context.actor, activeOutlet.id, {
           limit: 5,
           status: "all",
           paymentStatus: "all",
         })
-      : null;
+      : null,
+    activeOutlet && canViewFinancialStats
+      ? loadTodaySales(context.actor, activeOutlet.id, today)
+      : null,
+    activeOutlet && isAdminScope ? loadOutstandingPayables(context.actor, activeOutlet.id) : null,
+    activeOutlet && context.role === "cashier"
+      ? countLowStockParts(context.actor, activeOutlet.id)
+      : null,
+    activeOutlet && context.role === "mechanic"
+      ? loadTodayMechanicWork(context.actor, activeOutlet.id, today)
+      : null,
+  ]);
+
+  const stats: DashboardStat[] = [];
+  if (todaySales) {
+    const transactionCount = todaySales.totals.transactionCount;
+    const average = averageTicket(todaySales.totals.total, transactionCount);
+    stats.push(
+      {
+        label: messages.dashboard.stats.revenue,
+        value: formatMoney(todaySales.totals.total),
+        hint:
+          transactionCount === 0
+            ? messages.dashboard.stats.revenueEmptyHint
+            : messages.dashboard.stats.revenueHint,
+        icon: Wallet,
+        href: `/reports/daily-sales?from=${today}&to=${today}`,
+      },
+      {
+        label: messages.dashboard.stats.transactions,
+        value: formatNumber(transactionCount),
+        hint:
+          transactionCount === 0
+            ? messages.dashboard.stats.transactionsEmptyHint
+            : messages.dashboard.stats.transactionsHint,
+        icon: ReceiptText,
+        href: "/transactions",
+      },
+      {
+        label: messages.dashboard.stats.averageTicket,
+        value: average ?? messages.common.notAvailable,
+        hint:
+          average === null
+            ? messages.dashboard.stats.averageEmptyHint
+            : messages.dashboard.stats.averageHint,
+        icon: ClipboardList,
+      },
+    );
+  }
+
+  if (isAdminScope) {
+    stats.push({
+      label: messages.dashboard.stats.payables,
+      value: payables ? formatMoney(payables.outstanding) : messages.common.notAvailable,
+      hint: !payables
+        ? messages.dashboard.stats.unavailableHint
+        : payables.payableCount === 0
+          ? messages.dashboard.stats.payablesEmptyHint
+          : messages.dashboard.stats.payablesHint.replace(
+              "{count}",
+              formatNumber(payables.payableCount),
+            ),
+      icon: Truck,
+      href: "/purchasing/payables",
+    });
+  } else if (context.role === "cashier") {
+    stats.push({
+      label: messages.dashboard.stats.lowStock,
+      value: lowStockCount === null ? messages.common.notAvailable : formatNumber(lowStockCount),
+      hint:
+        lowStockCount === null
+          ? messages.dashboard.stats.unavailableHint
+          : lowStockCount === 0
+            ? messages.dashboard.stats.lowStockEmptyHint
+            : messages.dashboard.stats.lowStockHint,
+      icon: Package,
+      href: "/inventory?view=stok",
+    });
+  }
+
+  if (mechanicWork) {
+    stats.push(
+      {
+        label: messages.dashboard.stats.mechanicLines,
+        value: formatNumber(mechanicWork.lineCount),
+        hint:
+          mechanicWork.lineCount === 0
+            ? messages.dashboard.stats.mechanicLinesEmptyHint
+            : messages.dashboard.stats.mechanicLinesHint,
+        icon: Wrench,
+        href: `/reports/mechanic-workload?from=${today}&to=${today}`,
+      },
+      {
+        label: messages.dashboard.stats.mechanicQuantity,
+        value: mechanicWork.quantity,
+        hint: messages.dashboard.stats.mechanicQuantityHint,
+        icon: ClipboardList,
+      },
+    );
+  }
 
   return (
     <div className="min-w-0 space-y-6">
-      <PageHeader
-        eyebrow={messages.dashboard.eyebrow}
-        title={messages.dashboard.title}
-        description={
-          activeOutlet
-            ? `${messages.dashboard.subtitle} Outlet ${activeOutlet.name}.`
-            : user.isOwner
-              ? messages.dashboard.noOutletsOwner
-              : messages.dashboard.noOutletsStaff
-        }
-      />
+      <h1 className="sr-only">{messages.dashboard.title}</h1>
 
       <DashboardBanner
         name={user.name}
@@ -60,6 +252,37 @@ export default async function DashboardPage() {
 
       {activeOutlet ? (
         <>
+          {stats.length > 0 ? (
+            <section aria-labelledby="dashboard-stats-title" className="space-y-3">
+              <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+                <div className="space-y-1">
+                  <h2 id="dashboard-stats-title" className="text-base font-semibold">
+                    {messages.dashboard.stats.title}
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    {messages.dashboard.stats.description}
+                  </p>
+                </div>
+                <p className="text-xs font-medium text-muted-foreground">
+                  {messages.dashboard.stats.todayLabel}:{" "}
+                  <span className="tabular-nums">{formatToday()}</span>
+                </p>
+              </div>
+              <StatGrid className="grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
+                {stats.map((stat) => (
+                  <StatCard
+                    key={stat.label}
+                    label={stat.label}
+                    value={stat.value}
+                    hint={stat.hint}
+                    icon={stat.icon}
+                    href={stat.href}
+                  />
+                ))}
+              </StatGrid>
+            </section>
+          ) : null}
+
           <section aria-label={messages.dashboard.contextLabel}>
             <Card className="gap-0 overflow-hidden">
               <dl className="grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
