@@ -50,14 +50,15 @@ hashes are SHA-256 of the committed file bytes. The guard verifies both.
    focused control outside the dialog and restores it on close; the pinned sidebar's mobile
    Sheet restores focus to the header `SidebarTrigger` because it has no `SheetTrigger`;
    `ConfirmActionDialog` uses `AlertDialogTrigger` and `AlertDialogCancel asChild` so Radix
-   has trigger/cancel focus targets; settings and inventory Tabs render one `forceMount`
-   `TabsContent` per route value so every trigger's `aria-controls` resolves.
+   has trigger/cancel focus targets; `InventoryTabs` renders one `forceMount`
+   `TabsContent` per route value so every trigger's `aria-controls` resolves. Settings routes
+   have no in-page Tabs; the sidebar Pengaturan group is their only navigation.
 
 ### Web app compositions
 
 `DialogShell` (official Dialog), `StatusAlert` (official Alert), `ConfirmActionDialog`
 (official AlertDialog), `CursorPagination` (official Pagination), `UserMenu` (Avatar +
-DropdownMenu), `OutletSwitcher` (Select + Button), `SettingsNav`/`InventoryTabs` (Tabs),
+DropdownMenu), `OutletSwitcher` (Select + Button), `InventoryTabs` (Tabs),
 `AppShell` (Sidebar composition), `PageHeader` (shared title/description/action alignment;
 actions stack below the title until `lg`), `IndexFilterBar` (shared filter panel: one
 `form[role="search"]` inside a full-width Card, persistent field labels, 40 px controls,
