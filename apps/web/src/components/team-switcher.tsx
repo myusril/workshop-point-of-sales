@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Building2, ChevronsUpDown, LoaderCircle } from "lucide-react";
 import type { OutletSummary } from "@workshop/contracts";
 import { selectOutlet } from "@/app/(backoffice)/actions";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { messages } from "@/lib/messages";
 import { Button } from "@/components/ui/button";
 import {
@@ -50,6 +51,7 @@ export function TeamSwitcher({
   nextPath,
 }: TeamSwitcherProps) {
   const pathname = usePathname();
+  const isMobile = useIsMobile();
   const [pending, startTransition] = useTransition();
   const activeOutlet = outlets.find((outlet) => outlet.id === activeOutletId) ?? outlets[0] ?? null;
   const roleLabel = isOwner ? messages.roles.owner : messages.roles.staff;
@@ -147,7 +149,7 @@ export function TeamSwitcher({
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        side="bottom"
+        side={isMobile ? "bottom" : "right"}
         align="start"
         sideOffset={4}
         className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
@@ -161,12 +163,12 @@ export function TeamSwitcher({
             checked={outlet.id === activeOutlet.id}
             disabled={pending}
             onSelect={() => select(outlet.id)}
-            className="gap-2 p-2"
+            aria-label={outlet.name}
+            className="gap-2 py-2"
           >
-            <span className="grid size-6 shrink-0 place-items-center rounded-md border bg-background text-[10px] font-semibold tabular-nums">
-              {outlet.code}
-            </span>
+            <Building2 className="size-4 text-muted-foreground" aria-hidden />
             <span className="min-w-0 flex-1 truncate">{outlet.name}</span>
+            <span className="text-xs text-muted-foreground tabular-nums">{outlet.code}</span>
           </DropdownMenuCheckboxItem>
         ))}
       </DropdownMenuContent>

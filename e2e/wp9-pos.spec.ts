@@ -66,10 +66,11 @@ test.describe("WP12 POS workspace", () => {
     const menu = page.getByRole("menu");
     await expect(menu).toBeVisible();
     const unchecked = menu.getByRole("menuitemcheckbox", { checked: false }).first();
-    const targetName = (await unchecked.innerText()).replace(/^\S+\s+/, "").trim();
+    const targetName = await unchecked.getAttribute("aria-label");
+    expect(targetName).toBeTruthy();
     await unchecked.click();
     await expect(page).toHaveURL(/\/pos$/, { timeout: 15_000 });
-    await expect(page.getByRole("button", { name: "Ganti outlet" })).toContainText(targetName);
+    await expect(page.getByRole("button", { name: "Ganti outlet" })).toContainText(targetName!);
   });
 
   test("adds service and part lines, edits details, removes a line, previews totals and pays", async ({
