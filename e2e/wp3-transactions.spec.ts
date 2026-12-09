@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import pg from "pg";
 import { authFile } from "./support/paths";
 import { chooseOption, toggleTheme } from "./support/ui-library";
 import { E2E_CUSTOMERS, E2E_MECHANICS, E2E_OUTLETS, E2E_PARTS } from "./support/fixtures";
@@ -152,20 +153,33 @@ test.describe("WP3 transactions", () => {
   });
 
   test("loading, empty and invalid filter states render", async ({ page }) => {
-    await page.route("**/transactions*", async (route) => {
-      if (route.request().url().includes("_rsc")) {
-        await new Promise((resolve) => setTimeout(resolve, 1_200));
+    const connectionString = process.env.DATABASE_URL;
+    if (!connectionString) throw new Error("DATABASE_URL is required for the E2E database lock");
+
+    for (const width of [390, 1440] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      const client = new pg.Client({ connectionString });
+      await client.connect();
+      try {
+        await client.query("BEGIN");
+        await client.query("LOCK TABLE service_transactions IN ACCESS EXCLUSIVE MODE");
+        // Start the document request while its data query is blocked; the
+        // streamed loading boundary is already in the document, so poll the
+        // page directly instead of waiting for navigation to finish.
+        const navigation = page.goto("/transactions");
+        await page.waitForFunction(
+          () =>
+            document.querySelector('[role="status"]')?.textContent?.includes("Memuat transaksi…") ??
+            false,
+        );
+        await client.query("ROLLBACK");
+        await navigation;
+      } finally {
+        await client.query("ROLLBACK").catch(() => undefined);
+        await client.end();
       }
-      await route.continue();
-    });
-    await page.goto("/dashboard");
-    await page
-      .getByRole("navigation", { name: "Navigasi utama" })
-      .getByRole("link", { name: "Transaksi", exact: true })
-      .click();
-    await expect(page.getByText("Memuat transaksi…")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Transaksi", level: 1 })).toBeVisible();
-    await page.unroute("**/transactions*");
+      await expect(page.getByRole("heading", { name: "Transaksi", level: 1 })).toBeVisible();
+    }
 
     await page.goto("/transactions?q=NO-SUCH-TRANSACTION-E2E");
     await expect(page.getByText("Transaksi tidak ditemukan")).toBeVisible();

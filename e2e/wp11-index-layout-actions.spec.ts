@@ -9,10 +9,12 @@ type IndexPage = {
   actions?: boolean;
   /** The page renders at least one shared stat grid. */
   stats?: boolean;
+  /** The page uses the banner instead of PageHeader as its visible header. */
+  pageHeader?: boolean;
 };
 
 const INDEX_PAGES: IndexPage[] = [
-  { path: "/dashboard" },
+  { path: "/dashboard", pageHeader: false },
   { path: "/transactions" },
   { path: "/customers", actions: true },
   { path: "/inventory?view=katalog", actions: true },
@@ -42,10 +44,10 @@ const VIEWPORTS = [
 
 const THEMES = ["light", "dark"] as const;
 
-async function openPage(page: Page, path: string): Promise<void> {
+async function openPage(page: Page, path: string, pageHeader = true): Promise<void> {
   await page.goto(path);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.locator("[data-slot='page-header']")).toHaveCount(1);
+  await expect(page.locator("[data-slot='page-header']")).toHaveCount(pageHeader ? 1 : 0);
   await page.evaluate(() => document.fonts.ready);
   await page.mouse.move(0, 0);
 }
@@ -116,13 +118,16 @@ async function expectStatCards(
   required: boolean,
   width: number,
 ): Promise<void> {
-  const grids = page.locator("[data-slot='stat-grid']");
+  const grids = page.locator("[data-slot='stat-grid']:visible");
   const gridCount = await grids.count();
   if (required) expect(gridCount, `stat grid on ${label}`).toBeGreaterThan(0);
 
   for (let gridIndex = 0; gridIndex < gridCount; gridIndex += 1) {
     const grid = grids.nth(gridIndex);
-    const gridBox = await grid.boundingBox();
+    // Next dev can briefly expose a grid from the previous render during a
+    // hot update; skip a node that is no longer attached instead of waiting
+    // for the whole test timeout.
+    const gridBox = await grid.boundingBox({ timeout: 2_000 }).catch(() => null);
     const cards = grid.locator("[data-slot='stat-card']");
     const cardCount = await cards.count();
     if (!gridBox || cardCount === 0) continue;
@@ -224,12 +229,12 @@ for (const viewport of VIEWPORTS) {
           }
         }, theme);
 
-        await openPage(page, "/dashboard");
+        await openPage(page, "/dashboard", false);
         const dark = await page.evaluate(() => document.documentElement.classList.contains("dark"));
         expect(dark, `theme applied at ${viewport.label}`).toBe(theme === "dark");
 
         for (const indexPage of INDEX_PAGES) {
-          await openPage(page, indexPage.path);
+          await openPage(page, indexPage.path, indexPage.pageHeader !== false);
           const label = `${indexPage.path} @ ${viewport.label} ${theme}`;
           await expectNoHorizontalOverflow(page, label);
           await expectHeaderActionsAligned(page, viewport.width);
