@@ -23,6 +23,7 @@ import type { OutletSummary } from "@workshop/contracts";
 import { messages } from "@/lib/messages";
 import { cn } from "@/lib/utils";
 import { NavUser } from "@/components/nav-user";
+import { PosShell } from "@/components/pos/pos-shell";
 import { TeamSwitcher } from "@/components/team-switcher";
 import {
   Breadcrumb,
@@ -61,6 +62,7 @@ type AppShellProps = {
   activeOutlet: OutletSummary | null;
   demoMode: boolean;
   defaultSidebarOpen: boolean;
+  todayLabel: string;
   children: React.ReactNode;
 };
 
@@ -330,6 +332,7 @@ export function AppShell({
   activeOutlet,
   demoMode,
   defaultSidebarOpen,
+  todayLabel,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
@@ -378,6 +381,22 @@ export function AppShell({
             ]
           : [];
   const breadcrumb = breadcrumbFor(pathname);
+
+  if (pathname === "/pos" || pathname.startsWith("/pos/")) {
+    return (
+      <PosShell
+        user={user}
+        roleLabel={roleLabel}
+        role={role}
+        isOwner={isOwner}
+        outlets={outlets}
+        activeOutlet={activeOutlet}
+        todayLabel={todayLabel}
+      >
+        {children}
+      </PosShell>
+    );
+  }
 
   return (
     <SidebarProvider defaultOpen={defaultSidebarOpen} data-app-shell className="bg-muted/30">

@@ -10,7 +10,6 @@ import { listActiveServices } from "@/server/services/service-catalogue";
 import { listStockPage } from "@/server/services/stock";
 import { AccessDenied } from "@/components/access-denied";
 import { NoOutlet } from "@/components/no-outlet";
-import { PageHeader } from "@/components/page-header";
 import { TransactionForm } from "@/components/transactions/transaction-form";
 import type { CustomerOption } from "@/app/(backoffice)/transactions/actions";
 
@@ -22,16 +21,11 @@ const financialRoles: Record<string, true> = { owner: true, admin: true, cashier
 export default async function PosPage() {
   const context = await getBackofficeContext();
   if (!context) redirect("/login");
-  if (!financialRoles[context.role]) return <AccessDenied />;
+  if (!financialRoles[context.role]) return <AccessDenied headingLevel={2} />;
 
   if (!context.activeOutlet) {
     return (
-      <div className="space-y-6">
-        <PageHeader
-          eyebrow={messages.pos.eyebrow}
-          title={messages.pos.title}
-          description={messages.pos.description}
-        />
+      <div className="p-4 sm:p-6">
         <NoOutlet description={messages.errors.outletMissing} />
       </div>
     );
@@ -52,22 +46,14 @@ export default async function PosPage() {
   }));
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        eyebrow={messages.pos.eyebrow}
-        title={messages.pos.title}
-        description={messages.pos.description}
-      />
-
-      <TransactionForm
-        initialCustomers={initialCustomers}
-        initialParts={parts.data}
-        initialServices={services}
-        mechanics={mechanics.data}
-        canOverride={canOverrideTransactionValues(context.actor, outletId)}
-        canManageServices={canManageServiceCatalogue(context.actor)}
-        idempotencyKey={randomUUID()}
-      />
-    </div>
+    <TransactionForm
+      initialCustomers={initialCustomers}
+      initialParts={parts.data}
+      initialServices={services}
+      mechanics={mechanics.data}
+      canOverride={canOverrideTransactionValues(context.actor, outletId)}
+      canManageServices={canManageServiceCatalogue(context.actor)}
+      idempotencyKey={randomUUID()}
+    />
   );
 }

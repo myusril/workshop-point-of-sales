@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { E2E_CUSTOMERS } from "./fixtures";
 import type { E2E_OUTLETS } from "./fixtures";
 import { chooseOption, optionNames } from "./ui-library";
@@ -24,45 +24,94 @@ export async function switchOutlet(
   await expect(page.getByRole("button", { name: "Ganti outlet" })).toContainText(outlet.name);
 }
 
-export async function selectCustomerAndVehicle(page: Page, customerName: string): Promise<void> {
-  const search = page.getByLabel("Cari pelanggan");
-  const searchButton = page.getByRole("button", { name: "Cari", exact: true });
-  const changeButton = page.getByRole("button", { name: "Ganti pelanggan" });
-  await page.waitForLoadState("networkidle");
-
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    if (await changeButton.isVisible().catch(() => false)) break;
-    await search.fill(customerName);
-    await searchButton.click();
-    await page
-      .getByRole("option", { name: new RegExp(customerName) })
-      .first()
-      .click();
+async function ensureOrderPanel(page: Page): Promise<void> {
+  const cartButton = page.getByRole("button", { name: /^Lihat keranjang/ }).first();
+  if (await cartButton.isVisible().catch(() => false)) {
+    const sheet = page.getByRole("dialog", { name: "Pesanan" });
+    if (!(await sheet.isVisible().catch(() => false))) {
+      await cartButton.click();
+      await expect(sheet).toBeVisible();
+    }
+    return;
   }
-  await expect(changeButton).toBeVisible();
+  await expect(page.getByRole("region", { name: "Baris transaksi" })).toBeVisible();
+}
 
-  const vehicle = page.getByLabel("Kendaraan", { exact: true });
-  await expect(vehicle).toBeEnabled({ timeout: 15_000 });
-  const vehicles = await optionNames(page, "Kendaraan", vehicle);
-  expect(vehicles[0]).toBeTruthy();
-  await chooseOption(page, "Kendaraan", vehicles[0]!, vehicle);
+async function closeCartSheet(page: Page): Promise<void> {
+  const sheet = page.getByRole("dialog", { name: "Pesanan" });
+  if (await sheet.isVisible().catch(() => false)) {
+    await sheet.getByRole("button", { name: "Tutup" }).click();
+    await expect(sheet).toBeHidden();
+  }
+}
+
+export async function selectCustomerAndVehicle(page: Page, customerName: string): Promise<void> {
+  await page.waitForLoadState("networkidle");
+  await ensureOrderPanel(page);
+
+  const selectCustomer = page.getByRole("button", { name: "Pilih pelanggan" });
+  if (await selectCustomer.isVisible().catch(() => false)) {
+    await selectCustomer.click();
+    const dialog = page.getByRole("dialog", { name: "Pelanggan dan kendaraan" });
+    await expect(dialog).toBeVisible();
+
+    const search = dialog.getByLabel("Cari pelanggan");
+    const searchButton = dialog.getByRole("button", { name: "Cari", exact: true });
+
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const selected = dialog.getByRole("button", { name: "Ganti pelanggan" });
+      if (await selected.isVisible().catch(() => false)) break;
+      await search.fill(customerName);
+      await searchButton.click();
+      await page
+        .getByRole("option", { name: new RegExp(customerName) })
+        .first()
+        .click();
+    }
+    await expect(dialog.getByRole("button", { name: "Ganti pelanggan" })).toBeVisible();
+
+    const vehicle = dialog.getByLabel("Kendaraan", { exact: true });
+    await expect(vehicle).toBeEnabled({ timeout: 15_000 });
+    const vehicles = await optionNames(page, "Kendaraan", vehicle);
+    expect(vehicles[0]).toBeTruthy();
+    await chooseOption(page, "Kendaraan", vehicles[0]!, vehicle);
+    await expect(dialog).toBeHidden();
+  }
+
+  await expect(page.getByRole("button", { name: "Ubah" })).toBeVisible();
+  await closeCartSheet(page);
+}
+
+async function openLineDetails(page: Page): Promise<Locator> {
+  await ensureOrderPanel(page);
+  const detailsButtons = page.getByRole("button", { name: /^Rincian baris \d+$/ });
+  await detailsButtons.last().click();
+  const dialog = page.getByRole("dialog").filter({ has: page.getByLabel("Harga satuan") });
+  await expect(dialog).toBeVisible();
+  return dialog;
 }
 
 export async function fillLabourLine(
   page: Page,
   values: { description: string; unitPrice: string; quantity?: string; mechanic?: string },
 ): Promise<void> {
-  if ((await page.getByLabel("Deskripsi jasa").count()) === 0) {
+  const lineCount = await page.locator("[data-order-line]").count();
+  if (lineCount === 0) {
+    await ensureOrderPanel(page);
     await page.getByRole("button", { name: "Tambah jasa manual" }).first().click();
   }
-  await page.getByLabel("Deskripsi jasa").first().fill(values.description);
+
+  const dialog = await openLineDetails(page);
+  await dialog.getByLabel("Deskripsi jasa").fill(values.description);
   if (values.quantity) {
-    await page.getByLabel("Kuantitas").first().fill(values.quantity);
+    await dialog.getByLabel("Kuantitas").fill(values.quantity);
   }
-  await page.getByLabel("Harga satuan").first().fill(values.unitPrice);
+  await dialog.getByLabel("Harga satuan").fill(values.unitPrice);
   if (values.mechanic) {
-    await chooseOption(page, "Mekanik", values.mechanic);
+    await chooseOption(page, "Mekanik", values.mechanic, dialog.getByLabel("Mekanik"));
   }
+  await dialog.getByRole("button", { name: "Selesai" }).click();
+  await expect(dialog).toBeHidden();
 }
 
 export async function addPartLine(
@@ -84,22 +133,25 @@ export async function addPartLine(
   await expect(addButton).toBeVisible();
   await addButton.click();
 
-  const cart = page.getByRole("region", { name: "Baris transaksi" });
-  await cart.getByLabel("Kuantitas").last().fill(values.quantity);
+  const dialog = await openLineDetails(page);
+  await dialog.getByLabel("Kuantitas").fill(values.quantity);
   if (values.unitPrice) {
-    await cart.getByLabel("Harga satuan").last().fill(values.unitPrice);
+    await dialog.getByLabel("Harga satuan").fill(values.unitPrice);
   }
   if (values.discount) {
-    await cart.getByLabel("Diskon baris").last().fill(values.discount);
+    await dialog.getByLabel("Diskon baris").fill(values.discount);
   }
   if (values.reasonCode) {
     await chooseOption(
       page,
       "Alasan override",
       values.reasonCode,
-      cart.getByLabel("Alasan override").last(),
+      dialog.getByLabel("Alasan override"),
     );
   }
+  await dialog.getByRole("button", { name: "Selesai" }).click();
+  await expect(dialog).toBeHidden();
+  await closeCartSheet(page);
 }
 
 export async function addServiceLine(
@@ -121,28 +173,32 @@ export async function addServiceLine(
   await expect(addButton).toBeVisible();
   await addButton.click();
 
-  const cart = page.getByRole("region", { name: "Baris transaksi" });
+  const dialog = await openLineDetails(page);
   if (values.quantity) {
-    await cart.getByLabel("Kuantitas").last().fill(values.quantity);
+    await dialog.getByLabel("Kuantitas").fill(values.quantity);
   }
   if (values.unitPrice) {
-    await cart.getByLabel("Harga satuan").last().fill(values.unitPrice);
+    await dialog.getByLabel("Harga satuan").fill(values.unitPrice);
   }
   if (values.discount) {
-    await cart.getByLabel("Diskon baris").last().fill(values.discount);
+    await dialog.getByLabel("Diskon baris").fill(values.discount);
   }
   if (values.reasonCode) {
     await chooseOption(
       page,
       "Alasan override",
       values.reasonCode,
-      cart.getByLabel("Alasan override").last(),
+      dialog.getByLabel("Alasan override"),
     );
   }
+  await dialog.getByRole("button", { name: "Selesai" }).click();
+  await expect(dialog).toBeHidden();
+  await closeCartSheet(page);
 }
 
 export async function submitTransaction(page: Page): Promise<{ id: string; invoice: string }> {
-  const submit = page.getByRole("button", { name: "Simpan transaksi" });
+  await ensureOrderPanel(page);
+  const submit = page.getByRole("button", { name: "Bayar" });
   await expect(submit).toBeEnabled();
   await submit.click();
   await page.waitForURL(/\/transactions\/[0-9a-f-]+\?notice=created/, { timeout: 20_000 });

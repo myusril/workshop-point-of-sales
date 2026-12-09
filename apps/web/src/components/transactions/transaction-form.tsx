@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useCallback, useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LoaderCircle, ReceiptText, ShieldAlert } from "lucide-react";
+import { ShoppingCart, X } from "lucide-react";
 import type { Mechanic, ServiceCatalogueItem, StockRow } from "@workshop/contracts";
 import {
   createTransactionAction,
@@ -15,24 +15,20 @@ import {
 import { IDLE_ACTION_STATE, type ActionState } from "@/lib/action-result";
 import { formatMoney, moneyInputValue } from "@/lib/format";
 import { messages } from "@/lib/messages";
-import { StatusAlert } from "@/components/status-alert";
+import { useIsDesktop } from "@/hooks/use-desktop";
+import { usePosWorkspace } from "@/components/pos/pos-workspace";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import { FormFeedback } from "@/components/form-feedback";
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { CataloguePanel } from "./catalogue-panel";
-import { CustomerVehiclePicker } from "./customer-vehicle-picker";
-import { LineEditor, type LineDraft } from "./line-editor";
-import { TotalsPanel } from "./totals-panel";
+import type { LineDraft } from "./line-draft";
+import { OrderPanel, type Shortage } from "@/components/pos/order-panel";
 
 type CreateState = ActionState<{ id: string }>;
 
@@ -56,7 +52,6 @@ type PreviewItem =
     };
 
 const copy = messages.transactions.create;
-const reasonCodes = copy.reasonCodes;
 
 function makeLine(
   key: string,
@@ -117,6 +112,11 @@ export function TransactionForm({
   idempotencyKey: string;
 }) {
   const router = useRouter();
+  const isDesktop = useIsDesktop();
+  const workspaceReady = isDesktop !== null;
+  const desktopLayout = isDesktop === true;
+  const { query, tab, setTab, cartOpen, setCartOpen, cartTriggerRef, setCartSummary } =
+    usePosWorkspace();
   const [state, formAction, pending] = useActionState<CreateState, FormData>(
     createTransactionAction,
     IDLE_ACTION_STATE,
@@ -125,6 +125,7 @@ export function TransactionForm({
   const initialPartsRef = useRef(initialParts);
   const partSearchRequest = useRef(0);
   const [customer, setCustomer] = useState<CustomerOption | null>(null);
+  const [vehicle, setVehicle] = useState<VehicleOption | null>(null);
   const [vehicleId, setVehicleId] = useState("");
   const [catalogueParts, setCatalogueParts] = useState<StockRow[]>(initialParts);
   const [parts, setParts] = useState<StockRow[]>(initialParts);
@@ -138,9 +139,12 @@ export function TransactionForm({
   useEffect(() => {
     linesRef.current = lines;
   }, [lines]);
+
   const [transactionDiscount, setTransactionDiscount] = useState("");
   const [discountReasonCode, setDiscountReasonCode] = useState("");
   const [stockOverrideReason, setStockOverrideReason] = useState("");
+  const [odometer, setOdometer] = useState("");
+  const [notes, setNotes] = useState("");
   const [totals, setTotals] = useState<PreviewTotals | null>(null);
   const [previewPending, setPreviewPending] = useState(false);
 
@@ -202,7 +206,7 @@ export function TransactionForm({
 
   const missingReason = lines.some((line) => lineNeedsReason(line) && !line.overrideReasonCode);
 
-  const shortages = Array.from(
+  const shortages: Shortage[] = Array.from(
     lines.reduce((accumulator, line) => {
       if (line.lineType !== "part" || !line.partId) return accumulator;
       accumulator.set(
@@ -217,10 +221,7 @@ export function TransactionForm({
       if (!part) return null;
       return { part, requested, available: Number(part.quantityOnHand) };
     })
-    .filter(
-      (item): item is { part: StockRow; requested: number; available: number } =>
-        item !== null && item.requested > item.available,
-    );
+    .filter((item): item is Shortage => item !== null && item.requested > item.available);
 
   const stockOverrideMissing =
     shortages.length > 0 && canOverride && stockOverrideReason.trim().length < 10;
@@ -231,6 +232,11 @@ export function TransactionForm({
   const previewable = lines.length > 0 && lines.every(previewReady);
   const itemsJson = JSON.stringify(lines.map((line) => buildItem(line, false)));
   const transactionDiscountValue = moneyInputValue(transactionDiscount) || "0.00";
+  const cartTotal = previewable && totals ? formatMoney(totals.total) : null;
+
+  useEffect(() => {
+    setCartSummary(lines.length, cartTotal);
+  }, [lines.length, cartTotal, setCartSummary]);
 
   useEffect(() => {
     if (!previewable) return;
@@ -308,8 +314,8 @@ export function TransactionForm({
     setLines((current) => current.filter((_, lineIndex) => lineIndex !== index));
   }
 
-  async function searchParts(query: string) {
-    const q = query.trim();
+  const searchParts = useCallback(async (value: string) => {
+    const q = value.trim();
     const requestId = partSearchRequest.current + 1;
     partSearchRequest.current = requestId;
     if (q === "") {
@@ -347,7 +353,15 @@ export function TransactionForm({
       setPartSearchNoResults(false);
       setPartSearchError(result.message);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    if (tab !== "parts") return;
+    const timer = setTimeout(() => {
+      void searchParts(query);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [query, tab, searchParts]);
 
   const fieldErrors =
     state.status === "error" && state.fieldErrors ? Object.values(state.fieldErrors) : [];
@@ -361,15 +375,72 @@ export function TransactionForm({
     !stockOverrideMissing &&
     !discountReasonMissing;
 
+  const orderPanel = (
+    <OrderPanel
+      initialCustomers={initialCustomers}
+      customer={customer}
+      vehicle={vehicle}
+      vehicleId={vehicleId}
+      onCustomerChange={(next) => {
+        setCustomer(next);
+        setVehicle(null);
+        setVehicleId("");
+      }}
+      onVehicleChange={(next) => {
+        setVehicle(next);
+        setVehicleId(next?.id ?? "");
+      }}
+      lines={lines}
+      lineTotals={
+        previewable && totals
+          ? totals.lines.map((line) => formatMoney(line.total))
+          : lines.map(() => "—")
+      }
+      cartTotal={cartTotal}
+      parts={parts}
+      mechanics={mechanics}
+      canOverride={canOverride}
+      onChange={updateLine}
+      onRemove={removeLine}
+      onAddManualLabour={addManualLabour}
+      transactionDiscount={transactionDiscount}
+      onTransactionDiscountChange={setTransactionDiscount}
+      discountReasonCode={discountReasonCode}
+      onDiscountReasonCodeChange={setDiscountReasonCode}
+      odometer={odometer}
+      onOdometerChange={setOdometer}
+      notes={notes}
+      onNotesChange={setNotes}
+      stockOverrideReason={stockOverrideReason}
+      onStockOverrideReasonChange={setStockOverrideReason}
+      shortages={shortages}
+      missingReason={missingReason}
+      discountReasonMissing={discountReasonMissing}
+      stockOverrideMissing={stockOverrideMissing}
+      totals={totals}
+      previewable={previewable}
+      previewPending={previewPending}
+      state={state}
+      fieldErrors={fieldErrors}
+      pending={pending}
+      ready={ready}
+    />
+  );
+
   return (
     <form
+      id="pos-transaction-form"
       action={formAction}
-      className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(360px,0.75fr)] lg:items-start"
+      className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] xl:grid-cols-[minmax(0,1fr)_26rem]"
       noValidate
     >
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
+      <input type="hidden" name="customerId" value={customer?.id ?? ""} />
+      <input type="hidden" name="vehicleId" value={vehicleId} />
       <input type="hidden" name="items" value={itemsJson} />
       <input type="hidden" name="discountAmount" value={transactionDiscountValue} />
+      <input type="hidden" name="odometer" value={odometer} />
+      <input type="hidden" name="notes" value={notes} />
       {discountReasonCode ? (
         <input type="hidden" name="discountReasonCode" value={discountReasonCode} />
       ) : null}
@@ -380,224 +451,101 @@ export function TransactionForm({
         {catalogueAnnouncement}
       </p>
 
-      <section aria-labelledby="catalogue-heading" className="min-w-0">
-        <CataloguePanel
-          parts={catalogueParts}
-          services={initialServices}
-          canOverride={canOverride}
-          canManageServices={canManageServices}
-          partSearchPending={partSearchPending}
-          partSearchNoResults={partSearchNoResults}
-          partSearchError={partSearchError}
-          onSearchParts={searchParts}
-          onAddPart={addPartToCart}
-          onAddService={addServiceToCart}
-          onAddManualLabour={addManualLabour}
-        />
-      </section>
+      {!workspaceReady ? (
+        <div
+          role="status"
+          className="flex flex-1 items-center justify-center p-8 text-sm text-muted-foreground"
+        >
+          {messages.pos.loadingWorkspace}
+        </div>
+      ) : (
+        <>
+          <section
+            aria-labelledby="catalogue-heading"
+            className="min-w-0 px-3 pt-4 pb-28 sm:px-4 lg:min-h-0 lg:overflow-y-auto lg:px-5 lg:py-5"
+          >
+            <CataloguePanel
+              tab={tab}
+              onTabChange={setTab}
+              query={query}
+              parts={catalogueParts}
+              services={initialServices}
+              canOverride={canOverride}
+              canManageServices={canManageServices}
+              partSearchPending={partSearchPending}
+              partSearchNoResults={partSearchNoResults}
+              partSearchError={partSearchError}
+              onAddPart={addPartToCart}
+              onAddService={addServiceToCart}
+              onAddManualLabour={addManualLabour}
+            />
+          </section>
 
-      <aside
-        aria-label={copy.cartLabel}
-        className="min-w-0 space-y-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:pr-1"
-      >
-        <Card className="gap-0 p-4 sm:p-5">
-          <CustomerVehiclePicker
-            initialCustomers={initialCustomers}
-            selectedCustomer={customer}
-            selectedVehicleId={vehicleId}
-            onCustomerChange={(next) => {
-              setCustomer(next);
-              setVehicleId("");
-            }}
-            onVehicleChange={(vehicle: VehicleOption | null) => setVehicleId(vehicle?.id ?? "")}
-          />
-        </Card>
+          {desktopLayout ? (
+            <aside
+              aria-label={copy.cartLabel}
+              className="min-h-0 border-l lg:sticky lg:top-0 lg:h-[calc(100dvh-4rem)]"
+            >
+              {orderPanel}
+            </aside>
+          ) : null}
 
-        <Card className="gap-0 p-4 sm:p-5">
-          <LineEditor
-            lines={lines}
-            lineTotals={
-              previewable && totals
-                ? totals.lines.map((line) => formatMoney(line.total))
-                : lines.map(() => "—")
-            }
-            cartTotal={previewable && totals ? formatMoney(totals.total) : null}
-            parts={parts}
-            mechanics={mechanics}
-            canOverride={canOverride}
-            onChange={updateLine}
-            onRemove={removeLine}
-            onAddManualLabour={addManualLabour}
-          />
-        </Card>
-
-        <Card className="space-y-4 p-4 sm:p-5">
-          <h2 className="text-base font-semibold tracking-tight">{copy.checkoutTitle}</h2>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            {canOverride ? (
-              <>
-                <div className="space-y-1.5">
-                  <Label htmlFor="transaction-discount">{copy.transactionDiscount}</Label>
-                  <Input
-                    id="transaction-discount"
-                    inputMode="decimal"
-                    value={transactionDiscount}
-                    placeholder="0"
-                    onChange={(event) => setTransactionDiscount(event.target.value)}
-                  />
-                  <p className="text-xs text-muted-foreground">{copy.transactionDiscountHint}</p>
-                </div>
-                {Number(transactionDiscount || "0") > 0 ? (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="transaction-discount-reason">
-                      {copy.transactionDiscountReason}
-                      <span className="ml-1 text-destructive-text" aria-hidden>
-                        *
-                      </span>
-                    </Label>
-                    <Select
-                      value={discountReasonCode}
-                      onValueChange={(value) => setDiscountReasonCode(value)}
-                      required
-                    >
-                      <SelectTrigger
-                        id="transaction-discount-reason"
-                        aria-required
-                        className="h-10 w-full"
-                      >
-                        <SelectValue placeholder={copy.reasonCodePlaceholder} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.entries(reasonCodes).map(([code, label]) => (
-                          <SelectItem key={code} value={code}>
-                            {label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                ) : null}
-              </>
-            ) : (
-              <p className="text-sm text-muted-foreground sm:col-span-2">{copy.noOverrideHint}</p>
-            )}
-
-            <div className="space-y-1.5">
-              <Label htmlFor="transaction-odometer">{copy.odometer}</Label>
-              <Input
-                id="transaction-odometer"
-                name="odometer"
-                inputMode="numeric"
-                min={0}
-                step={1}
-                type="number"
-                placeholder="85000"
-              />
-              <p className="text-xs text-muted-foreground">{copy.odometerHint}</p>
-            </div>
-
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="transaction-notes">{copy.notes}</Label>
-              <Textarea id="transaction-notes" name="notes" maxLength={1000} className="min-h-20" />
-              <p className="text-xs text-muted-foreground">{copy.notesHint}</p>
-            </div>
-
-            {canOverride ? (
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="transaction-stock-override">{copy.stockOverrideReason}</Label>
-                <Textarea
-                  id="transaction-stock-override"
-                  value={stockOverrideReason}
-                  minLength={10}
-                  maxLength={500}
-                  className="min-h-20"
-                  onChange={(event) => setStockOverrideReason(event.target.value)}
-                  aria-describedby="transaction-stock-override-hint"
-                />
-                <p id="transaction-stock-override-hint" className="text-xs text-muted-foreground">
-                  {copy.stockOverrideHint}
-                </p>
+          {!desktopLayout ? (
+            <>
+              <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur supports-[backdrop-filter]:bg-background/85">
+                <Button
+                  type="button"
+                  className="h-12 w-full justify-between px-4 text-base"
+                  onClick={(event) => {
+                    cartTriggerRef.current = event.currentTarget;
+                    setCartOpen(true);
+                  }}
+                >
+                  <span className="sr-only">{messages.pos.cartButton}</span>
+                  <span className="flex items-center gap-2">
+                    <ShoppingCart className="size-4" aria-hidden />
+                    {messages.pos.cartCount.replace("{count}", String(lines.length))}
+                  </span>
+                  <span className="tabular-nums">{cartTotal ?? messages.common.notAvailable}</span>
+                </Button>
               </div>
-            ) : null}
-          </div>
-        </Card>
 
-        <TotalsPanel
-          values={
-            previewable && totals
-              ? {
-                  subtotal: totals.subtotal,
-                  discountAmount: totals.discountAmount,
-                  taxAmount: totals.taxAmount,
-                  total: totals.total,
-                  taxRate: totals.taxRate,
-                  taxInclusive: totals.taxInclusive,
-                }
-              : null
-          }
-          pending={previewable && previewPending}
-        />
-
-        {shortages.length > 0 ? (
-          <StatusAlert tone="warning" title={copy.stockOverrideTitle}>
-            <ul className="space-y-1">
-              {shortages.map(({ part, requested, available }) => (
-                <li key={part.part.id}>
-                  {copy.stockShort
-                    .replace("{available}", `${available}`)
-                    .replace("{requested}", `${requested}`)}
-                </li>
-              ))}
-            </ul>
-          </StatusAlert>
-        ) : null}
-
-        {missingReason ? <StatusAlert tone="error">{copy.missingReason}</StatusAlert> : null}
-        {discountReasonMissing ? (
-          <StatusAlert tone="error">{messages.errors.fields.discountReasonCode}</StatusAlert>
-        ) : null}
-        {stockOverrideMissing ? (
-          <StatusAlert tone="error">{copy.stockOverrideRequired}</StatusAlert>
-        ) : null}
-
-        <Card className="space-y-3 p-4">
-          <p className="flex items-start gap-2 text-xs text-muted-foreground">
-            <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-            {copy.finalWarning}
-          </p>
-          {state.status === "error" ? (
-            <div className="space-y-2">
-              <FormFeedback state={state} />
-              {fieldErrors.length > 0 ? (
-                <ul className="list-inside list-disc space-y-1 text-xs text-destructive-text">
-                  {fieldErrors.slice(0, 6).map((error, index) => (
-                    <li key={`${index}-${error}`}>{error}</li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
-          ) : (
-            <FormFeedback state={state} />
-          )}
-          <Button type="submit" className="w-full" disabled={pending || !ready} aria-busy={pending}>
-            {pending ? (
-              <>
-                <LoaderCircle className="size-4 animate-spin" aria-hidden />
-                {copy.submitting}
-              </>
-            ) : (
-              <>
-                <ReceiptText className="size-4" aria-hidden />
-                {copy.submit}
-              </>
-            )}
-          </Button>
-          <Button asChild variant="outline" className="w-full">
-            <a href="/transactions">{messages.common.cancel}</a>
-          </Button>
-        </Card>
-      </aside>
+              <Sheet open={cartOpen} onOpenChange={setCartOpen}>
+                <SheetContent
+                  side="right"
+                  showCloseButton={false}
+                  className="w-full max-w-none gap-0 p-0"
+                  onCloseAutoFocus={(event) => {
+                    if (!cartTriggerRef.current) return;
+                    event.preventDefault();
+                    cartTriggerRef.current.focus();
+                  }}
+                >
+                  <SheetHeader className="border-b p-4 text-left">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 space-y-1">
+                        <SheetTitle>{messages.pos.cartSheetTitle}</SheetTitle>
+                        <SheetDescription>{messages.pos.cartSheetDescription}</SheetDescription>
+                      </div>
+                      <SheetClose asChild>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={messages.common.close}
+                        >
+                          <X className="size-4" aria-hidden />
+                        </Button>
+                      </SheetClose>
+                    </div>
+                  </SheetHeader>
+                  <div className="min-h-0 flex-1">{orderPanel}</div>
+                </SheetContent>
+              </Sheet>
+            </>
+          ) : null}
+        </>
+      )}
     </form>
   );
 }

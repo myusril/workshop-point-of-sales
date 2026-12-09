@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { authFile } from "./support/paths";
 import { chooseOption } from "./support/ui-library";
 import { E2E_CUSTOMERS, E2E_PARTS, E2E_SERVICES } from "./support/fixtures";
@@ -12,23 +12,84 @@ import {
 
 test.describe.configure({ timeout: 90_000 });
 
-test.describe("WP9 POS split-pane", () => {
+async function expectNoPageOverflow(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+}
+
+test.describe("WP12 POS workspace", () => {
   test.use({ storageState: authFile("owner") });
 
-  test("adds service and part lines, edits values, removes a line, previews totals and pays", async ({
+  test("renders the POS shell, keeps outlet switching on /pos, and composes 8/4", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/pos");
+
+    const banner = page.getByRole("banner");
+    await expect(banner.getByRole("heading", { level: 1, name: "POS" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(page.getByLabel("Cari katalog")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Navigasi utama" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Buka atau tutup navigasi" })).toHaveCount(0);
+    await expect(page.locator('[data-slot="page-header"]')).toHaveCount(0);
+    await expect(page.getByText("Mode demo", { exact: false })).toHaveCount(0);
+
+    const catalogue = page.getByRole("heading", { name: "Katalog", level: 2 });
+    const orderPanel = page.getByRole("complementary", { name: "Keranjang dan pembayaran" });
+    await expect(catalogue).toBeVisible();
+    await expect(orderPanel).toBeVisible();
+    const catalogueBox = await catalogue.boundingBox();
+    const panelBox = await orderPanel.boundingBox();
+    expect(catalogueBox).not.toBeNull();
+    expect(panelBox).not.toBeNull();
+    expect(catalogueBox!.x).toBeLessThan(panelBox!.x);
+    expect(await orderPanel.evaluate((element) => getComputedStyle(element).position)).toBe(
+      "sticky",
+    );
+    await expectNoPageOverflow(page);
+
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.goto("/pos");
+    await expect(banner.getByText(/\d{2} \w{3} \d{4}/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Menu POS" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Ganti outlet" })).toBeVisible();
+    await expectNoPageOverflow(page);
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/pos");
+    const trigger = page.getByRole("button", { name: "Ganti outlet" });
+    await expect(trigger).toContainText("Jakarta");
+    await trigger.click();
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+    const unchecked = menu.getByRole("menuitemcheckbox", { checked: false }).first();
+    const targetName = (await unchecked.innerText()).replace(/^\S+\s+/, "").trim();
+    await unchecked.click();
+    await expect(page).toHaveURL(/\/pos$/, { timeout: 15_000 });
+    await expect(page.getByRole("button", { name: "Ganti outlet" })).toContainText(targetName);
+  });
+
+  test("adds service and part lines, edits details, removes a line, previews totals and pays", async ({
     page,
   }) => {
     await page.goto("/pos");
     await selectCustomerAndVehicle(page, E2E_CUSTOMERS.jakarta.name);
 
-    const cart = page.getByRole("region", { name: "Baris transaksi" });
+    const editCustomer = page.getByRole("button", { name: "Ubah" });
+    await editCustomer.click();
+    const customerDialog = page.getByRole("dialog", { name: "Pelanggan dan kendaraan" });
+    await expect(customerDialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(customerDialog).toBeHidden();
+    await expect(editCustomer).toBeFocused();
+
     await expect(page.getByRole("tab", { name: "Sparepart" })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Jasa" })).toBeVisible();
 
     await addServiceLine(page, { name: E2E_SERVICES.oil.name });
-    await expect(cart.getByLabel("Deskripsi jasa").last()).toHaveValue(E2E_SERVICES.oil.name);
-    await expect(cart.getByLabel("Harga satuan").last()).toHaveValue("150000");
-
     await addPartLine(page, {
       sku: E2E_PARTS.oil.sku,
       name: E2E_PARTS.oil.name,
@@ -37,11 +98,24 @@ test.describe("WP9 POS split-pane", () => {
       discount: "5000",
       reasonCode: "Promosi",
     });
+
+    const cart = page.getByRole("region", { name: "Baris transaksi" });
+    await expect(cart.getByText(E2E_SERVICES.oil.name).first()).toBeVisible();
     await expect(cart.getByText(E2E_PARTS.oil.name).first()).toBeVisible();
     await expect(page.getByText(/Rp 360\.750/).first()).toBeVisible();
 
+    const lineDetailTrigger = page.getByRole("button", { name: "Rincian baris 2" });
+    await lineDetailTrigger.click();
+    const lineDetailDialog = page
+      .getByRole("dialog")
+      .filter({ has: page.getByLabel("Harga satuan") });
+    await expect(lineDetailDialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(lineDetailDialog).toBeHidden();
+    await expect(lineDetailTrigger).toBeFocused();
+
     await page.getByRole("button", { name: "Hapus baris 1" }).click();
-    await expect(cart.getByLabel("Deskripsi jasa")).toHaveCount(0);
+    await expect(cart.getByText(E2E_SERVICES.oil.name)).toHaveCount(0);
     await expect(page.getByText(/Rp 194\.250/).first()).toBeVisible();
 
     const { invoice } = await submitTransaction(page);
@@ -74,7 +148,7 @@ test.describe("WP9 POS split-pane", () => {
     });
 
     await expect(page.getByText(/Stok kurang: tersedia 2, diminta 3/).first()).toBeVisible();
-    const submit = page.getByRole("button", { name: "Simpan transaksi" });
+    const submit = page.getByRole("button", { name: "Bayar" });
     await expect(submit).toBeDisabled();
 
     await page.getByLabel("Alasan override stok").fill("pendek");
@@ -83,73 +157,6 @@ test.describe("WP9 POS split-pane", () => {
     await page.getByLabel("Alasan override stok").fill("Override stok POS E2E disetujui pelanggan");
     await expect(submit).toBeEnabled();
   });
-});
-
-test.describe("WP9 POS split-pane cashier", () => {
-  test.use({ storageState: authFile("cashier") });
-
-  test("is keyboard reachable, stacks at 390, and keeps a sticky cart rail at 1440", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/pos");
-    await selectCustomerAndVehicle(page, E2E_CUSTOMERS.jakarta.name);
-
-    const partsTab = page.getByRole("tab", { name: "Sparepart" });
-    const servicesTab = page.getByRole("tab", { name: "Jasa" });
-    await partsTab.focus();
-    await expect(partsTab).toBeFocused();
-    await page.keyboard.press("ArrowRight");
-    await expect(servicesTab).toBeFocused();
-
-    await servicesTab.click();
-    await expect(page.getByLabel("Cari katalog")).toBeVisible();
-    await page
-      .getByRole("button", { name: `Tambah ${E2E_SERVICES.tuneUp.name} ke keranjang` })
-      .click();
-
-    await partsTab.click();
-    await page.getByLabel("Cari katalog").fill("TIDAK-ADA-E2E");
-    await expect(page.getByText("Tidak ada hasil untuk pencarian ini.")).toBeVisible();
-    await page.getByLabel("Cari katalog").fill(E2E_PARTS.oil.sku);
-    await page.getByRole("button", { name: `Tambah ${E2E_PARTS.oil.name} ke keranjang` }).click();
-
-    const cart = page.getByRole("region", { name: "Baris transaksi" });
-    await expect(cart.getByText(E2E_PARTS.oil.name).first()).toBeVisible();
-    await expect(cart.getByLabel("Harga satuan").last()).not.toBeEditable();
-    await expect(page.getByLabel("Alasan override stok")).toHaveCount(0);
-    await expect(page.getByLabel("Diskon transaksi")).toHaveCount(0);
-    await expect(page.getByText("Harga dan diskon mengikuti katalog.")).toBeVisible();
-
-    const narrowOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth + 1,
-    );
-    expect(narrowOverflow).toBe(false);
-
-    const catalogueBox = await page
-      .getByRole("heading", { name: "Katalog", level: 2 })
-      .boundingBox();
-    const cartBox = await cart.boundingBox();
-    expect(catalogueBox).not.toBeNull();
-    expect(cartBox).not.toBeNull();
-    expect(catalogueBox!.y).toBeLessThan(cartBox!.y);
-
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await expect(page.getByRole("heading", { name: "Katalog", level: 2 })).toBeVisible();
-    const wideOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth + 1,
-    );
-    expect(wideOverflow).toBe(false);
-
-    const asidePosition = await page
-      .getByRole("complementary", { name: "Keranjang dan pembayaran" })
-      .evaluate((element) => getComputedStyle(element).position);
-    expect(asidePosition).toBe("sticky");
-  });
-});
-
-test.describe("WP10 POS card catalogue", () => {
-  test.use({ storageState: authFile("owner") });
 
   test("serves creation at /pos and redirects the legacy /transactions/new route", async ({
     page,
@@ -170,21 +177,17 @@ test.describe("WP10 POS card catalogue", () => {
     await expect(page.getByRole("heading", { level: 1, name: "POS" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(page.getByRole("link", { name: "Kembali ke daftar transaksi" })).toHaveCount(0);
-    await expect(
-      page
-        .getByRole("navigation", { name: "Navigasi utama" })
-        .getByRole("link", { name: "POS", exact: true }),
-    ).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("navigation", { name: "Navigasi utama" })).toHaveCount(0);
     await expect(page.getByRole("banner")).toContainText("POS");
   });
 
-  test("renders 2/4-column cards with 44px add controls and no overflow at 390/1440 in light/dark", async ({
+  test("renders 2/3/4-column cards and no overflow at 390/768/1440 in light/dark", async ({
     page,
   }) => {
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
 
-      for (const width of [390, 1440] as const) {
+      for (const width of [390, 768, 1440] as const) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto("/pos");
 
@@ -196,7 +199,7 @@ test.describe("WP10 POS card catalogue", () => {
           await partsGrid.evaluate(
             (grid) => getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length,
           ),
-        ).toBe(width === 390 ? 2 : 4);
+        ).toBe(width === 390 ? 2 : width === 768 ? 3 : 4);
 
         const partAdd = page.getByRole("button", {
           name: `Tambah ${E2E_PARTS.oil.name} ke keranjang`,
@@ -221,11 +224,76 @@ test.describe("WP10 POS card catalogue", () => {
         expect(serviceBox).not.toBeNull();
         expect(serviceBox!.height).toBeGreaterThanOrEqual(44);
 
-        const overflow = await page.evaluate(
-          () => document.documentElement.scrollWidth - window.innerWidth,
-        );
-        expect(overflow).toBeLessThanOrEqual(1);
+        if (width < 1024) {
+          await expect(
+            page.getByRole("button", { name: /^Lihat keranjang/ }).first(),
+          ).toBeVisible();
+        } else {
+          await expect(
+            page.getByRole("complementary", { name: "Keranjang dan pembayaran" }),
+          ).toBeVisible();
+        }
+
+        await expectNoPageOverflow(page);
       }
     }
+  });
+});
+
+test.describe("WP12 POS workspace cashier", () => {
+  test.use({ storageState: authFile("cashier") });
+
+  test("is keyboard reachable at 390 and edits lines in a full-height cart sheet", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/pos");
+    await selectCustomerAndVehicle(page, E2E_CUSTOMERS.jakarta.name);
+
+    const partsTab = page.getByRole("tab", { name: "Sparepart" });
+    const servicesTab = page.getByRole("tab", { name: "Jasa" });
+    await partsTab.focus();
+    await expect(partsTab).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(servicesTab).toBeFocused();
+
+    await servicesTab.click();
+    await page
+      .getByRole("button", { name: `Tambah ${E2E_SERVICES.tuneUp.name} ke keranjang` })
+      .click();
+
+    await partsTab.click();
+    await page.getByLabel("Cari katalog").fill("TIDAK-ADA-E2E");
+    await expect(page.getByText("Tidak ada hasil untuk pencarian ini.")).toBeVisible();
+    await page.getByLabel("Cari katalog").fill(E2E_PARTS.oil.sku);
+    await page.getByRole("button", { name: `Tambah ${E2E_PARTS.oil.name} ke keranjang` }).click();
+
+    const cartButton = page.getByRole("button", { name: /^Lihat keranjang/ }).first();
+    await expect(cartButton).toBeVisible();
+    await cartButton.click();
+    const sheet = page.getByRole("dialog", { name: "Pesanan" });
+    await expect(sheet).toBeVisible();
+    const sheetBox = await sheet.boundingBox();
+    expect(sheetBox).not.toBeNull();
+    expect(sheetBox!.height).toBeGreaterThanOrEqual(800);
+
+    const cart = page.getByRole("region", { name: "Baris transaksi" });
+    await expect(cart.getByText(E2E_PARTS.oil.name).first()).toBeVisible();
+    await expect(cart.getByText(E2E_SERVICES.tuneUp.name).first()).toBeVisible();
+
+    await page.getByRole("button", { name: /^Rincian baris 2$/ }).click();
+    const lineDialog = page.getByRole("dialog").filter({ has: page.getByLabel("Harga satuan") });
+    await expect(lineDialog.getByLabel("Harga satuan")).not.toBeEditable();
+    await lineDialog.getByRole("button", { name: "Selesai" }).click();
+    await expect(lineDialog).toBeHidden();
+
+    await expect(page.getByLabel("Alasan override stok")).toHaveCount(0);
+    await expect(page.getByLabel("Diskon transaksi")).toHaveCount(0);
+    await expect(page.getByText("Harga dan diskon mengikuti katalog.")).toBeVisible();
+    await expectNoPageOverflow(page);
+
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(cartButton).toBeFocused();
   });
 });

@@ -22,6 +22,7 @@ test.describe("WP3 transactions", () => {
     await page.goto("/pos");
     await selectCustomerAndVehicle(page, E2E_CUSTOMERS.jakarta.name);
     await fillLabourLine(page, { description, unitPrice: "150000" });
+    await page.getByText("Detail transaksi", { exact: true }).click();
     await page.getByLabel("Odometer (km)").fill("86000");
     await page.getByLabel("Catatan").fill("Catatan internal E2E");
     const { id, invoice } = await submitTransaction(page);
@@ -199,11 +200,8 @@ test.describe("WP3 cashier guard", () => {
 
   test("cashier creates a transaction but cannot void or override", async ({ page }) => {
     await page.goto("/pos");
-    await expect(
-      page
-        .getByRole("navigation", { name: "Navigasi utama" })
-        .getByRole("link", { name: "Transaksi", exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "POS" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Backoffice" })).toBeVisible();
     await expect(page.getByLabel("Alasan override stok")).toHaveCount(0);
     await expect(page.getByLabel("Diskon transaksi")).toHaveCount(0);
     await expect(page.getByText("Harga dan diskon mengikuti katalog.")).toBeVisible();
