@@ -1036,13 +1036,6 @@ export const messages = {
     eyebrow: "Pengaturan",
     title: "Pengaturan",
     subtitle: "Kelola outlet, akses staf, data mekanik, dan katalog jasa.",
-    tabs: {
-      outlets: "Outlet",
-      staff: "Staf",
-      mechanics: "Mekanik",
-      services: "Jasa",
-      label: "Bagian pengaturan",
-    },
     noOutletTitle: "Belum ada outlet aktif",
     noOutletDescription: "Pengaturan staf dan mekanik membutuhkan outlet aktif.",
     adminReadOnlyTitle: "Pengaturan outlet hanya-baca",

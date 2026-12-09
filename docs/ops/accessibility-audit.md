@@ -154,6 +154,27 @@
   typecheck, lint, format check, and UI guard 0 violations + 10/10 fixtures green. No threshold
   or rule was suppressed.
 
+### 1.6 WP14 settings navigation re-audit (2026-12-09)
+
+- Branch `feat/wp14-remove-settings-tabs`, synthetic global-setup fixtures on a disposable
+  PostgreSQL 17 database. The duplicate in-page settings Tabs were removed; the sidebar
+  Pengaturan group is the only settings navigation.
+- Targeted Playwright **18/18**: WP8 UI-library **6/6** (including inventory-only
+  `aria-controls` and the new settings contract), WP2 settings **4/4**, WP11 index layout
+  **8/8** across 390/768/1024/1440 light/dark.
+- Settings contract: `/settings/outlets`, `/settings/staff`, `/settings/mechanics`, and
+  `/settings/services` each expose **zero** `[role="tab"]` and `[role="tablist"]`; the sidebar
+  link for the current route is the only `aria-current="page"` navigation at **390** and
+  **1440**; the mobile Sheet still opens the settings group; no page-level horizontal overflow;
+  `/settings` redirects to `/settings/outlets`.
+- 16 settings screenshots (4 routes × 390/1440 × light/dark) captured outside the repository for
+  Founder visual review; not committed.
+- Full aggregate on the fresh database: Playwright **74/74**; `npm run typecheck`, `npm run lint`,
+  `npm run format:check`, and `npm run ui:guard` green (0 violations + 10/10 fixtures). No
+  threshold or rule was suppressed. Lighthouse 12.8.2 reran all eight URLs at **8/8 ≥0.90**;
+  `/settings/outlets` is **1.00**, and only the documented A11Y-5 `heading-order` residual
+  remains on `/reports` and transaction detail (0.98). No new audit failure.
+
 ## 2. Lighthouse accessibility (QA-observed)
 
 | Page | Score | Residual |
@@ -213,6 +234,10 @@ same.
 | `/dashboard` | Skip link → Ganti outlet → Dashboard → Transactions → Customers → Inventory → Sales report links |
 | `/settings/outlets` | Outlet → Staf → Mekanik → Jasa tabs; `ArrowRight` activates the next tab |
 
+> **WP14 supersession (2026-12-09):** the WP8/WP9 rows above record the build before WP14. WP14
+> removed the in-page settings Tabs; the current settings contract (zero tabs, sidebar
+> `aria-current="page"` at 390/1440) is re-audited in §1.6. Inventory Tabs remain unchanged.
+
 ## 4. Evidence commands
 
 ```sh
@@ -243,6 +268,10 @@ Tabs routes; it reported **13/13 passed**.
 | A11Y-2 | P2 | Pinned sidebar Sheet restores focus to the header `SidebarTrigger` in `onCloseAutoFocus` | At 390×844: Sheet opens with focus inside; after `Escape` focus is the header trigger `BUTTON` with `data-sidebar="trigger"` and accessible name “Buka atau tutup navigasi” |
 | A11Y-3 | P2 | `ConfirmActionDialog` uses `AlertDialogTrigger` and `AlertDialogCancel asChild` around the local cancel `Button` | “Nonaktifkan supplier”: initial focus is the cancel `BUTTON` inside `[role=alertdialog]`; 25 consecutive `Tab` presses never left the dialog; `Escape` returned focus to the trigger |
 | A11Y-4 | P2 | Settings and inventory Tabs render one `forceMount` `TabsContent` per route value, so every trigger’s `aria-controls` resolves | `/settings/outlets`, `/settings/staff`, `/settings/mechanics`, `/inventory?view=katalog`, `/inventory?view=stok`: every `[role=tab]` `aria-controls` resolves to an element; Lighthouse `/settings/outlets` rose **0.95 → 1.00** and `aria-valid-attr-value` no longer fails |
+
+> **WP14 supersession (2026-12-09):** the settings half of A11Y-4 no longer applies because the
+> in-page settings Tabs were removed. The inventory Tabs retain the `forceMount` fix; the settings
+> sidebar link is the only settings navigation (§1.6).
 
 No open P2 accessibility findings remain.
 
