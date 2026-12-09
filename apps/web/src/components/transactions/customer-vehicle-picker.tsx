@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { LoaderCircle, Search, UserRound, X } from "lucide-react";
 import {
   loadTransactionVehiclesAction,
@@ -30,12 +30,14 @@ export function CustomerVehiclePicker({
   selectedVehicleId,
   onCustomerChange,
   onVehicleChange,
+  showHeading = true,
 }: {
   initialCustomers: CustomerOption[];
   selectedCustomer: CustomerOption | null;
   selectedVehicleId: string;
   onCustomerChange: (customer: CustomerOption | null) => void;
   onVehicleChange: (vehicle: VehicleOption | null) => void;
+  showHeading?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [customers, setCustomers] = useState(initialCustomers);
@@ -45,6 +47,7 @@ export function CustomerVehiclePicker({
   const [searchError, setSearchError] = useState<string | null>(null);
   const [customerResultsOpen, setCustomerResultsOpen] = useState(false);
   const vehicleRequest = useRef(0);
+  const loadedCustomerId = useRef<string | null>(null);
 
   function loadVehicles(customer: CustomerOption) {
     const requestId = vehicleRequest.current + 1;
@@ -85,24 +88,35 @@ export function CustomerVehiclePicker({
 
   function chooseCustomer(customer: CustomerOption) {
     setSearchError(null);
+    loadedCustomerId.current = customer.id;
     onCustomerChange(customer);
     onVehicleChange(null);
     loadVehicles(customer);
   }
 
-  return (
-    <section aria-labelledby="transaction-customer-heading" className="space-y-4">
-      <div>
-        <h2 id="transaction-customer-heading" className="text-base font-semibold tracking-tight">
-          {messages.transactions.create.customerSectionTitle}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {messages.transactions.create.customerSectionDescription}
-        </p>
-      </div>
+  useEffect(() => {
+    if (!selectedCustomer || loadedCustomerId.current === selectedCustomer.id) return;
+    loadedCustomerId.current = selectedCustomer.id;
+    loadVehicles(selectedCustomer);
+    // loadVehicles only mutates refs and local state; reloading on identity would refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedCustomer?.id]);
 
-      <input type="hidden" name="customerId" value={selectedCustomer?.id ?? ""} />
-      <input type="hidden" name="vehicleId" value={selectedVehicleId} />
+  return (
+    <section
+      aria-labelledby={showHeading ? "transaction-customer-heading" : undefined}
+      className="space-y-4"
+    >
+      {showHeading ? (
+        <div>
+          <h2 id="transaction-customer-heading" className="text-base font-semibold tracking-tight">
+            {messages.transactions.create.customerSectionTitle}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {messages.transactions.create.customerSectionDescription}
+          </p>
+        </div>
+      ) : null}
 
       {selectedCustomer ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/40 px-3 py-2.5">
@@ -127,6 +141,7 @@ export function CustomerVehiclePicker({
             size="sm"
             onClick={() => {
               vehicleRequest.current += 1;
+              loadedCustomerId.current = null;
               setVehicles([]);
               setLoadingVehicles(false);
               onCustomerChange(null);

@@ -2,7 +2,7 @@
 
 A proprietary, single-tenant Point of Sale for a car workshop business with multiple isolated outlets. Web back office with Next.js + shadcn/ui; Android operations app with Expo/React Native + gluestack-ui.
 
-**Status:** WP10 (dedicated `/pos` cashier page, card catalogue, legacy redirect) is code/QA complete; Founder visual review and merge pending. See [docs/STATUS.md](docs/STATUS.md).
+**Status:** WP12 (POS workspace shell, card catalogue, single order panel, mobile cart Sheet) is code/QA complete; Founder visual review and merge pending. See [docs/STATUS.md](docs/STATUS.md).
 
 ## What it does
 

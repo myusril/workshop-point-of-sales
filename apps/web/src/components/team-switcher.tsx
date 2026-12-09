@@ -6,6 +6,7 @@ import { Building2, ChevronsUpDown, LoaderCircle } from "lucide-react";
 import type { OutletSummary } from "@workshop/contracts";
 import { selectOutlet } from "@/app/(backoffice)/actions";
 import { messages } from "@/lib/messages";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -19,6 +20,8 @@ type TeamSwitcherProps = {
   outlets: OutletSummary[];
   activeOutletId: string | null;
   isOwner: boolean;
+  variant?: "sidebar" | "topbar";
+  nextPath?: string;
 };
 
 const staticDestinations = [
@@ -32,18 +35,40 @@ const staticDestinations = [
   "/settings/services",
 ];
 
-function destinationFor(pathname: string): string {
+function destinationFor(pathname: string, nextPath?: string): string {
+  if (nextPath) return nextPath;
+  if (pathname.startsWith("/pos")) return "/pos";
   if (pathname.startsWith("/customers/")) return "/customers";
   return staticDestinations.includes(pathname) ? pathname : "/dashboard";
 }
 
-export function TeamSwitcher({ outlets, activeOutletId, isOwner }: TeamSwitcherProps) {
+export function TeamSwitcher({
+  outlets,
+  activeOutletId,
+  isOwner,
+  variant = "sidebar",
+  nextPath,
+}: TeamSwitcherProps) {
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
   const activeOutlet = outlets.find((outlet) => outlet.id === activeOutletId) ?? outlets[0] ?? null;
   const roleLabel = isOwner ? messages.roles.owner : messages.roles.staff;
 
   if (!activeOutlet) {
+    if (variant === "topbar") {
+      return (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled
+          title={messages.shell.noOutletHint}
+        >
+          <Building2 className="size-4" aria-hidden />
+          <span className="truncate">{messages.shell.noOutlet}</span>
+        </Button>
+      );
+    }
     return (
       <SidebarMenu>
         <SidebarMenuItem>
@@ -72,64 +97,87 @@ export function TeamSwitcher({ outlets, activeOutletId, isOwner }: TeamSwitcherP
     startTransition(async () => {
       const data = new FormData();
       data.set("outletId", outletId);
-      data.set("next", destinationFor(pathname));
+      data.set("next", destinationFor(pathname, nextPath));
       await selectOutlet(data);
     });
   }
 
+  const menu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        {variant === "topbar" ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label={`${activeOutlet.name} — ${messages.shell.switchOutlet}`}
+            aria-busy={pending}
+            className="max-w-56 data-[state=open]:bg-accent"
+          >
+            <Building2 className="size-4" aria-hidden />
+            <span className="truncate">{activeOutlet.name}</span>
+            {pending ? (
+              <LoaderCircle className="size-4 animate-spin" aria-hidden />
+            ) : (
+              <ChevronsUpDown className="size-4" aria-hidden />
+            )}
+          </Button>
+        ) : (
+          <SidebarMenuButton
+            size="lg"
+            aria-label={`${activeOutlet.name} ${activeOutlet.code} ${roleLabel} — ${messages.shell.switchOutlet}`}
+            aria-busy={pending}
+            className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+          >
+            <span className="grid aspect-square size-8 shrink-0 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+              <Building2 className="size-4" aria-hidden />
+            </span>
+            <span className="grid flex-1 text-left text-sm leading-tight">
+              <span className="truncate font-medium">{activeOutlet.name}</span>
+              <span className="truncate text-xs text-muted-foreground">
+                <span className="tabular-nums">{activeOutlet.code}</span> · {roleLabel}
+              </span>
+            </span>
+            {pending ? (
+              <LoaderCircle className="ml-auto size-4 animate-spin" aria-hidden />
+            ) : (
+              <ChevronsUpDown className="ml-auto size-4" aria-hidden />
+            )}
+          </SidebarMenuButton>
+        )}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        side="bottom"
+        align="start"
+        sideOffset={4}
+        className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+      >
+        <DropdownMenuLabel className="text-xs text-muted-foreground">
+          {messages.shell.outletMenuLabel}
+        </DropdownMenuLabel>
+        {outlets.map((outlet) => (
+          <DropdownMenuCheckboxItem
+            key={outlet.id}
+            checked={outlet.id === activeOutlet.id}
+            disabled={pending}
+            onSelect={() => select(outlet.id)}
+            className="gap-2 p-2"
+          >
+            <span className="grid size-6 shrink-0 place-items-center rounded-md border bg-background text-[10px] font-semibold tabular-nums">
+              {outlet.code}
+            </span>
+            <span className="min-w-0 flex-1 truncate">{outlet.name}</span>
+          </DropdownMenuCheckboxItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  if (variant === "topbar") return menu;
+
   return (
     <SidebarMenu>
-      <SidebarMenuItem>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <SidebarMenuButton
-              size="lg"
-              aria-label={messages.shell.switchOutlet}
-              aria-busy={pending}
-              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-            >
-              <span className="grid aspect-square size-8 shrink-0 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                <Building2 className="size-4" aria-hidden />
-              </span>
-              <span className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium">{activeOutlet.name}</span>
-                <span className="truncate text-xs text-muted-foreground">
-                  <span className="tabular-nums">{activeOutlet.code}</span> · {roleLabel}
-                </span>
-              </span>
-              {pending ? (
-                <LoaderCircle className="ml-auto size-4 animate-spin" aria-hidden />
-              ) : (
-                <ChevronsUpDown className="ml-auto size-4" aria-hidden />
-              )}
-            </SidebarMenuButton>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            side="bottom"
-            align="start"
-            sideOffset={4}
-            className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
-          >
-            <DropdownMenuLabel className="text-xs text-muted-foreground">
-              {messages.shell.outletMenuLabel}
-            </DropdownMenuLabel>
-            {outlets.map((outlet) => (
-              <DropdownMenuCheckboxItem
-                key={outlet.id}
-                checked={outlet.id === activeOutlet.id}
-                disabled={pending}
-                onSelect={() => select(outlet.id)}
-                className="gap-2 p-2"
-              >
-                <span className="grid size-6 shrink-0 place-items-center rounded-md border bg-background text-[10px] font-semibold tabular-nums">
-                  {outlet.code}
-                </span>
-                <span className="min-w-0 flex-1 truncate">{outlet.name}</span>
-              </DropdownMenuCheckboxItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </SidebarMenuItem>
+      <SidebarMenuItem>{menu}</SidebarMenuItem>
     </SidebarMenu>
   );
 }

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { getBackofficeContext } from "@/lib/backoffice-context";
+import { formatToday } from "@/lib/display";
 import { AppShell } from "@/components/app-shell";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,7 @@ export default async function BackofficeLayout({ children }: { children: React.R
       activeOutlet={context.activeOutlet}
       demoMode={process.env.NEXT_PUBLIC_DEMO_MODE === "true"}
       defaultSidebarOpen={sidebarState !== "false"}
+      todayLabel={formatToday()}
     >
       {children}
     </AppShell>

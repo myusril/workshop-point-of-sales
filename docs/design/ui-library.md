@@ -60,14 +60,22 @@ hashes are SHA-256 of the committed file bytes. The guard verifies both.
 DropdownMenu), `OutletSwitcher` (Select + Button), `SettingsNav`/`InventoryTabs` (Tabs),
 `AppShell` (Sidebar composition), `PageHeader` (shared title/description/action alignment;
 actions stack below the title until `lg`), `StatCard`/`StatGrid` (shared metric tiles and
-responsive grid), `TableAction` (text + icon ghost row action). Index pages keep one rhythm:
+responsive grid), `TableAction` (text + icon ghost row action). `/pos` uses a POS variant of
+`AppShell`: `PosShell` renders a compact topbar (brand/POS `h1`, outlet switcher, date, one
+catalogue search, cart indicator, user menu, secondary Backoffice link) and a mobile menu
+Sheet without the backoffice Sidebar, breadcrumb, PageHeader, or demo banner. The workspace
+composes `CataloguePanel`/catalogue cards, `OrderPanel` (customer dialog, line-detail dialog,
+transaction details disclosure, sticky totals and Bayar), and `PosWorkspaceProvider` for the
+single search/tab/cart state. These are app compositions built from the pinned primitives; no
+new `components/ui` file, runtime dependency, or reference-template asset was added. Index
+pages keep one rhythm:
 `PageHeader` → filter/toolbar card → stat grids → table/cards → pagination. Tables retain the
 official `Table` scroll container (`role="region"`, keyboard-focusable, `overflow-x-auto`);
 page containers are `min-w-0` so only the table scrolls at 390.
 
 ### Reference-only design input
 
-The Dreamspos `food-pos/html/template/pos.html` template was consulted for POS information architecture and visual layout only. No HTML, CSS, JavaScript, Bootstrap, images, or other template assets were copied or added as dependencies; `/pos` is composed only from the pinned shadcn/ui primitives and project tokens.
+The Dreamspos `food-pos/html/template/pos.html` template was consulted for POS information architecture and visual layout only, including the WP12 workspace redesign. No HTML, CSS, JavaScript, Bootstrap, images, or other template assets were copied or added as dependencies; `/pos` is composed only from the pinned shadcn/ui primitives and project tokens.
 
 ## Mobile inventory
 

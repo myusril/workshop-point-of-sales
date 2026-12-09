@@ -102,6 +102,30 @@
   transactions **8/8**; WP4 suppliers/payables-aging **4/4**; WP5 reports **5/5**; WP9
   POS/services **9/9** — **34/34**. No threshold or rule was suppressed.
 
+### 1.4 WP12 POS workspace re-audit (2026-12-09)
+
+- Branch `feat/wp12-pos-workspace-redesign`, disposable PostgreSQL 17 dev server, synthetic
+  global-setup fixtures only. QA reran the eight existing Lighthouse URLs after the WP12
+  focus/accessible-name fixes: **8/8 ≥ 0.90**, with `/pos` **1.00**; no rule was suppressed.
+- New/updated Playwright POS workspace spec runs **6/6**: no backoffice Sidebar/navigation,
+  breadcrumb, `PageHeader`, or demo banner on `/pos`; one `h1` (“POS”) in the topbar; the topbar
+  outlet switch stays on `/pos`; desktop catalogue precedes the sticky order panel; 2/3/4 card
+  columns at 390/768/1440 with ≥44 px add controls; the date remains visible at the `lg`
+  breakpoint (1024) where the mobile menu is hidden; the 390 sticky cart bar opens a full-height
+  “Pesanan” Sheet; line details are edited in a named dialog; light/dark and 390/768/1440 have no
+  page-level horizontal overflow.
+- Keyboard checks retained: Sparepart/Jasa tabs accept focus and `ArrowRight`, all line
+  steppers/detail/remove controls are named, add buttons use unique “Tambah {name} ke keranjang”
+  names, and the cashier flow exposes no price/discount override controls. The customer dialog,
+  line-detail dialog, and cart Sheet return focus to their opening trigger on `Escape`
+  (`activeElement` is the trigger, not `BODY`). Accessible names include visible text for the
+  avatar/user menu, outlet trigger, and sticky cart bar; axe-core
+  `label-content-name-mismatch` reports **0** at 1440 and 390.
+- Focused regression run (not the full suite): WP3 transactions/payments/void **11/11**, WP9
+  services/shell **8/8**, WP12 POS **6/6**, plus the 101-check QA harness. No threshold or rule
+  was suppressed. The WP8/WP9 `heading-order` residual on `/reports` and transaction detail
+  remains unchanged.
+
 ## 2. Lighthouse accessibility (QA-observed)
 
 | Page | Score | Residual |
