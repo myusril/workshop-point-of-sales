@@ -237,6 +237,47 @@
   `npm run ui:guard` reports 0 violations and the 10/10 self-test fixtures pass. No threshold or
   rule was suppressed.
 
+### 1.9 WP17 index filter toolbar and table card (2026-12-09)
+
+- Branch `feat/wp17-index-filter-table-card`, base `e5269f7`; disposable PostgreSQL 17 dev
+  server with synthetic global-setup fixtures only. No API, schema, domain, payment, stock,
+  mobile, POS, settings, dashboard, dependency, or `components/ui/**` change.
+- All 13 index routes render exactly one `[data-slot='index-list-card']`. The filter toolbar is
+  inside that card, its divider is followed directly by the table header, and empty states,
+  filter-error alerts, and pagination live in the same card. No separate filter Card or footer
+  action row remains. Report pages keep summary stat cards outside the report card.
+- Toolbar actions: zero apply/Cari/Terapkan buttons; one inline ghost Reset with the accessible
+  name “Atur ulang” at the end of the toolbar. Selects, checkboxes, and valid dates apply on
+  change; text applies after a 350 ms debounce or Enter while focus and caret stay on the input;
+  changes use `router.replace` with no full reload, reset `cursor`, and mark the form
+  `aria-busy` while pending. Reset clears filters and cursor and returns focus to the first
+  filter control, keeping the report outlet (and the stock `view` tab).
+- Geometry: the field row is a top-aligned flex layout with no fixed empty tracks. Each visual
+  row fills the toolbar width, the date pair is one unit, a lone search fills the row, and the
+  only gaps are the normal 12 px field gaps. Units and their 40 px controls share one top edge
+  within 1 px per row, so a search hint hangs below without pushing its control up; Reset is
+  top-aligned with the first control row. Verified at **390×844**, **768×1024**, **1024×768**,
+  **1440×900**, and **640×450** (200% reflow), light and dark; fields never overlap or exceed
+  the toolbar, and `documentElement`/`body` `scrollWidth` stay within the viewport. Tables keep their keyboard-focusable horizontal scroll container.
+- `e2e/wp13-index-filter-bar.spec.ts` **19/19**: eight viewport/theme one-card geometry passes
+  over 13 routes, two 200% reflow passes, and focused tests for debounce/focus/Enter, select/
+  checkbox/date auto-apply, Reset, cursor reset with a decodable synthetic cursor, pagination
+  filter preservation (21 customers bulk-created through the existing outlet API, then the
+  visible “Muat berikutnya” href clicked and asserted to keep `q=`), back/forward restoring the
+  bucket field from the URL, initial-URL retention for transactions (status, payment status,
+  both dates, cursor cleared) and reports (outlet, dates, includeVoid), and a delayed-RSC race
+  (first `q=` request held 1.2 s, input cleared, final URL/table converge to unfiltered while
+  the field stays empty and focused). Existing WP2 customers/inventory, WP3 transactions, WP4
+  purchasing, and WP5 report filter interactions now use auto-apply and Enter instead of the
+  removed Apply button.
+- Eight screenshots (transactions and daily-sales at 390/1440, light/dark) were captured outside
+  the repository for Founder visual review; not committed.
+- Full aggregate on a fresh disposable PostgreSQL 17: Playwright **87/87** (79 existing + 8
+  new WP13 tests); typecheck, lint, format check, UI guard 0 violations, and the 10/10 guard
+  fixtures passed. No threshold or rule was suppressed. Lighthouse was not rerun (no colour or
+  token change); the A11Y-5 `heading-order` residual and the open dark-contrast/screen-reader/
+  320 px items are unchanged.
+
 ## 2. Lighthouse accessibility (QA-observed)
 
 | Page | Score | Residual |

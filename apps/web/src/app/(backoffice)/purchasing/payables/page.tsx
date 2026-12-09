@@ -11,11 +11,12 @@ import { listSuppliersPage } from "@/server/services/suppliers";
 import { AccessDenied } from "@/components/access-denied";
 import { EmptyState } from "@/components/empty-state";
 import {
-  FilterActions,
   FilterDatePair,
   FilterSearchField,
   FilterSelectField,
   IndexFilterBar,
+  IndexListBody,
+  IndexListCard,
 } from "@/components/filters";
 import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
@@ -132,180 +133,182 @@ export default async function PayablesPage({ searchParams }: { searchParams: Sea
         }
       />
 
-      <IndexFilterBar
-        label={messages.filters.label}
-        actions={
-          <FilterActions
-            applyLabel={messages.purchasing.payables.filters.apply}
-            resetHref="/purchasing/payables"
-            showReset={filtered || rangeInvalid}
+      <IndexListCard>
+        <IndexFilterBar label={messages.filters.label}>
+          <FilterSearchField
+            id="payable-search"
+            name="q"
+            label={messages.purchasing.payables.searchLabel}
+            value={q}
+            placeholder={messages.purchasing.payables.searchPlaceholder}
           />
-        }
-      >
-        <FilterSearchField
-          id="payable-search"
-          name="q"
-          label={messages.purchasing.payables.searchLabel}
-          defaultValue={q}
-          placeholder={messages.purchasing.payables.searchPlaceholder}
-          className="md:col-span-2"
-        />
-        <FilterSelectField
-          id="payable-status"
-          name="status"
-          label={messages.purchasing.payables.filters.status}
-          defaultValue={status}
-          options={[
-            { value: "all", label: messages.purchasing.payables.filters.statusAll },
-            { value: "unpaid", label: messages.purchasing.payableStatus.unpaid },
-            { value: "partial", label: messages.purchasing.payableStatus.partial },
-            { value: "paid", label: messages.purchasing.payableStatus.paid },
-            { value: "void", label: messages.purchasing.payableStatus.void },
-          ]}
-        />
-        <FilterSelectField
-          id="payable-supplier"
-          name="supplierId"
-          label={messages.purchasing.payables.filters.supplier}
-          defaultValue={supplierId || undefined}
-          placeholder={messages.purchasing.payables.filters.supplierAll}
-          options={suppliers.data.map((supplier) => ({
-            value: supplier.id,
-            label: supplier.name,
-          }))}
-        />
-        <FilterDatePair
-          fromId="payable-due-from"
-          toId="payable-due-to"
-          fromName="dueFrom"
-          toName="dueTo"
-          fromLabel={messages.purchasing.payables.filters.dueFrom}
-          toLabel={messages.purchasing.payables.filters.dueTo}
-          from={rawDueFrom}
-          to={rawDueTo}
-        />
-      </IndexFilterBar>
-
-      {rangeInvalid ? (
-        <StatusAlert tone="error">{messages.purchasing.payables.filters.dateRange}</StatusAlert>
-      ) : null}
-
-      {page.data.length === 0 ? (
-        filtered ? (
-          <EmptyState
-            illustration="no-results"
-            title={messages.purchasing.payables.emptyFilteredTitle}
-            description={messages.purchasing.payables.emptyFilteredDescription}
-            action={
-              <Button asChild variant="outline">
-                <Link href="/purchasing/payables">{messages.common.reset}</Link>
-              </Button>
-            }
+          <FilterSelectField
+            id="payable-status"
+            name="status"
+            label={messages.purchasing.payables.filters.status}
+            value={status}
+            options={[
+              { value: "all", label: messages.purchasing.payables.filters.statusAll },
+              { value: "unpaid", label: messages.purchasing.payableStatus.unpaid },
+              { value: "partial", label: messages.purchasing.payableStatus.partial },
+              { value: "paid", label: messages.purchasing.payableStatus.paid },
+              { value: "void", label: messages.purchasing.payableStatus.void },
+            ]}
           />
-        ) : (
-          <EmptyState
-            title={messages.purchasing.payables.emptyTitle}
-            description={messages.purchasing.payables.emptyDescription}
-            action={
-              <Button asChild variant="outline">
-                <Link href="/purchasing/purchase-orders">{messages.purchasing.orders.title}</Link>
-              </Button>
-            }
+          <FilterSelectField
+            id="payable-supplier"
+            name="supplierId"
+            label={messages.purchasing.payables.filters.supplier}
+            value={supplierId}
+            defaultValue=""
+            placeholder={messages.purchasing.payables.filters.supplierAll}
+            options={suppliers.data.map((supplier) => ({
+              value: supplier.id,
+              label: supplier.name,
+            }))}
           />
-        )
-      ) : (
-        <>
-          <Table aria-label={messages.purchasing.payables.table.caption}>
-            <TableCaption>{messages.purchasing.payables.table.caption}</TableCaption>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{messages.purchasing.payables.table.invoice}</TableHead>
-                <TableHead>{messages.purchasing.payables.table.supplier}</TableHead>
-                <TableHead>{messages.purchasing.payables.table.order}</TableHead>
-                <TableHead>{messages.purchasing.payables.table.due}</TableHead>
-                <TableHead className="text-right">
-                  {messages.purchasing.payables.table.total}
-                </TableHead>
-                <TableHead className="text-right">
-                  {messages.purchasing.payables.table.paid}
-                </TableHead>
-                <TableHead className="text-right">
-                  {messages.purchasing.payables.table.outstanding}
-                </TableHead>
-                <TableHead>{messages.purchasing.payables.table.status}</TableHead>
-                <TableHead>{messages.purchasing.payables.table.aging}</TableHead>
-                <TableHead className="text-right">
-                  {messages.purchasing.payables.table.action}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {page.data.map((payable) => (
-                <TableRow key={payable.id}>
-                  <TableCell className="font-medium">
-                    <Link
-                      href={`/purchasing/payables/${payable.id}`}
-                      className="underline-offset-4 hover:underline"
-                    >
-                      {payable.invoiceNumber}
-                    </Link>
-                  </TableCell>
-                  <TableCell>{payable.supplier.name}</TableCell>
-                  <TableCell>
-                    <Link
-                      href={`/purchasing/purchase-orders/${payable.purchaseOrder.id}`}
-                      className="tabular-nums underline-offset-4 hover:underline"
-                    >
-                      {payable.purchaseOrder.poNumber}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-muted-foreground">
-                    {formatDate(payable.dueDate)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatMoney(payable.total)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatMoney(payable.paidAmount)}
-                  </TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">
-                    {formatMoney(payable.outstanding)}
-                  </TableCell>
-                  <TableCell>
-                    <PayableStatusBadge status={payable.status} />
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-col gap-1">
-                      <AgingBucketBadge bucket={payable.bucket} />
-                      <span className="text-xs text-muted-foreground">
-                        {daysOverdueLabel(payable.daysOverdue)}
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <TableAction href={`/purchasing/payables/${payable.id}`} icon={ArrowUpRight}>
-                      {messages.common.open}
-                    </TableAction>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <FilterDatePair
+            fromId="payable-due-from"
+            toId="payable-due-to"
+            fromName="dueFrom"
+            toName="dueTo"
+            fromLabel={messages.purchasing.payables.filters.dueFrom}
+            toLabel={messages.purchasing.payables.filters.dueTo}
+            from={rawDueFrom}
+            to={rawDueTo}
+          />
+        </IndexFilterBar>
 
-          {page.nextCursor ? (
-            <CursorPagination
-              nextHref={payablesHref({
-                q,
-                status,
-                supplierId,
-                dueFrom,
-                dueTo,
-                cursor: page.nextCursor,
-              })}
-            />
+        <IndexListBody
+          pagination={
+            page.data.length > 0 && page.nextCursor ? (
+              <CursorPagination
+                nextHref={payablesHref({
+                  q,
+                  status,
+                  supplierId,
+                  dueFrom,
+                  dueTo,
+                  cursor: page.nextCursor,
+                })}
+              />
+            ) : undefined
+          }
+        >
+          {rangeInvalid ? (
+            <StatusAlert tone="error">{messages.purchasing.payables.filters.dateRange}</StatusAlert>
           ) : null}
-        </>
-      )}
+
+          {page.data.length === 0 ? (
+            filtered ? (
+              <EmptyState
+                illustration="no-results"
+                title={messages.purchasing.payables.emptyFilteredTitle}
+                description={messages.purchasing.payables.emptyFilteredDescription}
+                action={
+                  <Button asChild variant="outline">
+                    <Link href="/purchasing/payables">{messages.common.reset}</Link>
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState
+                title={messages.purchasing.payables.emptyTitle}
+                description={messages.purchasing.payables.emptyDescription}
+                action={
+                  <Button asChild variant="outline">
+                    <Link href="/purchasing/purchase-orders">
+                      {messages.purchasing.orders.title}
+                    </Link>
+                  </Button>
+                }
+              />
+            )
+          ) : (
+            <>
+              <Table aria-label={messages.purchasing.payables.table.caption}>
+                <TableCaption>{messages.purchasing.payables.table.caption}</TableCaption>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{messages.purchasing.payables.table.invoice}</TableHead>
+                    <TableHead>{messages.purchasing.payables.table.supplier}</TableHead>
+                    <TableHead>{messages.purchasing.payables.table.order}</TableHead>
+                    <TableHead>{messages.purchasing.payables.table.due}</TableHead>
+                    <TableHead className="text-right">
+                      {messages.purchasing.payables.table.total}
+                    </TableHead>
+                    <TableHead className="text-right">
+                      {messages.purchasing.payables.table.paid}
+                    </TableHead>
+                    <TableHead className="text-right">
+                      {messages.purchasing.payables.table.outstanding}
+                    </TableHead>
+                    <TableHead>{messages.purchasing.payables.table.status}</TableHead>
+                    <TableHead>{messages.purchasing.payables.table.aging}</TableHead>
+                    <TableHead className="text-right">
+                      {messages.purchasing.payables.table.action}
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {page.data.map((payable) => (
+                    <TableRow key={payable.id}>
+                      <TableCell className="font-medium">
+                        <Link
+                          href={`/purchasing/payables/${payable.id}`}
+                          className="underline-offset-4 hover:underline"
+                        >
+                          {payable.invoiceNumber}
+                        </Link>
+                      </TableCell>
+                      <TableCell>{payable.supplier.name}</TableCell>
+                      <TableCell>
+                        <Link
+                          href={`/purchasing/purchase-orders/${payable.purchaseOrder.id}`}
+                          className="tabular-nums underline-offset-4 hover:underline"
+                        >
+                          {payable.purchaseOrder.poNumber}
+                        </Link>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">
+                        {formatDate(payable.dueDate)}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {formatMoney(payable.total)}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {formatMoney(payable.paidAmount)}
+                      </TableCell>
+                      <TableCell className="text-right font-medium tabular-nums">
+                        {formatMoney(payable.outstanding)}
+                      </TableCell>
+                      <TableCell>
+                        <PayableStatusBadge status={payable.status} />
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-col gap-1">
+                          <AgingBucketBadge bucket={payable.bucket} />
+                          <span className="text-xs text-muted-foreground">
+                            {daysOverdueLabel(payable.daysOverdue)}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <TableAction
+                          href={`/purchasing/payables/${payable.id}`}
+                          icon={ArrowUpRight}
+                        >
+                          {messages.common.open}
+                        </TableAction>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </>
+          )}
+        </IndexListBody>
+      </IndexListCard>
     </div>
   );
 }

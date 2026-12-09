@@ -15,13 +15,13 @@ import { Button } from "@/components/ui/button";
 
 export function ReportFilterPanel({
   children,
-  actions,
+  keepParams = [],
 }: {
   children: ReactNode;
-  actions: ReactNode;
+  keepParams?: string[];
 }) {
   return (
-    <IndexFilterBar label={messages.filters.reportLabel} actions={actions}>
+    <IndexFilterBar label={messages.filters.reportLabel} keepParams={["outletId", ...keepParams]}>
       {children}
     </IndexFilterBar>
   );
@@ -49,7 +49,8 @@ export function OwnerOutletField({ outlets, value }: { outlets: OutletSummary[];
       id="report-outlet"
       name="outletId"
       label={messages.reports.common.outletLabel}
-      defaultValue={value}
+      value={value}
+      alwaysInclude
       options={[
         { value: "all", label: messages.reports.common.consolidated },
         ...outlets.map((outlet) => ({
@@ -68,7 +69,7 @@ export function IncludeVoidField({ checked }: { checked: boolean }) {
       name="includeVoid"
       fieldLabel={messages.filters.options}
       label={messages.reports.common.includeVoid}
-      defaultChecked={checked}
+      checked={checked}
     />
   );
 }
@@ -80,7 +81,7 @@ export function LowStockField({ checked }: { checked: boolean }) {
       name="lowStock"
       fieldLabel={messages.filters.options}
       label={messages.reports.stock.lowStock}
-      defaultChecked={checked}
+      checked={checked}
     />
   );
 }

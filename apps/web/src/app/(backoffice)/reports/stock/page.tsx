@@ -26,7 +26,7 @@ import {
   ReportFilterPanel,
   ReportRangeFields,
 } from "@/components/reports/report-controls";
-import { FilterActions } from "@/components/filters";
+import { IndexListBody, IndexListCard } from "@/components/filters";
 import { StatCard, StatGrid } from "@/components/stat-card";
 import {
   buildReportHref,
@@ -227,9 +227,6 @@ export default async function StockReportPage({ searchParams }: { searchParams: 
     lowStock: view.value === "on-hand" && lowStock.value ? "true" : undefined,
     cursor: report?.nextCursor,
   });
-  const filtered = Boolean(
-    params.from || params.to || params.outletId || params.view || params.lowStock || params.cursor,
-  );
   const baseTabParams = {
     outletId: context.isOwner ? outlet.outletId : undefined,
     from: range.from,
@@ -244,10 +241,6 @@ export default async function StockReportPage({ searchParams }: { searchParams: 
         description={messages.reports.stock.subtitle}
         actions={unsupported ? undefined : <ExportLink href={exportHref} />}
       />
-
-      {invalid ? (
-        <StatusAlert tone="warning">{messages.reports.common.invalidFilters}</StatusAlert>
-      ) : null}
 
       <nav aria-label={messages.reports.nav.stock} className="flex flex-wrap gap-2">
         <Button asChild variant={view.value === "on-hand" ? "secondary" : "ghost"}>
@@ -272,153 +265,151 @@ export default async function StockReportPage({ searchParams }: { searchParams: 
         </Button>
       </nav>
 
-      <ReportFilterPanel
-        actions={
-          <FilterActions
-            applyLabel={messages.reports.common.apply}
-            resetHref={
-              view.value === "movements" ? "/reports/stock?view=movements" : "/reports/stock"
-            }
-            resetLabel={messages.reports.common.reset}
-            showReset={filtered}
-          />
-        }
-      >
-        <input type="hidden" name="view" value={view.value} />
-        {context.isOwner ? (
-          <OwnerOutletField outlets={context.outlets} value={outlet.outletId} />
-        ) : null}
-        <ReportRangeFields from={range.from} to={range.to} />
-        {view.value === "on-hand" ? <LowStockField checked={lowStock.value} /> : null}
-      </ReportFilterPanel>
+      <IndexListCard>
+        <ReportFilterPanel keepParams={["view"]}>
+          {context.isOwner ? (
+            <OwnerOutletField outlets={context.outlets} value={outlet.outletId} />
+          ) : null}
+          <ReportRangeFields from={range.from} to={range.to} />
+          {view.value === "on-hand" ? <LowStockField checked={lowStock.value} /> : null}
+        </ReportFilterPanel>
 
-      {unsupported ? (
-        <StatusAlert tone="info" title={messages.reports.stock.selectOutletTitle}>
-          {messages.reports.stock.selectOutletDescription}
-        </StatusAlert>
-      ) : null}
-
-      {report && report.data.view === "on-hand" ? (
-        report.data.mode === "consolidated" ? (
-          <>
-            <StatGrid>
-              <StatCard
-                label={messages.reports.stock.summary.partCount}
-                value={formatNumber(report.data.totals.partCount)}
-                icon={Package}
-              />
-              <StatCard
-                label={messages.reports.stock.summary.lowStockCount}
-                value={formatNumber(report.data.totals.lowStockCount)}
-                icon={TriangleAlert}
-              />
-            </StatGrid>
-            <div className="space-y-3">
-              <h2 className="text-base font-semibold">
-                {messages.reports.stock.consolidatedTitle}
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                {messages.reports.stock.consolidatedHint}
-              </p>
-              <Table aria-label={messages.reports.stock.table.caption}>
-                <TableCaption>{messages.reports.stock.table.caption}</TableCaption>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{messages.reports.stock.table.outlet}</TableHead>
-                    <TableHead className="text-right">
-                      {messages.reports.stock.summary.partCount}
-                    </TableHead>
-                    <TableHead className="text-right">
-                      {messages.reports.stock.summary.lowStockCount}
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {report.data.outlets.map((row) => (
-                    <TableRow key={row.outlet.id}>
-                      <TableCell className="font-medium">
-                        <span className="block">{row.outlet.name}</span>
-                        <span className="text-xs tabular-nums text-muted-foreground">
-                          {row.outlet.code}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatNumber(row.partCount)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatNumber(row.lowStockCount)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  <TableRow className="bg-muted/40 font-semibold">
-                    <TableCell>{messages.reports.common.total}</TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {formatNumber(report.data.totals.partCount)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {formatNumber(report.data.totals.lowStockCount)}
-                    </TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
+        <IndexListBody
+          pagination={report?.nextCursor ? <CursorPagination nextHref={nextHref} /> : undefined}
+        >
+          {invalid ? (
+            <div className="p-3">
+              <StatusAlert tone="warning">{messages.reports.common.invalidFilters}</StatusAlert>
             </div>
-          </>
-        ) : (
-          <>
-            <StatGrid>
-              <StatCard
-                label={messages.reports.stock.summary.partCount}
-                value={formatNumber(report.data.summary.partCount)}
-                icon={Package}
-              />
-              <StatCard
-                label={messages.reports.stock.summary.lowStockCount}
-                value={formatNumber(report.data.summary.lowStockCount)}
-                icon={TriangleAlert}
-              />
-            </StatGrid>
-            <p className="text-sm text-muted-foreground">{messages.reports.stock.onHandHint}</p>
-            {report.data.rows.length === 0 ? (
-              <EmptyState
-                illustration={lowStock.value ? "no-results" : "empty-no-data"}
-                title={
-                  lowStock.value
-                    ? messages.reports.stock.emptyFiltered
-                    : messages.reports.stock.emptyOnHand
-                }
-                description={
-                  lowStock.value
-                    ? messages.reports.stock.emptyFilteredDescription
-                    : messages.reports.stock.emptyOnHandDescription
-                }
-              />
+          ) : null}
+
+          {unsupported ? (
+            <StatusAlert tone="info" title={messages.reports.stock.selectOutletTitle}>
+              {messages.reports.stock.selectOutletDescription}
+            </StatusAlert>
+          ) : null}
+
+          {report && report.data.view === "on-hand" ? (
+            report.data.mode === "consolidated" ? (
+              <>
+                <StatGrid>
+                  <StatCard
+                    label={messages.reports.stock.summary.partCount}
+                    value={formatNumber(report.data.totals.partCount)}
+                    icon={Package}
+                  />
+                  <StatCard
+                    label={messages.reports.stock.summary.lowStockCount}
+                    value={formatNumber(report.data.totals.lowStockCount)}
+                    icon={TriangleAlert}
+                  />
+                </StatGrid>
+                <div className="space-y-3">
+                  <h2 className="text-base font-semibold">
+                    {messages.reports.stock.consolidatedTitle}
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    {messages.reports.stock.consolidatedHint}
+                  </p>
+                  <Table aria-label={messages.reports.stock.table.caption}>
+                    <TableCaption>{messages.reports.stock.table.caption}</TableCaption>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>{messages.reports.stock.table.outlet}</TableHead>
+                        <TableHead className="text-right">
+                          {messages.reports.stock.summary.partCount}
+                        </TableHead>
+                        <TableHead className="text-right">
+                          {messages.reports.stock.summary.lowStockCount}
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {report.data.outlets.map((row) => (
+                        <TableRow key={row.outlet.id}>
+                          <TableCell className="font-medium">
+                            <span className="block">{row.outlet.name}</span>
+                            <span className="text-xs tabular-nums text-muted-foreground">
+                              {row.outlet.code}
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {formatNumber(row.partCount)}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {formatNumber(row.lowStockCount)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      <TableRow className="bg-muted/40 font-semibold">
+                        <TableCell>{messages.reports.common.total}</TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {formatNumber(report.data.totals.partCount)}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {formatNumber(report.data.totals.lowStockCount)}
+                        </TableCell>
+                      </TableRow>
+                    </TableBody>
+                  </Table>
+                </div>
+              </>
             ) : (
-              <OnHandTable rows={report.data.rows} />
-            )}
-          </>
-        )
-      ) : null}
+              <>
+                <StatGrid>
+                  <StatCard
+                    label={messages.reports.stock.summary.partCount}
+                    value={formatNumber(report.data.summary.partCount)}
+                    icon={Package}
+                  />
+                  <StatCard
+                    label={messages.reports.stock.summary.lowStockCount}
+                    value={formatNumber(report.data.summary.lowStockCount)}
+                    icon={TriangleAlert}
+                  />
+                </StatGrid>
+                <p className="text-sm text-muted-foreground">{messages.reports.stock.onHandHint}</p>
+                {report.data.rows.length === 0 ? (
+                  <EmptyState
+                    illustration={lowStock.value ? "no-results" : "empty-no-data"}
+                    title={
+                      lowStock.value
+                        ? messages.reports.stock.emptyFiltered
+                        : messages.reports.stock.emptyOnHand
+                    }
+                    description={
+                      lowStock.value
+                        ? messages.reports.stock.emptyFilteredDescription
+                        : messages.reports.stock.emptyOnHandDescription
+                    }
+                  />
+                ) : (
+                  <OnHandTable rows={report.data.rows} />
+                )}
+              </>
+            )
+          ) : null}
 
-      {report && report.data.view === "movements" ? (
-        <>
-          <p className="text-sm text-muted-foreground">
-            {messages.reports.stock.movementsHint}{" "}
-            <span className="font-medium text-foreground">
-              {formatDate(range.from)} – {formatDate(range.to)}
-            </span>
-          </p>
-          {report.data.rows.length === 0 ? (
-            <EmptyState
-              title={messages.reports.stock.emptyMovements}
-              description={messages.reports.stock.emptyMovementsDescription}
-            />
-          ) : (
-            <MovementTable rows={report.data.rows} />
-          )}
-        </>
-      ) : null}
-
-      {report?.nextCursor ? <CursorPagination nextHref={nextHref} /> : null}
+          {report && report.data.view === "movements" ? (
+            <>
+              <p className="text-sm text-muted-foreground">
+                {messages.reports.stock.movementsHint}{" "}
+                <span className="font-medium text-foreground">
+                  {formatDate(range.from)} – {formatDate(range.to)}
+                </span>
+              </p>
+              {report.data.rows.length === 0 ? (
+                <EmptyState
+                  title={messages.reports.stock.emptyMovements}
+                  description={messages.reports.stock.emptyMovementsDescription}
+                />
+              ) : (
+                <MovementTable rows={report.data.rows} />
+              )}
+            </>
+          ) : null}
+        </IndexListBody>
+      </IndexListCard>
     </div>
   );
 }

@@ -283,7 +283,8 @@ test.describe("WP3 mechanic guard", () => {
 
     await page.goto("/customers");
     await page.getByLabel("Cari pelanggan").fill(E2E_CUSTOMERS.bandung.name);
-    await page.getByRole("button", { name: "Cari", exact: true }).click();
+    await page.getByLabel("Cari pelanggan").press("Enter");
+    await page.waitForURL((url) => url.searchParams.get("q") === E2E_CUSTOMERS.bandung.name);
     await page.getByRole("link", { name: E2E_CUSTOMERS.bandung.name }).click();
     await expect(page.getByRole("link", { name: /Riwayat servis/ })).toHaveCount(0);
   });

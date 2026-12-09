@@ -28,7 +28,7 @@ import {
   ReportFilterPanel,
   ReportRangeFields,
 } from "@/components/reports/report-controls";
-import { FilterActions } from "@/components/filters";
+import { IndexListBody, IndexListCard } from "@/components/filters";
 import { StatCard, StatGrid } from "@/components/stat-card";
 import {
   buildReportHref,
@@ -231,9 +231,6 @@ export default async function MechanicWorkloadReportPage({
     includeVoid: includeVoid.value ? "true" : undefined,
     cursor: report.nextCursor,
   });
-  const filtered = Boolean(
-    params.from || params.to || params.outletId || params.includeVoid || params.cursor,
-  );
 
   return (
     <div className="min-w-0 space-y-6">
@@ -244,27 +241,6 @@ export default async function MechanicWorkloadReportPage({
         actions={<ExportLink href={exportHref} />}
       />
 
-      {invalid ? (
-        <StatusAlert tone="warning">{messages.reports.common.invalidFilters}</StatusAlert>
-      ) : null}
-
-      <ReportFilterPanel
-        actions={
-          <FilterActions
-            applyLabel={messages.reports.common.apply}
-            resetHref="/reports/mechanic-workload"
-            resetLabel={messages.reports.common.reset}
-            showReset={filtered}
-          />
-        }
-      >
-        {context.isOwner ? (
-          <OwnerOutletField outlets={context.outlets} value={outlet.outletId} />
-        ) : null}
-        <ReportRangeFields from={range.from} to={range.to} />
-        <IncludeVoidField checked={includeVoid.value} />
-      </ReportFilterPanel>
-
       <p className="text-sm text-muted-foreground">
         {messages.reports.common.period}:{" "}
         <span className="font-medium text-foreground">
@@ -272,91 +248,112 @@ export default async function MechanicWorkloadReportPage({
         </span>
       </p>
 
-      {report.data.mode === "aggregate" ? (
-        <>
-          <AggregateTable
-            rows={report.data.rows}
-            totals={report.data.totals}
-            caption={messages.reports.workload.table.caption}
-          />
-          {report.data.rows.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {messages.reports.workload.emptyDescription}
-            </p>
+      <IndexListCard>
+        <ReportFilterPanel>
+          {context.isOwner ? (
+            <OwnerOutletField outlets={context.outlets} value={outlet.outletId} />
+          ) : null}
+          <ReportRangeFields from={range.from} to={range.to} />
+          <IncludeVoidField checked={includeVoid.value} />
+        </ReportFilterPanel>
+
+        <IndexListBody
+          pagination={report.nextCursor ? <CursorPagination nextHref={nextHref} /> : undefined}
+        >
+          {invalid ? (
+            <div className="p-3">
+              <StatusAlert tone="warning">{messages.reports.common.invalidFilters}</StatusAlert>
+            </div>
           ) : null}
 
-          {includeVoid.value && report.data.void ? (
-            <section
-              aria-labelledby="workload-void-title"
-              className="space-y-3 rounded-xl border border-dashed p-4"
-            >
-              <div className="space-y-1">
-                <h2 id="workload-void-title" className="text-base font-semibold">
-                  {messages.reports.workload.void.title}
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  {messages.reports.workload.void.description}
-                </p>
-              </div>
+          {report.data.mode === "aggregate" ? (
+            <>
               <AggregateTable
-                rows={report.data.void.rows}
-                totals={report.data.void.totals}
-                caption={messages.reports.workload.void.title}
+                rows={report.data.rows}
+                totals={report.data.totals}
+                caption={messages.reports.workload.table.caption}
               />
-            </section>
-          ) : null}
-        </>
-      ) : (
-        <>
-          <div className="space-y-1">
-            <p className="text-sm text-muted-foreground">
-              {messages.reports.workload.table.mechanic}:{" "}
-              <span className="font-medium text-foreground">{report.data.mechanic.name}</span>
-            </p>
-          </div>
-          <StatGrid>
-            <StatCard
-              label={messages.reports.workload.summary.lineCount}
-              value={formatNumber(report.data.summary.lineCount)}
-              icon={ListChecks}
-            />
-            <StatCard
-              label={messages.reports.workload.summary.quantity}
-              value={formatQuantity(report.data.summary.quantity)}
-              icon={Gauge}
-            />
-          </StatGrid>
-
-          {selfFinalRows.length > 0 ? (
-            <SelfTable rows={selfFinalRows} caption={messages.reports.workload.selfTable.caption} />
-          ) : null}
-
-          {selfFinalRows.length === 0 && (!includeVoid.value || selfVoidRows.length === 0) ? (
-            <p className="text-sm text-muted-foreground">
-              {messages.reports.workload.selfEmptyDescription}
-            </p>
-          ) : null}
-
-          {includeVoid.value && selfVoidRows.length > 0 ? (
-            <section
-              aria-labelledby="workload-self-void-title"
-              className="space-y-3 rounded-xl border border-dashed p-4"
-            >
-              <div className="space-y-1">
-                <h2 id="workload-self-void-title" className="text-base font-semibold">
-                  {messages.reports.workload.void.title}
-                </h2>
+              {report.data.rows.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  {messages.reports.workload.void.description}
+                  {messages.reports.workload.emptyDescription}
+                </p>
+              ) : null}
+
+              {includeVoid.value && report.data.void ? (
+                <section
+                  aria-labelledby="workload-void-title"
+                  className="space-y-3 rounded-xl border border-dashed p-4"
+                >
+                  <div className="space-y-1">
+                    <h2 id="workload-void-title" className="text-base font-semibold">
+                      {messages.reports.workload.void.title}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {messages.reports.workload.void.description}
+                    </p>
+                  </div>
+                  <AggregateTable
+                    rows={report.data.void.rows}
+                    totals={report.data.void.totals}
+                    caption={messages.reports.workload.void.title}
+                  />
+                </section>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <div className="space-y-1">
+                <p className="text-sm text-muted-foreground">
+                  {messages.reports.workload.table.mechanic}:{" "}
+                  <span className="font-medium text-foreground">{report.data.mechanic.name}</span>
                 </p>
               </div>
-              <SelfTable rows={selfVoidRows} caption={messages.reports.workload.void.title} />
-            </section>
-          ) : null}
-        </>
-      )}
+              <StatGrid>
+                <StatCard
+                  label={messages.reports.workload.summary.lineCount}
+                  value={formatNumber(report.data.summary.lineCount)}
+                  icon={ListChecks}
+                />
+                <StatCard
+                  label={messages.reports.workload.summary.quantity}
+                  value={formatQuantity(report.data.summary.quantity)}
+                  icon={Gauge}
+                />
+              </StatGrid>
 
-      {report.nextCursor ? <CursorPagination nextHref={nextHref} /> : null}
+              {selfFinalRows.length > 0 ? (
+                <SelfTable
+                  rows={selfFinalRows}
+                  caption={messages.reports.workload.selfTable.caption}
+                />
+              ) : null}
+
+              {selfFinalRows.length === 0 && (!includeVoid.value || selfVoidRows.length === 0) ? (
+                <p className="text-sm text-muted-foreground">
+                  {messages.reports.workload.selfEmptyDescription}
+                </p>
+              ) : null}
+
+              {includeVoid.value && selfVoidRows.length > 0 ? (
+                <section
+                  aria-labelledby="workload-self-void-title"
+                  className="space-y-3 rounded-xl border border-dashed p-4"
+                >
+                  <div className="space-y-1">
+                    <h2 id="workload-self-void-title" className="text-base font-semibold">
+                      {messages.reports.workload.void.title}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {messages.reports.workload.void.description}
+                    </p>
+                  </div>
+                  <SelfTable rows={selfVoidRows} caption={messages.reports.workload.void.title} />
+                </section>
+              ) : null}
+            </>
+          )}
+        </IndexListBody>
+      </IndexListCard>
     </div>
   );
 }

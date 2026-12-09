@@ -83,12 +83,10 @@ test.describe("WP5 reports and exports", () => {
       await expectXlsxExport(page, dailyExport!);
 
       await page.getByLabel("Sertakan void").check();
-      await page.getByRole("button", { name: "Terapkan", exact: true }).click();
       await expect(page).toHaveURL(/includeVoid=true/);
       await expect(page.getByRole("heading", { name: "Bagian void" })).toBeVisible();
 
       await chooseOption(page, "Outlet laporan", "Konsolidasi");
-      await page.getByRole("button", { name: "Terapkan", exact: true }).click();
       await expect(page).toHaveURL(/outletId=all/);
       await expect(page.getByRole("row", { name: /01 Jakarta E2E/ }).first()).toBeVisible();
       await expect(page.getByRole("row", { name: /02 Bandung E2E/ }).first()).toBeVisible();

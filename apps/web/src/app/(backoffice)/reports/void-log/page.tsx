@@ -16,7 +16,7 @@ import {
   ReportFilterPanel,
   ReportRangeFields,
 } from "@/components/reports/report-controls";
-import { FilterActions } from "@/components/filters";
+import { IndexListBody, IndexListCard } from "@/components/filters";
 import { StatCard, StatGrid } from "@/components/stat-card";
 import {
   buildReportHref,
@@ -107,7 +107,6 @@ export default async function VoidLogReportPage({ searchParams }: { searchParams
     to: range.to,
     cursor: report.nextCursor,
   });
-  const filtered = Boolean(params.from || params.to || params.outletId || params.cursor);
 
   return (
     <div className="min-w-0 space-y-6">
@@ -117,26 +116,6 @@ export default async function VoidLogReportPage({ searchParams }: { searchParams
         description={messages.reports.voidLog.subtitle}
         actions={<ExportLink href={exportHref} />}
       />
-
-      {invalid ? (
-        <StatusAlert tone="warning">{messages.reports.common.invalidFilters}</StatusAlert>
-      ) : null}
-
-      <ReportFilterPanel
-        actions={
-          <FilterActions
-            applyLabel={messages.reports.common.apply}
-            resetHref="/reports/void-log"
-            resetLabel={messages.reports.common.reset}
-            showReset={filtered}
-          />
-        }
-      >
-        {context.isOwner ? (
-          <OwnerOutletField outlets={context.outlets} value={outlet.outletId} />
-        ) : null}
-        <ReportRangeFields from={range.from} to={range.to} />
-      </ReportFilterPanel>
 
       <p className="text-sm text-muted-foreground">
         {messages.reports.common.period}:{" "}
@@ -163,67 +142,90 @@ export default async function VoidLogReportPage({ searchParams }: { searchParams
         />
       </StatGrid>
 
-      {report.data.rows.length === 0 ? (
-        <EmptyState
-          title={messages.reports.voidLog.emptyTitle}
-          description={messages.reports.voidLog.emptyDescription}
-        />
-      ) : (
-        <Table aria-label={messages.reports.voidLog.table.caption}>
-          <TableCaption>{messages.reports.voidLog.table.caption}</TableCaption>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{messages.reports.voidLog.table.outlet}</TableHead>
-              <TableHead>{messages.reports.voidLog.table.invoice}</TableHead>
-              <TableHead>{messages.reports.voidLog.table.transactionDate}</TableHead>
-              <TableHead>{messages.reports.voidLog.table.voidedAt}</TableHead>
-              <TableHead>{messages.reports.voidLog.table.voidedBy}</TableHead>
-              <TableHead>{messages.reports.voidLog.table.reason}</TableHead>
-              <TableHead className="text-right">{messages.reports.voidLog.table.total}</TableHead>
-              <TableHead>{messages.reports.voidLog.table.refund}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {report.data.rows.map((row) => (
-              <TableRow key={row.transactionId}>
-                <TableCell className="font-medium">
-                  <span className="block">{row.outlet.name}</span>
-                  <span className="text-xs tabular-nums text-muted-foreground">
-                    {row.outlet.code}
-                  </span>
-                </TableCell>
-                <TableCell className="font-medium tabular-nums">{row.invoiceNumber}</TableCell>
-                <TableCell className="whitespace-nowrap">
-                  {formatDateTime(row.transactionDate)}
-                </TableCell>
-                <TableCell className="whitespace-nowrap">{formatDateTime(row.voidedAt)}</TableCell>
-                <TableCell>{row.voidedBy.name}</TableCell>
-                <TableCell className="max-w-[26rem] whitespace-pre-wrap break-words text-sm">
-                  {row.reason}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">{formatMoney(row.total)}</TableCell>
-                <TableCell className="text-sm">
-                  {row.refund ? (
-                    <div className="space-y-0.5">
-                      <p className="font-medium">
-                        {paymentMethodLabel(row.refund.method)}{" "}
-                        <span className="tabular-nums">{formatMoney(row.refund.amount)}</span>
-                      </p>
-                      <p className="text-xs text-muted-foreground">{row.refund.reference}</p>
-                    </div>
-                  ) : (
-                    <span className="text-muted-foreground">
-                      {messages.reports.voidLog.refundNone}
-                    </span>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
+      <IndexListCard>
+        <ReportFilterPanel>
+          {context.isOwner ? (
+            <OwnerOutletField outlets={context.outlets} value={outlet.outletId} />
+          ) : null}
+          <ReportRangeFields from={range.from} to={range.to} />
+        </ReportFilterPanel>
 
-      {report.nextCursor ? <CursorPagination nextHref={nextHref} /> : null}
+        <IndexListBody
+          pagination={report.nextCursor ? <CursorPagination nextHref={nextHref} /> : undefined}
+        >
+          {invalid ? (
+            <div className="p-3">
+              <StatusAlert tone="warning">{messages.reports.common.invalidFilters}</StatusAlert>
+            </div>
+          ) : null}
+
+          {report.data.rows.length === 0 ? (
+            <EmptyState
+              title={messages.reports.voidLog.emptyTitle}
+              description={messages.reports.voidLog.emptyDescription}
+            />
+          ) : (
+            <Table aria-label={messages.reports.voidLog.table.caption}>
+              <TableCaption>{messages.reports.voidLog.table.caption}</TableCaption>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{messages.reports.voidLog.table.outlet}</TableHead>
+                  <TableHead>{messages.reports.voidLog.table.invoice}</TableHead>
+                  <TableHead>{messages.reports.voidLog.table.transactionDate}</TableHead>
+                  <TableHead>{messages.reports.voidLog.table.voidedAt}</TableHead>
+                  <TableHead>{messages.reports.voidLog.table.voidedBy}</TableHead>
+                  <TableHead>{messages.reports.voidLog.table.reason}</TableHead>
+                  <TableHead className="text-right">
+                    {messages.reports.voidLog.table.total}
+                  </TableHead>
+                  <TableHead>{messages.reports.voidLog.table.refund}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {report.data.rows.map((row) => (
+                  <TableRow key={row.transactionId}>
+                    <TableCell className="font-medium">
+                      <span className="block">{row.outlet.name}</span>
+                      <span className="text-xs tabular-nums text-muted-foreground">
+                        {row.outlet.code}
+                      </span>
+                    </TableCell>
+                    <TableCell className="font-medium tabular-nums">{row.invoiceNumber}</TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {formatDateTime(row.transactionDate)}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {formatDateTime(row.voidedAt)}
+                    </TableCell>
+                    <TableCell>{row.voidedBy.name}</TableCell>
+                    <TableCell className="max-w-[26rem] whitespace-pre-wrap break-words text-sm">
+                      {row.reason}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatMoney(row.total)}
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      {row.refund ? (
+                        <div className="space-y-0.5">
+                          <p className="font-medium">
+                            {paymentMethodLabel(row.refund.method)}{" "}
+                            <span className="tabular-nums">{formatMoney(row.refund.amount)}</span>
+                          </p>
+                          <p className="text-xs text-muted-foreground">{row.refund.reference}</p>
+                        </div>
+                      ) : (
+                        <span className="text-muted-foreground">
+                          {messages.reports.voidLog.refundNone}
+                        </span>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </IndexListBody>
+      </IndexListCard>
     </div>
   );
 }

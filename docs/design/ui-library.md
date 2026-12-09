@@ -64,13 +64,20 @@ store `Building2` icon with trailing `ChevronsUpDown`, and the popup opens `side
 `w-(--radix-dropdown-menu-trigger-width)`; each outlet is a `DropdownMenuCheckboxItem` with a
 store icon, the outlet name, muted code, and the single checked indicator), `InventoryTabs` (Tabs),
 `AppShell` (Sidebar composition), `PageHeader` (shared title/description/action alignment;
-actions stack below the title until `lg`), `IndexFilterBar` (shared filter panel: one
-`form[role="search"]` inside a full-width Card, persistent field labels, 40 px controls,
-1/2/3/4 field tracks at 390/768/1024/1440, search spanning two tracks where present, and a
-footer with primary Apply plus ghost Reset), with `FilterField`, `FilterSearchField`,
-`FilterSelectField`, `FilterDatePair`, `FilterCheckboxField`, and `FilterActions`, used by
-transactions, customers, inventory, purchasing, and reports; no page-local filter grid,
-`auto-fit` field track, or bottom-aligned checkbox remains. `StatCard`/`StatGrid` (shared metric tiles and
+actions stack below the title until `lg`), `IndexListCard`/`IndexListBody` (one Card per index
+list: filter toolbar, divider, table or empty state, and pagination inside the same card), and
+`IndexFilterBar` (auto-apply toolbar: one `form[role="search"]` at the top of that card,
+persistent field labels, 40 px controls, a top-aligned flex field row that fills every row
+with the date pair as one unit and keeps labels/controls on one baseline, search as a wider
+flex item, and only an inline ghost Reset). Selecting,
+checking, or entering a valid date navigates immediately; text search waits 350 ms or Enter.
+Changes use `router.replace` without a full reload and reset `cursor`; Reset clears filters and
+cursor while keeping required scope params (report outlet, stock view). The toolbar exposes
+`aria-busy` while the URL transition is pending. Composed of `FilterField`, `FilterSearchField`,
+`FilterSelectField`, `FilterDatePair`, and `FilterCheckboxField`; `FilterActions` was removed
+with the Apply button. Used by transactions, customers, inventory, purchasing, and reports; no
+page-local filter grid, footer action row, apply/submit button, or separate filter Card
+remains. `StatCard`/`StatGrid` (shared metric tiles and
 responsive grid), `TableAction` (text + icon ghost row action). `/pos` uses a POS variant of
 `AppShell`: `PosShell` renders a compact topbar (brand/POS `h1`, outlet switcher, date, one
 catalogue search, cart indicator, user menu, secondary Backoffice link) and a mobile menu
@@ -80,9 +87,10 @@ transaction details disclosure, sticky totals and Bayar), and `PosWorkspaceProvi
 single search/tab/cart state. These are app compositions built from the pinned primitives; no
 new `components/ui` file, runtime dependency, or reference-template asset was added. Index
 pages keep one rhythm:
-`PageHeader` → shared `IndexFilterBar` → stat grids → table/cards → pagination. The filter
-panel is the only source of filter-field grid classes; pages compose fields and a footer,
-never their own form or action cell. `FilterSelectField` raises the pinned trigger to the
+`PageHeader` → optional stat grids → one `IndexListCard` containing `IndexFilterBar` → table or
+empty state → pagination. Report pages place the same toolbar inside the primary report card;
+summary cards stay separate. The toolbar is the only source of filter-field layout; pages
+compose fields and never their own form, apply action, or filter card. `FilterSelectField` raises the pinned trigger to the
 shared 40 px control height with the call-site class `data-[size=default]:h-10`; the vendored
 `select.tsx` source is unchanged. Tables retain the
 official `Table` scroll container (`role="region"`, keyboard-focusable, `overflow-x-auto`);

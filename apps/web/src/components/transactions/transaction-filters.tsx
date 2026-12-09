@@ -1,6 +1,5 @@
 import { messages } from "@/lib/messages";
 import {
-  FilterActions,
   FilterDatePair,
   FilterSearchField,
   FilterSelectField,
@@ -13,36 +12,20 @@ export type TransactionFilterValues = {
   status: "final" | "void" | "all";
   paymentStatus: "unpaid" | "partial" | "paid" | "all";
   q?: string;
-  customerId?: string;
-  vehicleId?: string;
 };
 
 export function TransactionFilters({ values }: { values: TransactionFilterValues }) {
   return (
-    <IndexFilterBar
-      label={messages.filters.label}
-      actions={
-        <FilterActions
-          applyLabel={messages.transactions.filters.apply}
-          resetHref="/transactions"
-          resetLabel={messages.transactions.filters.reset}
-        />
-      }
-    >
-      {values.customerId ? (
-        <input type="hidden" name="customerId" value={values.customerId} />
-      ) : null}
-      {values.vehicleId ? <input type="hidden" name="vehicleId" value={values.vehicleId} /> : null}
-
+    <IndexFilterBar label={messages.filters.label}>
       <FilterSearchField
         id="transaction-search"
         name="q"
         label={messages.transactions.filters.searchLabel}
-        defaultValue={values.q ?? ""}
+        value={values.q ?? ""}
+        defaultValue=""
         placeholder={messages.transactions.filters.searchPlaceholder}
         hint={messages.transactions.filters.searchHint}
         hintId="transaction-search-hint"
-        className="md:col-span-2"
       />
       <FilterDatePair
         fromId="transaction-from"
@@ -58,7 +41,7 @@ export function TransactionFilters({ values }: { values: TransactionFilterValues
         id="transaction-status"
         name="status"
         label={messages.transactions.filters.status}
-        defaultValue={values.status}
+        value={values.status}
         options={[
           { value: "all", label: messages.transactions.filters.statusAll },
           { value: "final", label: messages.transactions.status.final },
@@ -69,7 +52,7 @@ export function TransactionFilters({ values }: { values: TransactionFilterValues
         id="transaction-payment-status"
         name="paymentStatus"
         label={messages.transactions.filters.paymentStatus}
-        defaultValue={values.paymentStatus}
+        value={values.paymentStatus}
         options={[
           { value: "all", label: messages.transactions.filters.paymentAll },
           { value: "unpaid", label: messages.transactions.paymentStatus.unpaid },
