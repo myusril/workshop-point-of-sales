@@ -17,9 +17,7 @@ export async function switchOutlet(
   await trigger.click();
   const menu = page.getByRole("menu");
   await expect(menu).toBeVisible();
-  await menu
-    .getByRole("menuitemcheckbox", { name: new RegExp(`${outlet.code}.*${outlet.name}`) })
-    .click();
+  await menu.getByRole("menuitemcheckbox", { name: outlet.name }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
   await expect(page.getByRole("button", { name: "Ganti outlet" })).toContainText(outlet.name);
 }

@@ -58,7 +58,11 @@ hashes are SHA-256 of the committed file bytes. The guard verifies both.
 
 `DialogShell` (official Dialog), `StatusAlert` (official Alert), `ConfirmActionDialog`
 (official AlertDialog), `CursorPagination` (official Pagination), `UserMenu` (Avatar +
-DropdownMenu), `OutletSwitcher` (Select + Button), `InventoryTabs` (Tabs),
+DropdownMenu), `TeamSwitcher` (SidebarMenuButton/Button + DropdownMenu; the trigger tile uses the
+store `Building2` icon with trailing `ChevronsUpDown`, and the popup opens `side="right"` at
+`align="start"` on desktop and `side="bottom"` in the mobile Sheet, both `sideOffset={4}` and
+`w-(--radix-dropdown-menu-trigger-width)`; each outlet is a `DropdownMenuCheckboxItem` with a
+store icon, the outlet name, muted code, and the single checked indicator), `InventoryTabs` (Tabs),
 `AppShell` (Sidebar composition), `PageHeader` (shared title/description/action alignment;
 actions stack below the title until `lg`), `IndexFilterBar` (shared filter panel: one
 `form[role="search"]` inside a full-width Card, persistent field labels, 40 px controls,

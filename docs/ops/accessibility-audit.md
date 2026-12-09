@@ -209,6 +209,34 @@
   `npm run format:check`, and `npm run ui:guard` green (0 violations + 10/10 fixtures). No
   threshold or rule was suppressed.
 
+### 1.8 WP16 outlet switcher direction and icons (2026-12-09)
+
+- Branch `feat/wp16-outlet-switcher-direction-icon`, base `09d40c1`; disposable PostgreSQL 17 dev
+  server with synthetic global-setup fixtures. No API, schema, domain, mobile, or runtime dependency
+  change; no `components/ui/**` edit.
+- `TeamSwitcher` resolves the popup side from the existing 768 px shell breakpoint: desktop
+  `data-side="right"` at 1440/1024/768 and mobile `data-side="bottom"` in the 390 Sheet, both
+  `data-align="start"` with `sideOffset=4`. Measured menu and trigger widths matched exactly
+  (224/224 at 1440, 271/271 at 390), and the resolved menu boxes stayed inside the viewport at all
+  four widths.
+- The trigger keeps its accessible name (`{outlet} {code} {role} — Ganti outlet`),
+  `aria-haspopup="menu"`, `aria-expanded`, `aria-busy`, and the pending disabled state. The leading
+  tile uses a `Building2` icon; the trailing indicator is `ChevronsUpDown`, replaced by a spinner
+  while pending. Each menu item uses a decorative `Building2` icon, the outlet name, muted code,
+  exactly one checked indicator, and `aria-label` = outlet name so the code is not double-announced;
+  icons are `aria-hidden`.
+- Targeted Playwright **11/11**: `wp9-shell` **5/5** (desktop right, 390 Sheet bottom, keyboard
+  open and `Escape` focus return, one checked active outlet, icon selectors, keyboard switch, and
+  no-clipping boxes at 390/768/1024/1440) and `wp9-pos` **6/6**. `selectOutlet`, route `next`,
+  active-outlet resolution, role/Owner labels, mobile Sheet close, and the no-outlet state are
+  unchanged.
+- Four screenshots (390/1440 × light/dark) were captured outside the repository for Founder visual
+  review; not committed.
+- Full aggregate on the fresh database: Playwright **79/79** (the 78 existing tests plus the new
+  responsive direction test); `npm run typecheck`, `npm run lint`, and `npm run format:check` green;
+  `npm run ui:guard` reports 0 violations and the 10/10 self-test fixtures pass. No threshold or
+  rule was suppressed.
+
 ## 2. Lighthouse accessibility (QA-observed)
 
 | Page | Score | Residual |
@@ -253,7 +281,7 @@ same.
 | M15 | 200% reflow | **PASS** | At 640×450, `/transactions` and `/pos` had `scrollWidth = clientWidth = 640`; no clipped critical control |
 | M16 | Sidebar keyboard and persistence | **PASS** | Trigger collapsed the desktop sidebar; reload kept `data-state="collapsed"`; `Ctrl+B` expanded it |
 | M17 | Outlet switch and RBAC navigation | **PASS** (covered by the aggregate Playwright suite) | Owner outlet form, role-filtered navigation, and cross-outlet `404` were exercised by the WP2/WP3/WP4/WP5 suites |
-| M18 | TeamSwitcher | **PASS** | “Ganti outlet” trigger opens at `data-side="bottom"`, exposes `aria-expanded`, exactly one `aria-checked="true"` outlet, keyboard Enter/Space selection, redirect, pending disabled state, and focus return; no `Select`/“Terapkan outlet” remains |
+| M18 | TeamSwitcher | **PASS** | “Ganti outlet” opens `data-side="right"` at 1440/1024/768 and `data-side="bottom"` in the 390 Sheet, both `data-align="start"`, `sideOffset=4`, width matching the trigger; the trigger exposes `aria-haspopup="menu"`/`aria-expanded`, a `Building2` tile and `ChevronsUpDown`; exactly one `aria-checked="true"` outlet with a single check indicator and a `Building2` item icon; keyboard and pointer selection redirect, pending disables repeat selection, and `Escape` returns focus; no `Select`/“Terapkan outlet” remains |
 | M19 | NavUser | **PASS** | Desktop menu `data-side="right"`; 390 menu `data-side="bottom"` (`align="end"`; Radix may flip to top when the footer has no room); “Ganti tema terang atau gelap” and sign-out items; `Escape` returns focus |
 | M20 | Dashboard banner | **PASS** | Page `h1` precedes banner `h2`; “Transaksi baru”/“Lihat laporan” have distinct accessible names; 390 single-column and 1440 two-column; light and dark; no page-level overflow; banner image has empty `alt` |
 | M21 | POS split-pane | **PASS** | Catalogue heading `h2` precedes cart region; Sparepart/Jasa card-grid tabs with `ArrowRight`; add buttons named “Tambah {name} ke keranjang” and ≥44 px; cards render 2 columns at 390 and 4 at 1440; catalogue stacks before cart at 390 and the checkout rail is `position: sticky` at 1440; light and dark; no horizontal overflow |
