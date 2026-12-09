@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowUpRight, Search, Wallet } from "lucide-react";
+import { ArrowUpRight, Wallet } from "lucide-react";
 import { supplierInvoiceStatusFilterSchema, uuidSchema } from "@workshop/contracts";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -10,6 +10,13 @@ import { listSupplierInvoicesPage } from "@/server/services/supplier-invoices";
 import { listSuppliersPage } from "@/server/services/suppliers";
 import { AccessDenied } from "@/components/access-denied";
 import { EmptyState } from "@/components/empty-state";
+import {
+  FilterActions,
+  FilterDatePair,
+  FilterSearchField,
+  FilterSelectField,
+  IndexFilterBar,
+} from "@/components/filters";
 import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
 import { TableAction } from "@/components/table-action";
@@ -21,16 +28,6 @@ import {
 import { StatusAlert } from "@/components/status-alert";
 import { Button } from "@/components/ui/button";
 import { CursorPagination } from "@/components/cursor-pagination";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -135,78 +132,59 @@ export default async function PayablesPage({ searchParams }: { searchParams: Sea
         }
       />
 
-      <Card className="min-w-0 p-0">
-        <form
-          method="get"
-          role="search"
-          className="grid gap-3 p-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_auto]"
-        >
-          <div className="space-y-1.5">
-            <Label htmlFor="payable-search">{messages.purchasing.payables.searchLabel}</Label>
-            <Input
-              id="payable-search"
-              name="q"
-              type="search"
-              defaultValue={q}
-              maxLength={120}
-              placeholder={messages.purchasing.payables.searchPlaceholder}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="payable-status">{messages.purchasing.payables.filters.status}</Label>
-            <Select name="status" defaultValue={status}>
-              <SelectTrigger id="payable-status" className="h-10 w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">
-                  {messages.purchasing.payables.filters.statusAll}
-                </SelectItem>
-                <SelectItem value="unpaid">{messages.purchasing.payableStatus.unpaid}</SelectItem>
-                <SelectItem value="partial">{messages.purchasing.payableStatus.partial}</SelectItem>
-                <SelectItem value="paid">{messages.purchasing.payableStatus.paid}</SelectItem>
-                <SelectItem value="void">{messages.purchasing.payableStatus.void}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="payable-supplier">
-              {messages.purchasing.payables.filters.supplier}
-            </Label>
-            <Select name="supplierId" defaultValue={supplierId || undefined}>
-              <SelectTrigger id="payable-supplier" className="h-10 w-full">
-                <SelectValue placeholder={messages.purchasing.payables.filters.supplierAll} />
-              </SelectTrigger>
-              <SelectContent>
-                {suppliers.data.map((supplier) => (
-                  <SelectItem key={supplier.id} value={supplier.id}>
-                    {supplier.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="payable-due-from">{messages.purchasing.payables.filters.dueFrom}</Label>
-            <Input id="payable-due-from" name="dueFrom" type="date" defaultValue={rawDueFrom} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="payable-due-to">{messages.purchasing.payables.filters.dueTo}</Label>
-            <Input id="payable-due-to" name="dueTo" type="date" defaultValue={rawDueTo} />
-          </div>
-          <div className="flex items-end gap-2">
-            <Button type="submit" variant="outline">
-              <Search className="size-4" aria-hidden />
-              {messages.purchasing.payables.filters.apply}
-            </Button>
-            {filtered || rangeInvalid ? (
-              <Button asChild variant="ghost">
-                <Link href="/purchasing/payables">{messages.common.reset}</Link>
-              </Button>
-            ) : null}
-          </div>
-        </form>
-      </Card>
+      <IndexFilterBar
+        label={messages.filters.label}
+        actions={
+          <FilterActions
+            applyLabel={messages.purchasing.payables.filters.apply}
+            resetHref="/purchasing/payables"
+            showReset={filtered || rangeInvalid}
+          />
+        }
+      >
+        <FilterSearchField
+          id="payable-search"
+          name="q"
+          label={messages.purchasing.payables.searchLabel}
+          defaultValue={q}
+          placeholder={messages.purchasing.payables.searchPlaceholder}
+          className="md:col-span-2"
+        />
+        <FilterSelectField
+          id="payable-status"
+          name="status"
+          label={messages.purchasing.payables.filters.status}
+          defaultValue={status}
+          options={[
+            { value: "all", label: messages.purchasing.payables.filters.statusAll },
+            { value: "unpaid", label: messages.purchasing.payableStatus.unpaid },
+            { value: "partial", label: messages.purchasing.payableStatus.partial },
+            { value: "paid", label: messages.purchasing.payableStatus.paid },
+            { value: "void", label: messages.purchasing.payableStatus.void },
+          ]}
+        />
+        <FilterSelectField
+          id="payable-supplier"
+          name="supplierId"
+          label={messages.purchasing.payables.filters.supplier}
+          defaultValue={supplierId || undefined}
+          placeholder={messages.purchasing.payables.filters.supplierAll}
+          options={suppliers.data.map((supplier) => ({
+            value: supplier.id,
+            label: supplier.name,
+          }))}
+        />
+        <FilterDatePair
+          fromId="payable-due-from"
+          toId="payable-due-to"
+          fromName="dueFrom"
+          toName="dueTo"
+          fromLabel={messages.purchasing.payables.filters.dueFrom}
+          toLabel={messages.purchasing.payables.filters.dueTo}
+          from={rawDueFrom}
+          to={rawDueTo}
+        />
+      </IndexFilterBar>
 
       {rangeInvalid ? (
         <StatusAlert tone="error">{messages.purchasing.payables.filters.dateRange}</StatusAlert>

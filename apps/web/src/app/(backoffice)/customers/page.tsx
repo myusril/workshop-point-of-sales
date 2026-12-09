@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowUpRight, Search } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import type { Customer, RestrictedCustomer } from "@workshop/contracts";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { messages } from "@/lib/messages";
 import { listCustomersPage } from "@/server/services/customers";
+import { FilterActions, FilterSearchField, IndexFilterBar } from "@/components/filters";
 import { CustomerDialog } from "@/components/customers/customer-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { NoOutlet } from "@/components/no-outlet";
@@ -14,9 +15,6 @@ import { StatusAlert } from "@/components/status-alert";
 import { TableAction } from "@/components/table-action";
 import { Button } from "@/components/ui/button";
 import { CursorPagination } from "@/components/cursor-pagination";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -90,44 +88,31 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
         <StatusAlert tone="info">{messages.customers.mechanicNotice}</StatusAlert>
       )}
 
-      <Card className="min-w-0 p-0">
-        <form
-          method="get"
-          role="search"
-          className="flex flex-col gap-2 p-3 sm:flex-row sm:items-end"
-        >
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <Label htmlFor="customer-search">{messages.customers.searchLabel}</Label>
-            <Input
-              id="customer-search"
-              name="q"
-              type="search"
-              defaultValue={q}
-              maxLength={120}
-              placeholder={
-                canReadPii
-                  ? messages.customers.searchPlaceholder
-                  : messages.customers.searchPlaceholderMechanic
-              }
-              aria-describedby="customer-search-hint"
-            />
-            <p id="customer-search-hint" className="text-xs text-muted-foreground">
-              {canReadPii ? messages.customers.searchHint : messages.customers.searchHintMechanic}
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <Button type="submit" variant="outline">
-              <Search className="size-4" aria-hidden />
-              {messages.common.search}
-            </Button>
-            {q ? (
-              <Button asChild type="button" variant="ghost">
-                <Link href="/customers">{messages.common.reset}</Link>
-              </Button>
-            ) : null}
-          </div>
-        </form>
-      </Card>
+      <IndexFilterBar
+        label={messages.filters.label}
+        actions={
+          <FilterActions
+            applyLabel={messages.common.search}
+            resetHref="/customers"
+            showReset={Boolean(q)}
+          />
+        }
+      >
+        <FilterSearchField
+          id="customer-search"
+          name="q"
+          label={messages.customers.searchLabel}
+          defaultValue={q}
+          placeholder={
+            canReadPii
+              ? messages.customers.searchPlaceholder
+              : messages.customers.searchPlaceholderMechanic
+          }
+          hint={canReadPii ? messages.customers.searchHint : messages.customers.searchHintMechanic}
+          hintId="customer-search-hint"
+          className="md:col-span-2"
+        />
+      </IndexFilterBar>
 
       {page.data.length === 0 ? (
         q ? (

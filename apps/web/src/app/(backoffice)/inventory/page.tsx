@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Search } from "lucide-react";
 import type { Part, RestrictedPart, StockRow } from "@workshop/contracts";
 import { getBackofficeContext, type BackofficeContext } from "@/lib/backoffice-context";
 import { formatMoney, formatQuantity } from "@/lib/format";
@@ -11,6 +10,12 @@ import { listPartsPage } from "@/server/services/parts";
 import { listStockPage } from "@/server/services/stock";
 import { AccessDenied } from "@/components/access-denied";
 import { EmptyState } from "@/components/empty-state";
+import {
+  FilterActions,
+  FilterCheckboxField,
+  FilterSearchField,
+  IndexFilterBar,
+} from "@/components/filters";
 import { InventoryTabs } from "@/components/inventory/inventory-tabs";
 import { PartDialog } from "@/components/inventory/part-dialog";
 import { StockAdjustDialog } from "@/components/inventory/stock-adjust-dialog";
@@ -21,10 +26,6 @@ import { StatusAlert } from "@/components/status-alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CursorPagination } from "@/components/cursor-pagination";
-import { Card } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -172,52 +173,35 @@ async function CatalogueView({
         <StatusAlert tone="info">{messages.inventory.catalogue.referenceOnly}</StatusAlert>
       )}
 
-      <Card className="min-w-0 p-0">
-        <form
-          method="get"
-          role="search"
-          className="flex flex-col gap-3 p-3 sm:flex-row sm:items-end"
-        >
-          <input type="hidden" name="view" value="katalog" />
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <Label htmlFor="part-search">{messages.inventory.catalogue.searchLabel}</Label>
-            <Input
-              id="part-search"
-              name="q"
-              type="search"
-              defaultValue={q}
-              maxLength={120}
-              placeholder={messages.inventory.catalogue.searchPlaceholder}
-              aria-describedby="part-search-hint"
-            />
-            <p id="part-search-hint" className="text-xs text-muted-foreground">
-              {messages.inventory.catalogue.searchHint}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2 text-sm">
-              <Checkbox
-                id="inventory-include-inactive"
-                name="includeInactive"
-                value="true"
-                defaultChecked={includeInactive}
-              />
-              <Label htmlFor="inventory-include-inactive" className="font-normal">
-                {messages.inventory.catalogue.includeInactive}
-              </Label>
-            </div>
-            <Button type="submit" variant="outline">
-              <Search className="size-4" aria-hidden />
-              {messages.common.search}
-            </Button>
-            {q || includeInactive ? (
-              <Button asChild type="button" variant="ghost">
-                <Link href="/inventory?view=katalog">{messages.common.reset}</Link>
-              </Button>
-            ) : null}
-          </div>
-        </form>
-      </Card>
+      <IndexFilterBar
+        label={messages.filters.label}
+        actions={
+          <FilterActions
+            applyLabel={messages.common.search}
+            resetHref="/inventory?view=katalog"
+            showReset={Boolean(q || includeInactive)}
+          />
+        }
+      >
+        <input type="hidden" name="view" value="katalog" />
+        <FilterSearchField
+          id="part-search"
+          name="q"
+          label={messages.inventory.catalogue.searchLabel}
+          defaultValue={q}
+          placeholder={messages.inventory.catalogue.searchPlaceholder}
+          hint={messages.inventory.catalogue.searchHint}
+          hintId="part-search-hint"
+          className="md:col-span-2"
+        />
+        <FilterCheckboxField
+          id="inventory-include-inactive"
+          name="includeInactive"
+          fieldLabel={messages.filters.options}
+          label={messages.inventory.catalogue.includeInactive}
+          defaultChecked={includeInactive}
+        />
+      </IndexFilterBar>
 
       {page.data.length === 0 ? (
         q || includeInactive ? (
@@ -335,52 +319,35 @@ async function StockView({
 
   return (
     <div className="min-w-0 space-y-6">
-      <Card className="min-w-0 p-0">
-        <form
-          method="get"
-          role="search"
-          className="flex flex-col gap-3 p-3 sm:flex-row sm:items-end"
-        >
-          <input type="hidden" name="view" value="stok" />
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <Label htmlFor="stock-search">{messages.inventory.stock.searchLabel}</Label>
-            <Input
-              id="stock-search"
-              name="q"
-              type="search"
-              defaultValue={q}
-              maxLength={120}
-              placeholder={messages.inventory.stock.searchPlaceholder}
-              aria-describedby="stock-search-hint"
-            />
-            <p id="stock-search-hint" className="text-xs text-muted-foreground">
-              {messages.inventory.stock.searchHint}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2 text-sm">
-              <Checkbox
-                id="inventory-low-stock"
-                name="lowStock"
-                value="true"
-                defaultChecked={lowStock}
-              />
-              <Label htmlFor="inventory-low-stock" className="font-normal">
-                {messages.inventory.stock.lowStockOnly}
-              </Label>
-            </div>
-            <Button type="submit" variant="outline">
-              <Search className="size-4" aria-hidden />
-              {messages.common.search}
-            </Button>
-            {q || lowStock ? (
-              <Button asChild type="button" variant="ghost">
-                <Link href="/inventory?view=stok">{messages.common.reset}</Link>
-              </Button>
-            ) : null}
-          </div>
-        </form>
-      </Card>
+      <IndexFilterBar
+        label={messages.filters.label}
+        actions={
+          <FilterActions
+            applyLabel={messages.common.search}
+            resetHref="/inventory?view=stok"
+            showReset={Boolean(q || lowStock)}
+          />
+        }
+      >
+        <input type="hidden" name="view" value="stok" />
+        <FilterSearchField
+          id="stock-search"
+          name="q"
+          label={messages.inventory.stock.searchLabel}
+          defaultValue={q}
+          placeholder={messages.inventory.stock.searchPlaceholder}
+          hint={messages.inventory.stock.searchHint}
+          hintId="stock-search-hint"
+          className="md:col-span-2"
+        />
+        <FilterCheckboxField
+          id="inventory-low-stock"
+          name="lowStock"
+          fieldLabel={messages.filters.options}
+          label={messages.inventory.stock.lowStockOnly}
+          defaultChecked={lowStock}
+        />
+      </IndexFilterBar>
 
       {page.data.length === 0 ? (
         q || lowStock ? (

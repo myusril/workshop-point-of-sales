@@ -11,13 +11,13 @@ import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
 import {
   ExportLink,
-  FilterActions,
   IncludeVoidField,
   OwnerOutletField,
   ReportError,
   ReportFilterPanel,
   ReportRangeFields,
 } from "@/components/reports/report-controls";
+import { FilterActions } from "@/components/filters";
 import { StatCard, StatGrid } from "@/components/stat-card";
 import {
   buildReportHref,
@@ -121,13 +121,21 @@ export default async function DailySalesReportPage({
         <StatusAlert tone="warning">{messages.reports.common.invalidFilters}</StatusAlert>
       ) : null}
 
-      <ReportFilterPanel>
+      <ReportFilterPanel
+        actions={
+          <FilterActions
+            applyLabel={messages.reports.common.apply}
+            resetHref="/reports/daily-sales"
+            resetLabel={messages.reports.common.reset}
+            showReset={filtered}
+          />
+        }
+      >
         {context.isOwner ? (
           <OwnerOutletField outlets={context.outlets} value={outlet.outletId} />
         ) : null}
         <ReportRangeFields from={range.from} to={range.to} />
         <IncludeVoidField checked={includeVoid.value} />
-        <FilterActions resetHref="/reports/daily-sales" filtered={filtered} />
       </ReportFilterPanel>
 
       <p className="text-sm text-muted-foreground">

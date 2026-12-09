@@ -1,110 +1,87 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Download, RotateCcw, Search } from "lucide-react";
+import { Download } from "lucide-react";
 import type { OutletSummary } from "@workshop/contracts";
 import { apiErrorMessage } from "@/lib/api-errors";
 import { messages } from "@/lib/messages";
+import {
+  FilterCheckboxField,
+  FilterDatePair,
+  FilterSelectField,
+  IndexFilterBar,
+} from "@/components/filters";
 import { StatusAlert } from "@/components/status-alert";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
-export function ReportFilterPanel({ children }: { children: ReactNode }) {
+export function ReportFilterPanel({
+  children,
+  actions,
+}: {
+  children: ReactNode;
+  actions: ReactNode;
+}) {
   return (
-    <Card className="min-w-0 p-3">
-      <form
-        method="get"
-        className="grid gap-3 md:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]"
-      >
-        {children}
-      </form>
-    </Card>
+    <IndexFilterBar label={messages.filters.reportLabel} actions={actions}>
+      {children}
+    </IndexFilterBar>
   );
 }
 
 export function ReportRangeFields({ from, to }: { from: string; to: string }) {
   return (
-    <>
-      <div className="space-y-1.5">
-        <Label htmlFor="report-from">{messages.reports.common.from}</Label>
-        <Input id="report-from" name="from" type="date" defaultValue={from} required />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="report-to">{messages.reports.common.to}</Label>
-        <Input id="report-to" name="to" type="date" defaultValue={to} required />
-      </div>
-    </>
+    <FilterDatePair
+      fromId="report-from"
+      toId="report-to"
+      fromName="from"
+      toName="to"
+      fromLabel={messages.reports.common.from}
+      toLabel={messages.reports.common.to}
+      from={from}
+      to={to}
+      required
+    />
   );
 }
 
 export function OwnerOutletField({ outlets, value }: { outlets: OutletSummary[]; value: string }) {
   return (
-    <div className="space-y-1.5">
-      <Label htmlFor="report-outlet">{messages.reports.common.outletLabel}</Label>
-      <Select name="outletId" defaultValue={value}>
-        <SelectTrigger id="report-outlet" className="h-10 w-full">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">{messages.reports.common.consolidated}</SelectItem>
-          {outlets.map((outlet) => (
-            <SelectItem key={outlet.id} value={outlet.id}>
-              {outlet.code} · {outlet.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+    <FilterSelectField
+      id="report-outlet"
+      name="outletId"
+      label={messages.reports.common.outletLabel}
+      defaultValue={value}
+      options={[
+        { value: "all", label: messages.reports.common.consolidated },
+        ...outlets.map((outlet) => ({
+          value: outlet.id,
+          label: `${outlet.code} · ${outlet.name}`,
+        })),
+      ]}
+    />
   );
 }
 
 export function IncludeVoidField({ checked }: { checked: boolean }) {
   return (
-    <div className="flex min-h-11 items-center gap-2 self-end text-sm">
-      <Checkbox id="report-include-void" name="includeVoid" value="true" defaultChecked={checked} />
-      <Label htmlFor="report-include-void" className="font-normal">
-        {messages.reports.common.includeVoid}
-      </Label>
-    </div>
+    <FilterCheckboxField
+      id="report-include-void"
+      name="includeVoid"
+      fieldLabel={messages.filters.options}
+      label={messages.reports.common.includeVoid}
+      defaultChecked={checked}
+    />
   );
 }
 
 export function LowStockField({ checked }: { checked: boolean }) {
   return (
-    <div className="flex min-h-11 items-center gap-2 self-end text-sm">
-      <Checkbox id="report-low-stock" name="lowStock" value="true" defaultChecked={checked} />
-      <Label htmlFor="report-low-stock" className="font-normal">
-        {messages.reports.stock.lowStock}
-      </Label>
-    </div>
-  );
-}
-
-export function FilterActions({ resetHref, filtered }: { resetHref: string; filtered: boolean }) {
-  return (
-    <div className="flex min-w-0 flex-wrap items-end gap-2">
-      <Button type="submit" variant="outline">
-        <Search className="size-4" aria-hidden />
-        {messages.reports.common.apply}
-      </Button>
-      {filtered ? (
-        <Button asChild type="button" variant="ghost">
-          <Link href={resetHref}>
-            <RotateCcw className="size-4" aria-hidden />
-            {messages.reports.common.reset}
-          </Link>
-        </Button>
-      ) : null}
-    </div>
+    <FilterCheckboxField
+      id="report-low-stock"
+      name="lowStock"
+      fieldLabel={messages.filters.options}
+      label={messages.reports.stock.lowStock}
+      defaultChecked={checked}
+    />
   );
 }
 
