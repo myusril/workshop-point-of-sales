@@ -6,7 +6,12 @@ import type { Customer, RestrictedCustomer } from "@workshop/contracts";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { messages } from "@/lib/messages";
 import { listCustomersPage } from "@/server/services/customers";
-import { FilterActions, FilterSearchField, IndexFilterBar } from "@/components/filters";
+import {
+  FilterSearchField,
+  IndexFilterBar,
+  IndexListBody,
+  IndexListCard,
+} from "@/components/filters";
 import { CustomerDialog } from "@/components/customers/customer-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { NoOutlet } from "@/components/no-outlet";
@@ -88,104 +93,102 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
         <StatusAlert tone="info">{messages.customers.mechanicNotice}</StatusAlert>
       )}
 
-      <IndexFilterBar
-        label={messages.filters.label}
-        actions={
-          <FilterActions
-            applyLabel={messages.common.search}
-            resetHref="/customers"
-            showReset={Boolean(q)}
-          />
-        }
-      >
-        <FilterSearchField
-          id="customer-search"
-          name="q"
-          label={messages.customers.searchLabel}
-          defaultValue={q}
-          placeholder={
-            canReadPii
-              ? messages.customers.searchPlaceholder
-              : messages.customers.searchPlaceholderMechanic
-          }
-          hint={canReadPii ? messages.customers.searchHint : messages.customers.searchHintMechanic}
-          hintId="customer-search-hint"
-          className="md:col-span-2"
-        />
-      </IndexFilterBar>
-
-      {page.data.length === 0 ? (
-        q ? (
-          <EmptyState
-            illustration="no-results"
-            title={messages.customers.emptyFilteredTitle}
-            description={messages.customers.emptyFilteredDescription}
-            action={
-              <Button asChild variant="outline">
-                <Link href="/customers">{messages.common.reset}</Link>
-              </Button>
+      <IndexListCard>
+        <IndexFilterBar label={messages.filters.label}>
+          <FilterSearchField
+            id="customer-search"
+            name="q"
+            label={messages.customers.searchLabel}
+            value={q}
+            placeholder={
+              canReadPii
+                ? messages.customers.searchPlaceholder
+                : messages.customers.searchPlaceholderMechanic
             }
+            hint={
+              canReadPii ? messages.customers.searchHint : messages.customers.searchHintMechanic
+            }
+            hintId="customer-search-hint"
           />
-        ) : (
-          <EmptyState
-            title={messages.customers.emptyTitle}
-            description={messages.customers.emptyDescription}
-            action={canWrite ? <CustomerDialog mode="create" showIcon /> : undefined}
-          />
-        )
-      ) : (
-        <>
-          <Table>
-            <TableCaption>{messages.customers.table.caption}</TableCaption>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{messages.customers.table.name}</TableHead>
-                {canReadPii ? (
-                  <>
-                    <TableHead>{messages.customers.table.phone}</TableHead>
-                    <TableHead>{messages.customers.table.email}</TableHead>
-                  </>
-                ) : null}
-                <TableHead className="text-right">{messages.customers.table.action}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {page.data.map((customer: Customer | RestrictedCustomer) => {
-                const full = "phone" in customer;
-                return (
-                  <TableRow key={customer.id}>
-                    <TableCell className="font-medium">
-                      <Link
-                        href={`/customers/${customer.id}`}
-                        className="underline-offset-4 hover:underline"
-                      >
-                        {customer.name}
-                      </Link>
-                    </TableCell>
-                    {canReadPii ? (
-                      <>
-                        <TableCell className="tabular-nums text-muted-foreground">
-                          {full ? customer.phone : messages.common.notAvailable}
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {full && customer.email ? customer.email : messages.common.notAvailable}
-                        </TableCell>
-                      </>
-                    ) : null}
-                    <TableCell className="text-right">
-                      <TableAction href={`/customers/${customer.id}`} icon={ArrowUpRight}>
-                        {messages.common.open}
-                      </TableAction>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+        </IndexFilterBar>
 
-          {page.nextCursor ? <CursorPagination nextHref={listHref(q, page.nextCursor)} /> : null}
-        </>
-      )}
+        <IndexListBody
+          pagination={
+            page.data.length > 0 && page.nextCursor ? (
+              <CursorPagination nextHref={listHref(q, page.nextCursor)} />
+            ) : undefined
+          }
+        >
+          {page.data.length === 0 ? (
+            q ? (
+              <EmptyState
+                illustration="no-results"
+                title={messages.customers.emptyFilteredTitle}
+                description={messages.customers.emptyFilteredDescription}
+                action={
+                  <Button asChild variant="outline">
+                    <Link href="/customers">{messages.common.reset}</Link>
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState
+                title={messages.customers.emptyTitle}
+                description={messages.customers.emptyDescription}
+                action={canWrite ? <CustomerDialog mode="create" showIcon /> : undefined}
+              />
+            )
+          ) : (
+            <Table>
+              <TableCaption>{messages.customers.table.caption}</TableCaption>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{messages.customers.table.name}</TableHead>
+                  {canReadPii ? (
+                    <>
+                      <TableHead>{messages.customers.table.phone}</TableHead>
+                      <TableHead>{messages.customers.table.email}</TableHead>
+                    </>
+                  ) : null}
+                  <TableHead className="text-right">{messages.customers.table.action}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {page.data.map((customer: Customer | RestrictedCustomer) => {
+                  const full = "phone" in customer;
+                  return (
+                    <TableRow key={customer.id}>
+                      <TableCell className="font-medium">
+                        <Link
+                          href={`/customers/${customer.id}`}
+                          className="underline-offset-4 hover:underline"
+                        >
+                          {customer.name}
+                        </Link>
+                      </TableCell>
+                      {canReadPii ? (
+                        <>
+                          <TableCell className="tabular-nums text-muted-foreground">
+                            {full ? customer.phone : messages.common.notAvailable}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {full && customer.email ? customer.email : messages.common.notAvailable}
+                          </TableCell>
+                        </>
+                      ) : null}
+                      <TableCell className="text-right">
+                        <TableAction href={`/customers/${customer.id}`} icon={ArrowUpRight}>
+                          {messages.common.open}
+                        </TableAction>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
+        </IndexListBody>
+      </IndexListCard>
     </div>
   );
 }

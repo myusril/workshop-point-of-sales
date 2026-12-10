@@ -11,11 +11,12 @@ import { listSuppliersPage } from "@/server/services/suppliers";
 import { AccessDenied } from "@/components/access-denied";
 import { EmptyState } from "@/components/empty-state";
 import {
-  FilterActions,
   FilterDatePair,
   FilterSearchField,
   FilterSelectField,
   IndexFilterBar,
+  IndexListBody,
+  IndexListCard,
 } from "@/components/filters";
 import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
@@ -127,163 +128,160 @@ export default async function PurchaseOrdersPage({ searchParams }: { searchParam
         }
       />
 
-      <IndexFilterBar
-        label={messages.filters.label}
-        actions={
-          <FilterActions
-            applyLabel={messages.purchasing.orders.filters.apply}
-            resetHref="/purchasing/purchase-orders"
-            showReset={filtered || rangeInvalid}
+      <IndexListCard>
+        <IndexFilterBar label={messages.filters.label}>
+          <FilterSearchField
+            id="po-search"
+            name="q"
+            label={messages.purchasing.orders.searchLabel}
+            value={q}
+            placeholder={messages.purchasing.orders.searchPlaceholder}
           />
-        }
-      >
-        <FilterSearchField
-          id="po-search"
-          name="q"
-          label={messages.purchasing.orders.searchLabel}
-          defaultValue={q}
-          placeholder={messages.purchasing.orders.searchPlaceholder}
-          className="md:col-span-2"
-        />
-        <FilterSelectField
-          id="po-status"
-          name="status"
-          label={messages.purchasing.orders.filters.status}
-          defaultValue={status}
-          options={[
-            { value: "all", label: messages.purchasing.orders.filters.statusAll },
-            { value: "ordered", label: messages.purchasing.status.ordered },
-            {
-              value: "partially_received",
-              label: messages.purchasing.status.partially_received,
-            },
-            { value: "received", label: messages.purchasing.status.received },
-          ]}
-        />
-        <FilterSelectField
-          id="po-supplier"
-          name="supplierId"
-          label={messages.purchasing.orders.filters.supplier}
-          defaultValue={supplierId || undefined}
-          placeholder={messages.purchasing.orders.filters.supplierAll}
-          options={suppliers.data.map((supplier) => ({
-            value: supplier.id,
-            label: supplier.name,
-          }))}
-        />
-        <FilterDatePair
-          fromId="po-from"
-          toId="po-to"
-          fromName="from"
-          toName="to"
-          fromLabel={messages.purchasing.orders.filters.from}
-          toLabel={messages.purchasing.orders.filters.to}
-          from={rawFrom}
-          to={rawTo}
-        />
-      </IndexFilterBar>
-
-      {rangeInvalid ? (
-        <StatusAlert tone="error">{messages.purchasing.orders.filters.dateRange}</StatusAlert>
-      ) : null}
-
-      {page.data.length === 0 ? (
-        filtered ? (
-          <EmptyState
-            illustration="no-results"
-            title={messages.purchasing.orders.emptyFilteredTitle}
-            description={messages.purchasing.orders.emptyFilteredDescription}
-            action={
-              <Button asChild variant="outline">
-                <Link href="/purchasing/purchase-orders">{messages.common.reset}</Link>
-              </Button>
-            }
+          <FilterSelectField
+            id="po-status"
+            name="status"
+            label={messages.purchasing.orders.filters.status}
+            value={status}
+            options={[
+              { value: "all", label: messages.purchasing.orders.filters.statusAll },
+              { value: "ordered", label: messages.purchasing.status.ordered },
+              {
+                value: "partially_received",
+                label: messages.purchasing.status.partially_received,
+              },
+              { value: "received", label: messages.purchasing.status.received },
+            ]}
           />
-        ) : (
-          <EmptyState
-            title={messages.purchasing.orders.emptyTitle}
-            description={messages.purchasing.orders.emptyDescription}
-            action={
-              <Button asChild>
-                <Link href="/purchasing/purchase-orders/new">
-                  {messages.purchasing.orders.newOrder}
-                </Link>
-              </Button>
-            }
+          <FilterSelectField
+            id="po-supplier"
+            name="supplierId"
+            label={messages.purchasing.orders.filters.supplier}
+            value={supplierId}
+            defaultValue=""
+            placeholder={messages.purchasing.orders.filters.supplierAll}
+            options={suppliers.data.map((supplier) => ({
+              value: supplier.id,
+              label: supplier.name,
+            }))}
           />
-        )
-      ) : (
-        <>
-          <Table aria-label={messages.purchasing.orders.table.caption}>
-            <TableCaption>{messages.purchasing.orders.table.caption}</TableCaption>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{messages.purchasing.orders.table.number}</TableHead>
-                <TableHead>{messages.purchasing.orders.table.date}</TableHead>
-                <TableHead>{messages.purchasing.orders.table.supplier}</TableHead>
-                <TableHead>{messages.purchasing.orders.table.status}</TableHead>
-                <TableHead className="text-right">
-                  {messages.purchasing.orders.table.total}
-                </TableHead>
-                <TableHead>{messages.purchasing.orders.table.progress}</TableHead>
-                <TableHead className="text-right">
-                  {messages.purchasing.orders.table.action}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {page.data.map((order) => (
-                <TableRow key={order.id}>
-                  <TableCell className="font-medium">
-                    <Link
-                      href={`/purchasing/purchase-orders/${order.id}`}
-                      className="tabular-nums underline-offset-4 hover:underline"
-                    >
-                      {order.poNumber}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-muted-foreground">
-                    {formatDate(order.orderDate)}
-                  </TableCell>
-                  <TableCell>{order.supplier.name}</TableCell>
-                  <TableCell>
-                    <PurchaseOrderStatusBadge status={order.status} />
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatMoney(order.total)}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-muted-foreground">
-                    {messages.purchasing.common.progress
-                      .replace("{received}", String(order.receivedLineCount))
-                      .replace("{total}", String(order.lineCount))}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <TableAction
-                      href={`/purchasing/purchase-orders/${order.id}`}
-                      icon={ArrowUpRight}
-                    >
-                      {messages.common.open}
-                    </TableAction>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <FilterDatePair
+            fromId="po-from"
+            toId="po-to"
+            fromName="from"
+            toName="to"
+            fromLabel={messages.purchasing.orders.filters.from}
+            toLabel={messages.purchasing.orders.filters.to}
+            from={rawFrom}
+            to={rawTo}
+          />
+        </IndexFilterBar>
 
-          {page.nextCursor ? (
-            <CursorPagination
-              nextHref={ordersHref({
-                q,
-                status,
-                supplierId,
-                from,
-                to,
-                cursor: page.nextCursor,
-              })}
-            />
+        <IndexListBody
+          pagination={
+            page.data.length > 0 && page.nextCursor ? (
+              <CursorPagination
+                nextHref={ordersHref({
+                  q,
+                  status,
+                  supplierId,
+                  from,
+                  to,
+                  cursor: page.nextCursor,
+                })}
+              />
+            ) : undefined
+          }
+        >
+          {rangeInvalid ? (
+            <div className="p-3">
+              <StatusAlert tone="error">{messages.purchasing.orders.filters.dateRange}</StatusAlert>
+            </div>
           ) : null}
-        </>
-      )}
+
+          {page.data.length === 0 ? (
+            filtered ? (
+              <EmptyState
+                illustration="no-results"
+                title={messages.purchasing.orders.emptyFilteredTitle}
+                description={messages.purchasing.orders.emptyFilteredDescription}
+                action={
+                  <Button asChild variant="outline">
+                    <Link href="/purchasing/purchase-orders">{messages.common.reset}</Link>
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState
+                title={messages.purchasing.orders.emptyTitle}
+                description={messages.purchasing.orders.emptyDescription}
+                action={
+                  <Button asChild>
+                    <Link href="/purchasing/purchase-orders/new">
+                      {messages.purchasing.orders.newOrder}
+                    </Link>
+                  </Button>
+                }
+              />
+            )
+          ) : (
+            <Table aria-label={messages.purchasing.orders.table.caption}>
+              <TableCaption>{messages.purchasing.orders.table.caption}</TableCaption>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{messages.purchasing.orders.table.number}</TableHead>
+                  <TableHead>{messages.purchasing.orders.table.date}</TableHead>
+                  <TableHead>{messages.purchasing.orders.table.supplier}</TableHead>
+                  <TableHead>{messages.purchasing.orders.table.status}</TableHead>
+                  <TableHead className="text-right">
+                    {messages.purchasing.orders.table.total}
+                  </TableHead>
+                  <TableHead>{messages.purchasing.orders.table.progress}</TableHead>
+                  <TableHead className="text-right">
+                    {messages.purchasing.orders.table.action}
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {page.data.map((order) => (
+                  <TableRow key={order.id}>
+                    <TableCell className="font-medium">
+                      <Link
+                        href={`/purchasing/purchase-orders/${order.id}`}
+                        className="tabular-nums underline-offset-4 hover:underline"
+                      >
+                        {order.poNumber}
+                      </Link>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-muted-foreground">
+                      {formatDate(order.orderDate)}
+                    </TableCell>
+                    <TableCell>{order.supplier.name}</TableCell>
+                    <TableCell>
+                      <PurchaseOrderStatusBadge status={order.status} />
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatMoney(order.total)}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-muted-foreground">
+                      {messages.purchasing.common.progress
+                        .replace("{received}", String(order.receivedLineCount))
+                        .replace("{total}", String(order.lineCount))}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <TableAction
+                        href={`/purchasing/purchase-orders/${order.id}`}
+                        icon={ArrowUpRight}
+                      >
+                        {messages.common.open}
+                      </TableAction>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </IndexListBody>
+      </IndexListCard>
     </div>
   );
 }

@@ -11,7 +11,8 @@ test.describe("WP2 customers", () => {
     await expect(page.getByRole("heading", { name: "Pelanggan", level: 1 })).toBeVisible();
 
     await page.getByLabel("Cari pelanggan").fill(E2E_CUSTOMERS.jakarta.name);
-    await page.getByRole("button", { name: "Cari", exact: true }).click();
+    await page.getByLabel("Cari pelanggan").press("Enter");
+    await page.waitForURL((url) => url.searchParams.get("q") === E2E_CUSTOMERS.jakarta.name);
 
     const customerLink = page.getByRole("link", { name: E2E_CUSTOMERS.jakarta.name });
     await expect(customerLink).toBeVisible();

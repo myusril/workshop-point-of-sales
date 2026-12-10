@@ -103,7 +103,6 @@ test.describe("WP4 payables, payments, and aging", () => {
     await expect(page.getByRole("row", { name: new RegExp(invoiceOne) })).toHaveCount(0);
 
     await chooseOption(page, "Filter bucket aging", "1–30 hari");
-    await page.getByRole("button", { name: "Terapkan filter" }).click();
     await expect(page).toHaveURL(/bucket=overdue_1_30/);
     await expect(page.getByRole("row", { name: new RegExp(overdueInvoice) })).toBeVisible();
     await expect(page.getByRole("row", { name: new RegExp(currentInvoice) })).toHaveCount(0);

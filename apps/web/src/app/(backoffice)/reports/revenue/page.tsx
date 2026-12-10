@@ -20,7 +20,7 @@ import {
   ReportRangeFields,
   ShareBar,
 } from "@/components/reports/report-controls";
-import { FilterActions } from "@/components/filters";
+import { IndexListBody, IndexListCard } from "@/components/filters";
 import { StatCard, StatGrid } from "@/components/stat-card";
 import {
   buildReportHref,
@@ -187,7 +187,6 @@ export default async function RevenueReportPage({ searchParams }: { searchParams
     to: range.to,
     includeVoid: includeVoid.value ? "true" : undefined,
   });
-  const filtered = Boolean(params.from || params.to || params.outletId || params.includeVoid);
   const consolidated = guard.scope.mode === "consolidated";
 
   return (
@@ -198,27 +197,6 @@ export default async function RevenueReportPage({ searchParams }: { searchParams
         description={messages.reports.revenue.subtitle}
         actions={<ExportLink href={exportHref} />}
       />
-
-      {invalid ? (
-        <StatusAlert tone="warning">{messages.reports.common.invalidFilters}</StatusAlert>
-      ) : null}
-
-      <ReportFilterPanel
-        actions={
-          <FilterActions
-            applyLabel={messages.reports.common.apply}
-            resetHref="/reports/revenue"
-            resetLabel={messages.reports.common.reset}
-            showReset={filtered}
-          />
-        }
-      >
-        {context.isOwner ? (
-          <OwnerOutletField outlets={context.outlets} value={outlet.outletId} />
-        ) : null}
-        <ReportRangeFields from={range.from} to={range.to} />
-        <IncludeVoidField checked={includeVoid.value} />
-      </ReportFilterPanel>
 
       <p className="text-sm text-muted-foreground">
         {messages.reports.common.period}:{" "}
@@ -240,31 +218,51 @@ export default async function RevenueReportPage({ searchParams }: { searchParams
         />
       </StatGrid>
 
-      {empty ? (
-        <EmptyState
-          title={messages.reports.revenue.emptyTitle}
-          description={messages.reports.revenue.emptyDescription}
-        />
-      ) : (
-        <>
-          <div className="space-y-4">
-            <h2 className="text-base font-semibold">{messages.reports.revenue.methods.title}</h2>
-            <MethodTable
-              methods={report.totals.methods}
-              total={report.totals.paymentTotal}
-              caption={messages.reports.revenue.methods.caption}
-            />
-          </div>
+      <IndexListCard>
+        <ReportFilterPanel>
+          {context.isOwner ? (
+            <OwnerOutletField outlets={context.outlets} value={outlet.outletId} />
+          ) : null}
+          <ReportRangeFields from={range.from} to={range.to} />
+          <IncludeVoidField checked={includeVoid.value} />
+        </ReportFilterPanel>
 
-          <div className="space-y-4">
-            <h2 className="text-base font-semibold">{messages.reports.revenue.lines.title}</h2>
-            <LineTypeTable
-              rows={report.totals.lineTypes}
-              caption={messages.reports.revenue.lines.caption}
+        <IndexListBody>
+          {invalid ? (
+            <div className="p-3">
+              <StatusAlert tone="warning">{messages.reports.common.invalidFilters}</StatusAlert>
+            </div>
+          ) : null}
+
+          {empty ? (
+            <EmptyState
+              title={messages.reports.revenue.emptyTitle}
+              description={messages.reports.revenue.emptyDescription}
             />
-          </div>
-        </>
-      )}
+          ) : (
+            <>
+              <div className="space-y-4">
+                <h2 className="text-base font-semibold">
+                  {messages.reports.revenue.methods.title}
+                </h2>
+                <MethodTable
+                  methods={report.totals.methods}
+                  total={report.totals.paymentTotal}
+                  caption={messages.reports.revenue.methods.caption}
+                />
+              </div>
+
+              <div className="space-y-4">
+                <h2 className="text-base font-semibold">{messages.reports.revenue.lines.title}</h2>
+                <LineTypeTable
+                  rows={report.totals.lineTypes}
+                  caption={messages.reports.revenue.lines.caption}
+                />
+              </div>
+            </>
+          )}
+        </IndexListBody>
+      </IndexListCard>
 
       {!empty && consolidated ? (
         <section aria-labelledby="revenue-outlet-title" className="space-y-4">
