@@ -169,9 +169,10 @@ test.describe("WP9 shadcn shell and unDraw parity", () => {
           page.getByText("Statistik dan performa outlet aktif. Ganti outlet dari sidebar.", {
             exact: true,
           }),
-        ).toBeVisible();
-        await expect(page.getByText("Hari ini", { exact: true })).toBeVisible();
-        await expect(page.getByText("7 hari terakhir", { exact: true })).toBeVisible();
+        ).toHaveCount(0);
+        await expect(page.getByText("Perlu perhatian", { exact: true })).toBeVisible();
+        await expect(page.getByText(/\d{2} \w{3} \d{4}/).first()).toBeVisible();
+        await expect(page.locator("[data-slot='dashboard-today']")).toBeVisible();
 
         await expect(page.locator("[data-slot='page-header']")).toHaveCount(0);
         await expect(page.getByRole("heading", { name: /Selamat datang/ })).toHaveCount(0);

@@ -93,13 +93,7 @@ export function SalesTrendChart({
                 formatNumber(totalTransactions),
               )}
             </desc>
-            <defs>
-              <linearGradient id="dashboard-trend-area" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="currentColor" stopOpacity="0.3" />
-                <stop offset="100%" stopColor="currentColor" stopOpacity="0.02" />
-              </linearGradient>
-            </defs>
-            <path d={area} fill="url(#dashboard-trend-area)" />
+            <path d={area} fill="currentColor" fillOpacity="0.08" />
             <polyline
               points={line}
               fill="none"

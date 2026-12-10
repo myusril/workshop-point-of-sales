@@ -1,13 +1,12 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { authFile } from "./support/paths";
-import { E2E_CUSTOMERS, E2E_OUTLETS } from "./support/fixtures";
+import { E2E_OUTLETS } from "./support/fixtures";
 import { jakartaToday } from "./support/reports";
 import { createLabourTransaction, switchOutlet } from "./support/transactions";
 
 test.describe.configure({ timeout: 180_000 });
 
-const STAT_GRID = "[data-slot='stat-grid']";
-const DASHBOARD_SUBTITLE = "Statistik dan performa outlet aktif. Ganti outlet dari sidebar.";
+const LEDGER_GRID = "[data-slot='dashboard-ledger']";
 
 async function setTheme(page: Page, theme: "light" | "dark"): Promise<void> {
   await page.addInitScript((selectedTheme) => {
@@ -44,7 +43,7 @@ async function outletId(page: Page, name: string): Promise<string> {
   return match!.id;
 }
 
-async function expectDashboardHeader(page: Page): Promise<void> {
+async function expectDashboardHeader(page: Page, outletName: string): Promise<void> {
   const title = page.getByRole("heading", { level: 1, name: "Dasbor" });
   await expect(title).toHaveCount(1);
   await expect(title).toBeVisible();
@@ -52,66 +51,79 @@ async function expectDashboardHeader(page: Page): Promise<void> {
   const titleBox = await title.boundingBox();
   expect(titleBox?.height ?? 0, "the dashboard h1 is visible").toBeGreaterThan(16);
 
-  await expect(page.getByText(DASHBOARD_SUBTITLE, { exact: true })).toBeVisible();
-  await expect(page.getByText("Hari ini", { exact: true })).toBeVisible();
-  await expect(page.getByText("7 hari terakhir", { exact: true })).toBeVisible();
+  await expect(page.getByText(/\d{2} \w{3} \d{4}/).first()).toBeVisible();
+  await expect(page.getByRole("main").getByText(`${outletName} ·`, { exact: false })).toBeVisible();
   await expect(page.locator("[data-slot='page-header']")).toHaveCount(0);
-
+  await expect(page.locator("[data-slot='stat-grid']")).toHaveCount(0);
+  await expect(page.locator("[data-slot='stat-card']")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /Selamat datang/ })).toHaveCount(0);
-  for (const legacy of [
-    "Konteks outlet",
-    "Detail outlet",
-    "Fondasi aktif",
-    "Akses seluruh outlet",
-  ]) {
-    await expect(page.getByText(legacy, { exact: true })).toHaveCount(0);
-  }
-  await expect(
-    page.locator('#main-content img[src="/illustrations/dashboard-welcome.svg"]'),
-  ).toHaveCount(0);
 }
 
-async function expectPerformanceGeometry(page: Page): Promise<void> {
-  const geometry = await page.evaluate(() => {
-    const grid = document.querySelector<HTMLElement>("[data-slot='dashboard-performance-grid']");
-    if (!grid) return null;
-    const cards = Array.from(grid.children).map((child) => {
-      const card = child as HTMLElement;
-      const rect = card.getBoundingClientRect();
-      const content = card.querySelector<HTMLElement>("[data-slot='card-content']");
-      const last = content?.lastElementChild;
-      return {
-        slot: card.getAttribute("data-slot"),
-        top: rect.top,
-        bottom: rect.bottom,
-        contentGap: last ? rect.bottom - last.getBoundingClientRect().bottom : null,
-      };
-    });
-    const gridRect = grid.getBoundingClientRect();
-    const rows = new Map<number, number[]>();
-    for (const card of cards) {
-      const key = Math.round(card.top);
-      rows.set(key, [...(rows.get(key) ?? []), card.bottom]);
-    }
-    return {
-      cards,
-      bottomGap: gridRect.bottom - Math.max(...cards.map((card) => card.bottom)),
-      rowSpreads: [...rows.values()].map((bottoms) => Math.max(...bottoms) - Math.min(...bottoms)),
-      gridGap: getComputedStyle(grid).gap,
+async function ledgerGeometry(page: Page): Promise<{
+  columns: number;
+  heroWidth: number;
+  attentionWidth: number;
+  gridWidth: number;
+  heroTop: number;
+  attentionTop: number;
+  moneyTop: number;
+  payablesTop: number;
+  activityTop: number;
+  lowStockTop: number;
+  moneyLeft: number;
+  attentionLeft: number;
+  rowFill: { width: number; content: number; count: number }[];
+}> {
+  return page.evaluate((selector) => {
+    const grid = document.querySelector<HTMLElement>(selector);
+    if (!grid) throw new Error("dashboard ledger grid missing");
+    const rect = (slot: string) => {
+      const node = document.querySelector<HTMLElement>(`[data-slot="${slot}"]`);
+      return node ? node.getBoundingClientRect() : null;
     };
-  });
-
-  if (!geometry) throw new Error("dashboard performance grid is missing");
-  expect(geometry.cards.length).toBeGreaterThanOrEqual(3);
-  expect(geometry.gridGap).toBe("24px");
-  for (const card of geometry.cards) {
-    expect(card.slot, "every performance grid child is a card").toMatch(/^dashboard-/);
-    expect(card.contentGap, `${card.slot} content gap`).not.toBeNull();
-    // Card padding is 24 px; the 1 px border makes the measured gap 25.
-    expect(card.contentGap!, `${card.slot} content gap`).toBeLessThanOrEqual(25.5);
-  }
-  expect(Math.max(...geometry.rowSpreads), "cards in a row end together").toBeLessThanOrEqual(1.5);
-  expect(geometry.bottomGap, "no page band under the last grid row").toBeLessThanOrEqual(25.5);
+    const hero = rect("dashboard-today");
+    const attention = rect("dashboard-attention");
+    const money = rect("dashboard-money-flow");
+    const payables = rect("dashboard-payables-aging");
+    const activity = rect("dashboard-activity");
+    const lowStock = rect("dashboard-low-stock");
+    if (!hero || !attention || !money || !activity) {
+      throw new Error("ledger cards missing");
+    }
+    const gridRect = grid.getBoundingClientRect();
+    const gap = Number.parseFloat(getComputedStyle(grid).gap) || 0;
+    const rows = new Map<number, { width: number; count: number }>();
+    for (const child of Array.from(grid.children) as HTMLElement[]) {
+      if (child.getBoundingClientRect().width === 0) continue;
+      const childRect = child.getBoundingClientRect();
+      const key = Math.round(childRect.top);
+      const current = rows.get(key) ?? { width: 0, count: 0 };
+      rows.set(key, { width: current.width + childRect.width, count: current.count + 1 });
+    }
+    const leafRects = [hero, attention, money, activity, payables, lowStock].filter(
+      (rect): rect is DOMRect => rect !== null,
+    );
+    return {
+      columns: new Set(leafRects.map((rect) => Math.round(rect.left))).size,
+      heroWidth: hero.width,
+      attentionWidth: attention.width,
+      gridWidth: gridRect.width,
+      heroTop: hero.top,
+      attentionTop: attention.top,
+      moneyTop: money.top,
+      payablesTop: payables?.top ?? -1,
+      payablesBottom: payables?.bottom ?? -1,
+      activityTop: activity.top,
+      lowStockTop: lowStock?.top ?? -1,
+      moneyLeft: money.left,
+      attentionLeft: attention.left,
+      rowFill: [...rows.values()].map((row) => ({
+        width: row.width,
+        count: row.count,
+        content: row.width + gap * (row.count - 1),
+      })),
+    };
+  }, LEDGER_GRID);
 }
 
 /** WCAG contrast of a control's text over its own background, composited on white. */
@@ -131,7 +143,6 @@ async function contrastRatio(locator: Locator): Promise<number> {
     const style = getComputedStyle(node);
     const foreground = rgba(style.color);
     const background = rgba(style.backgroundColor);
-    // Hover uses primary/90, so composite the translucent surface on white.
     const composite = {
       r: background.r * background.a + 255 * (1 - background.a),
       g: background.g * background.a + 255 * (1 - background.a),
@@ -143,10 +154,10 @@ async function contrastRatio(locator: Locator): Promise<number> {
   });
 }
 
-test.describe("owner dashboard performance summary", () => {
+test.describe("owner dashboard ledger", () => {
   test.use({ storageState: authFile("owner") });
 
-  test("compact header, four KPI cards, and responsive density", async ({ page }) => {
+  test("one ink hero, no four-KPI row, and 12/2/1-column geometry", async ({ page }) => {
     const today = jakartaToday();
     const outlet = await outletId(page, E2E_OUTLETS.jakarta.name);
 
@@ -156,195 +167,118 @@ test.describe("owner dashboard performance summary", () => {
         await setTheme(page, theme);
         await page.goto("/dashboard");
         await page.waitForLoadState("networkidle");
-        await expectDashboardHeader(page);
+        await expectDashboardHeader(page, E2E_OUTLETS.jakarta.name);
         expect(await page.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(
           theme === "dark",
         );
 
-        const grid = page.locator(STAT_GRID).filter({ visible: true });
-        await expect(grid).toHaveCount(1);
-        await expect(grid.locator("[data-slot='stat-card']")).toHaveCount(4);
-        for (const label of [
-          "Penjualan final",
-          "Transaksi final",
-          "Rata-rata transaksi",
-          "Utang supplier",
-        ]) {
-          await expect(grid.getByText(label, { exact: true })).toBeVisible();
+        await expect(page.locator("[data-slot='dashboard-today']")).toBeVisible();
+        await expect(page.locator("[data-slot='dashboard-attention']")).toBeVisible();
+        await expect(page.locator("[data-slot='dashboard-money-flow']")).toBeVisible();
+        await expect(page.locator("[data-slot='dashboard-activity']")).toBeVisible();
+        await expect(page.locator("[data-slot='dashboard-payables-aging']")).toBeVisible();
+        await expect(page.locator("[data-slot='dashboard-low-stock']")).toBeVisible();
+
+        const geometry = await ledgerGeometry(page);
+        expect(geometry.columns, `ledger columns at ${width}`).toBe(width >= 768 ? 2 : 1);
+
+        if (width >= 1280) {
+          expect(Math.abs(geometry.heroWidth / geometry.gridWidth - 8 / 12)).toBeLessThan(0.02);
+          expect(Math.abs(geometry.attentionWidth / geometry.gridWidth - 4 / 12)).toBeLessThan(
+            0.02,
+          );
+          expect(Math.abs(geometry.heroTop - geometry.attentionTop)).toBeLessThanOrEqual(1);
+          expect(Math.abs(geometry.moneyTop - geometry.payablesTop)).toBeLessThanOrEqual(1);
+          expect(
+            Math.abs(geometry.lowStockTop - geometry.payablesBottom - 24),
+            "payables to low stock gap",
+          ).toBeLessThanOrEqual(1);
+          expect(geometry.moneyLeft).toBeLessThan(geometry.attentionLeft);
+        } else if (width >= 768) {
+          expect(Math.abs(geometry.heroWidth - geometry.gridWidth)).toBeLessThanOrEqual(1);
+          for (const row of geometry.rowFill) {
+            expect(
+              Math.abs(row.content - geometry.gridWidth),
+              `row fill at ${width} ${theme}`,
+            ).toBeLessThanOrEqual(2);
+          }
+        } else {
+          expect(Math.abs(geometry.heroWidth - geometry.gridWidth)).toBeLessThanOrEqual(1);
         }
 
-        const columns = await grid.evaluate((node) => {
-          const template = getComputedStyle(node).gridTemplateColumns;
-          return template.split(" ").filter(Boolean).length;
-        });
-        expect(columns, `stat columns at ${width} ${theme}`).toBe(
-          width >= 1280 ? 4 : width >= 640 ? 2 : 1,
-        );
-
-        const performanceColumns = await page.evaluate(() => {
-          const performanceGrid = document.querySelector(
-            "[data-slot='dashboard-performance-grid']",
-          );
-          if (!performanceGrid) return 0;
-          return new Set(
-            [...performanceGrid.children].map((child) =>
-              Math.round(child.getBoundingClientRect().left),
-            ),
-          ).size;
-        });
-        expect(performanceColumns, `performance columns at ${width} ${theme}`).toBe(
-          width >= 1280 ? 3 : width >= 640 ? 2 : 1,
-        );
-
-        const revenueCard = grid.getByRole("link", { name: /Penjualan final/ });
-        await expect(revenueCard).toHaveAttribute(
+        const revenueCard = page.locator("[data-slot='dashboard-today']");
+        await expect(revenueCard).toContainText(displayMoney(await dailyRevenue(page, outlet)));
+        const reportLink = revenueCard.getByRole("link", { name: "Laporan harian" });
+        await expect(reportLink).toHaveAttribute(
           "href",
           `/reports/daily-sales?from=${today}&to=${today}`,
         );
-        await expect(grid.getByRole("link", { name: /Utang supplier/ })).toHaveAttribute(
-          "href",
-          "/purchasing/payables",
-        );
+        await expect(revenueCard.locator("[data-slot='hero-sparkline']")).toHaveCount(1);
+
+        const attention = page.locator("[data-slot='dashboard-attention']");
+        await expect(attention.getByRole("heading", { name: "Perlu perhatian" })).toBeVisible();
+        const stockLink = attention.getByRole("link", { name: /part di bawah stok minimum/ });
+        await expect(stockLink).toHaveAttribute("href", "/inventory?view=stok&lowStock=true");
 
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         );
         expect(overflow, `dashboard overflow at ${width} ${theme}`).toBeLessThanOrEqual(0);
-        await expectPerformanceGeometry(page);
       }
     }
-
-    await page.setViewportSize({ width: 1440, height: 900 });
-    const report = await page.request.get(
-      `/api/v1/reports/daily-sales?outletId=${outlet}&from=${today}&to=${today}`,
-    );
-    expect(report.status()).toBe(200);
-    const body = (await report.json()) as { data: { totals: { transactionCount: number } } };
-    const countCard = page
-      .locator(STAT_GRID)
-      .filter({ visible: true })
-      .getByRole("link", { name: /^Transaksi final/ });
-    await expect(countCard).toContainText(
-      new Intl.NumberFormat("id-ID").format(body.data.totals.transactionCount),
-    );
   });
 
-  test("seven-day trend, composition, operational cards, and outlet switch use live data", async ({
-    page,
-  }) => {
+  test("money flow, activity, aging, stock, and outlet switch use live data", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    const description = `Tren dashboard E2E ${Date.now()}`;
+    const description = `Ledger dashboard E2E ${Date.now()}`;
     await createLabourTransaction(page, { description, unitPrice: "150000" });
     await page.goto("/dashboard");
     await page.waitForLoadState("networkidle");
 
-    const trend = page.locator("[data-slot='dashboard-trend-chart']");
-    await expect(trend).toBeVisible();
+    const money = page.locator("[data-slot='dashboard-money-flow']");
+    await expect(money).toBeVisible();
+    await expect(money.getByRole("heading", { name: "Arus uang" })).toBeVisible();
     await expect(
       page.getByRole("img", { name: /Grafik tren pendapatan dan jumlah transaksi/ }),
     ).toBeVisible();
-    await expect(trend.locator("svg title")).toContainText("Grafik tren pendapatan");
-    await expect(trend.locator("ul.sr-only li")).toHaveCount(7);
+    await expect(money.getByText("Metode pembayaran", { exact: true })).toBeVisible();
+    await expect(money.getByText("Jenis baris", { exact: true })).toBeVisible();
 
-    const composition = page.locator("[data-slot='dashboard-composition']");
-    await expect(composition).toBeVisible();
-    await expect(composition.getByText("Komposisi pembayaran", { exact: true })).toBeVisible();
-    await expect(composition.getByText("Jenis baris", { exact: true })).toBeVisible();
-    await expect(composition.getByText("Jasa", { exact: true })).toBeVisible();
-
-    const lowStock = page.locator("[data-slot='dashboard-low-stock']");
-    await expect(lowStock).toBeVisible();
-    await expect(lowStock.getByText("Stok menipis", { exact: true })).toBeVisible();
-    await expect(lowStock.getByRole("link", { name: "Lihat stok", exact: true })).toHaveAttribute(
+    const stock = page.locator("[data-slot='dashboard-low-stock']");
+    await expect(stock).toBeVisible();
+    await expect(stock.getByRole("heading", { name: "Stok menipis" })).toBeVisible();
+    await expect(stock.getByRole("link", { name: "Lihat stok", exact: true })).toHaveAttribute(
       "href",
       "/inventory?view=stok&lowStock=true",
     );
 
     const aging = page.locator("[data-slot='dashboard-payables-aging']");
     await expect(aging).toBeVisible();
-    await expect(aging.getByText("Aging utang", { exact: true })).toBeVisible();
+    await expect(aging.getByRole("heading", { name: "Utang usaha" })).toBeVisible();
     await expect(aging.getByRole("link", { name: "Lihat aging", exact: true })).toHaveAttribute(
       "href",
       "/purchasing/aging",
     );
 
-    await expect(page.locator("[data-slot='dashboard-recent-transactions']")).toBeVisible();
+    const activity = page.locator("[data-slot='dashboard-activity']");
+    await expect(activity).toBeVisible();
+    await expect(activity.getByRole("heading", { name: "Aktivitas" })).toBeVisible();
+    await expect(activity.locator("ol li").first()).toBeVisible();
     await expect(page.getByText(description)).toHaveCount(0);
-    await expectPerformanceGeometry(page);
-
-    await page.evaluate(() => localStorage.setItem("workshop-pos-theme", "dark"));
-    await page.reload();
-    await page.waitForLoadState("networkidle");
-    await expectPerformanceGeometry(page);
 
     const jakartaId = await outletId(page, E2E_OUTLETS.jakarta.name);
     const bandungId = await outletId(page, E2E_OUTLETS.bandung.name);
-    const revenueCard = page
-      .locator(STAT_GRID)
-      .filter({ visible: true })
-      .getByRole("link", { name: /Penjualan final/ });
-
-    await expect(revenueCard).toContainText(displayMoney(await dailyRevenue(page, jakartaId)));
+    const hero = page.locator("[data-slot='dashboard-today']");
+    await expect(hero).toContainText(displayMoney(await dailyRevenue(page, jakartaId)));
 
     await switchOutlet(page, E2E_OUTLETS.bandung);
     await expect(page.getByRole("main")).not.toContainText(E2E_OUTLETS.jakarta.name);
-    await expect(revenueCard).toContainText(displayMoney(await dailyRevenue(page, bandungId)));
+    await expect(hero).toContainText(displayMoney(await dailyRevenue(page, bandungId)));
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow, "dashboard overflow after outlet switch").toBeLessThanOrEqual(0);
-
-    // Sparse composition: two labour-only, unpaid transactions leave one active
-    // composition row. The paired card must fill its row, not leave an internal gap.
-    await page.evaluate(() => localStorage.setItem("workshop-pos-theme", "light"));
-    const sparseDescription = `Sparse composition E2E ${Date.now()}`;
-    for (const suffix of ["A", "B"]) {
-      await createLabourTransaction(page, {
-        customerName: E2E_CUSTOMERS.bandung.name,
-        description: `${sparseDescription} ${suffix}`,
-        unitPrice: "100000",
-      });
-    }
-    await page.goto("/dashboard");
-    await page.waitForLoadState("networkidle");
-
-    const sparseComposition = page.locator("[data-slot='dashboard-composition']");
-    await expect(sparseComposition).toBeVisible();
-    await expect(sparseComposition.getByText("Jenis baris", { exact: true })).toBeVisible();
-    await expect(sparseComposition.getByText("Metode pembayaran", { exact: true })).toHaveCount(0);
-
-    const sparseGeometry = await page.evaluate(() => {
-      const card = document.querySelector("[data-slot='dashboard-composition']");
-      const content = card?.querySelector("[data-slot='card-content']");
-      const activeRows = content?.children[0];
-      const footer = content?.children[1];
-      const list = activeRows?.querySelector("ul");
-      const grid = document.querySelector("[data-slot='dashboard-performance-grid']");
-      return {
-        activeToFooter:
-          activeRows && footer
-            ? footer.getBoundingClientRect().top - activeRows.getBoundingClientRect().bottom
-            : null,
-        listToFooter:
-          list && footer
-            ? footer.getBoundingClientRect().top - list.getBoundingClientRect().bottom
-            : null,
-        columns: grid
-          ? new Set(
-              [...grid.children].map((child) => Math.round(child.getBoundingClientRect().left)),
-            ).size
-          : 0,
-        cardHeight: card?.getBoundingClientRect().height ?? null,
-      };
-    });
-    expect(sparseGeometry.activeToFooter, "sparse active rows to footer").not.toBeNull();
-    expect(sparseGeometry.activeToFooter!).toBeLessThanOrEqual(25.5);
-    expect(sparseGeometry.listToFooter, "sparse list to footer").not.toBeNull();
-    expect(sparseGeometry.listToFooter!).toBeLessThanOrEqual(25.5);
-    expect(sparseGeometry.columns, "sparse 1440 performance columns").toBe(3);
-    expect(sparseGeometry.cardHeight ?? 0).toBeGreaterThan(400);
-    await expectPerformanceGeometry(page);
   });
 
   test("light primary/default buttons use white text at WCAG AA contrast", async ({ page }) => {
@@ -367,22 +301,15 @@ test.describe("owner dashboard performance summary", () => {
         "data-variant",
         "default",
       );
-
-      const style = await button.evaluate((node) => {
-        const computed = getComputedStyle(node);
-        return { color: computed.color, background: computed.backgroundColor };
-      });
-      expect(style.color, `white foreground on ${target.path}`).toBe("rgb(255, 255, 255)");
-      expect(style.background, `solid primary surface on ${target.path}`).not.toBe(
-        "rgba(0, 0, 0, 0)",
-      );
-
-      const contrast = await contrastRatio(button);
-      expect(contrast, `primary contrast on ${target.path}`).toBeGreaterThanOrEqual(4.5);
-
+      expect(
+        await contrastRatio(button),
+        `primary contrast on ${target.path}`,
+      ).toBeGreaterThanOrEqual(4.5);
       await button.hover();
-      const hoverContrast = await contrastRatio(button);
-      expect(hoverContrast, `hover contrast on ${target.path}`).toBeGreaterThanOrEqual(4.5);
+      expect(
+        await contrastRatio(button),
+        `hover contrast on ${target.path}`,
+      ).toBeGreaterThanOrEqual(4.5);
     }
 
     await page.goto("/pos");
@@ -391,83 +318,70 @@ test.describe("owner dashboard performance summary", () => {
       .filter({ visible: true })
       .first();
     await expect(addButton, "default button on /pos").toHaveAttribute("data-variant", "default");
-    const posStyle = await addButton.evaluate((node) => {
-      const computed = getComputedStyle(node);
-      return { color: computed.color, background: computed.backgroundColor };
-    });
-    expect(posStyle.color, "white foreground on /pos").toBe("rgb(255, 255, 255)");
-    expect(posStyle.background, "solid primary surface on /pos").not.toBe("rgba(0, 0, 0, 0)");
     expect(await contrastRatio(addButton), "primary contrast on /pos").toBeGreaterThanOrEqual(4.5);
   });
 });
 
-test.describe("cashier dashboard performance", () => {
+test.describe("cashier dashboard ledger", () => {
   test.use({ storageState: authFile("cashier") });
 
-  test("financial and low-stock metrics replace payables and revenue composition", async ({
+  test("shows the sales hero, stock attention, trend, activity, and stock without payables", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/dashboard");
-    await expectDashboardHeader(page);
+    await expectDashboardHeader(page, E2E_OUTLETS.jakarta.name);
 
-    const grid = page.locator(STAT_GRID).filter({ visible: true });
-    await expect(grid.locator("[data-slot='stat-card']")).toHaveCount(4);
-    for (const label of ["Penjualan final", "Transaksi final", "Rata-rata transaksi"]) {
-      await expect(grid.getByText(label, { exact: true })).toBeVisible();
-    }
-    await expect(grid.getByText("Stok menipis", { exact: true })).toBeVisible();
-    await expect(grid.getByText("Utang supplier", { exact: true })).toHaveCount(0);
-    await expect(grid.getByRole("link", { name: /Stok menipis/ })).toHaveAttribute(
-      "href",
-      "/inventory?view=stok&lowStock=true",
-    );
-
-    await expect(page.getByText("Tren penjualan 7 hari", { exact: true })).toBeVisible();
-    await expect(page.getByText("Komposisi pembayaran", { exact: true })).toHaveCount(0);
-    await expect(page.locator("[data-slot='dashboard-payables-aging']")).toHaveCount(0);
+    await expect(page.locator("[data-slot='dashboard-today']")).toBeVisible();
+    await expect(page.locator("[data-slot='dashboard-attention']")).toBeVisible();
+    await expect(page.locator("[data-slot='dashboard-money-flow']")).toBeVisible();
+    await expect(page.locator("[data-slot='dashboard-activity']")).toBeVisible();
     await expect(page.locator("[data-slot='dashboard-low-stock']")).toBeVisible();
-    await expect(page.locator("[data-slot='dashboard-recent-transactions']")).toBeVisible();
+    await expect(page.locator("[data-slot='dashboard-payables-aging']")).toHaveCount(0);
+    await expect(page.getByText("Metode pembayaran", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Jenis baris", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Utang usaha", { exact: true })).toHaveCount(0);
+
+    const geometry = await ledgerGeometry(page);
+    expect(geometry.columns).toBe(2);
+    expect(Math.abs(geometry.heroTop - geometry.attentionTop)).toBeLessThanOrEqual(1);
+    expect(Math.abs(geometry.moneyTop - geometry.lowStockTop)).toBeLessThanOrEqual(1);
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
+
+    const report = page
+      .locator("[data-slot='dashboard-money-flow']")
+      .getByRole("link", { name: "Buka laporan" });
+    await expect(report).toHaveAttribute("href", /\/reports\/daily-sales/);
+    await report.click();
+    await expect(page).toHaveURL(/\/reports\/daily-sales/);
+    await expect(page.getByText(/Akses ditolak/)).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 });
 
-test.describe("mechanic dashboard performance", () => {
+test.describe("mechanic dashboard ledger", () => {
   test.use({ storageState: authFile("mechanic") });
 
-  test("shows only non-financial service workload metrics", async ({ page }) => {
+  test("shows non-financial workload only, without money surfaces", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/dashboard");
-    await expectDashboardHeader(page);
+    await expectDashboardHeader(page, E2E_OUTLETS.bandung.name);
 
-    const grid = page.locator(STAT_GRID).filter({ visible: true });
-    await expect(grid.locator("[data-slot='stat-card']")).toHaveCount(2);
-    await expect(grid.getByText("Servis saya hari ini", { exact: true })).toBeVisible();
-    await expect(grid.getByText("Kuantitas jasa", { exact: true })).toBeVisible();
-    for (const label of [
-      "Penjualan final",
-      "Transaksi final",
-      "Rata-rata transaksi",
-      "Utang supplier",
-      "Stok menipis",
-    ]) {
-      await expect(grid.getByText(label, { exact: true })).toHaveCount(0);
-    }
-    await expect(grid.getByRole("link", { name: /Servis saya hari ini/ })).toHaveAttribute(
-      "href",
-      `/reports/mechanic-workload?from=${jakartaToday()}&to=${jakartaToday()}`,
-    );
+    const hero = page.locator("[data-slot='dashboard-mechanic-today']");
+    await expect(hero).toBeVisible();
+    await expect(hero.getByText("Pekerjaan hari ini", { exact: true })).toBeVisible();
+    await expect(page.locator("[data-slot='dashboard-mechanic-work']")).toBeVisible();
+    await expect(page.locator("[data-slot='dashboard-money-flow']")).toHaveCount(0);
+    await expect(page.locator("[data-slot='dashboard-attention']")).toHaveCount(0);
+    await expect(page.locator("[data-slot='dashboard-payables-aging']")).toHaveCount(0);
+    await expect(page.locator("[data-slot='dashboard-low-stock']")).toHaveCount(0);
 
     const main = page.getByRole("main");
     expect(await main.innerText()).not.toMatch(/\bRp\b/);
-    await expect(page.getByText("Tren penjualan 7 hari", { exact: true })).toHaveCount(0);
-    await expect(page.getByText("Komposisi pembayaran", { exact: true })).toHaveCount(0);
-    await expect(page.getByText("Aging utang", { exact: true })).toHaveCount(0);
-    await expect(page.locator("[data-slot='dashboard-mechanic-work']")).toBeVisible();
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

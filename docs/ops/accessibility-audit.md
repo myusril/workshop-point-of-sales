@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| Status | WP8 manual WCAG 2.1 AA evidence plus WP9 re-audit; not a legal certification |
-| Date | 2026-12-08 |
-| Branch | `feat/wp9-ui-docs-parity-undraw` (working tree, not committed) |
-| Build | Production Compose build on the WP9 branch with a disposable PostgreSQL 17 database and synthetic seed; same Lighthouse/manual method as WP8 |
+| Status | WP8 manual WCAG 2.1 AA evidence plus WP9–WP22 re-audits; not a legal certification |
+| Date | 2026-12-10 |
+| Branch | `feat/wp22-workshop-ledger-redesign` (working tree, not committed); see §1.13 for the latest run |
+| Build | Production Compose build on the WP9 branch; later sections use disposable PostgreSQL 17 dev servers with synthetic global-setup fixtures, same Lighthouse/manual method where stated |
 | Seed | One synthetic Owner + demo seed; `example.com` accounts only |
 | Tooling | Lighthouse 12.8.2 / Chrome 158.0.8127.108; Playwright 1.65.2 / Chrome for Testing 159.0.8154.6 |
-| Result | Lighthouse **8/8 ≥ 0.90**; **35/35** WP9 manual checks pass; zero external `undraw.co` requests; P3 `heading-order` residual on `/reports` and transaction detail documented (§5) |
+| Result | Latest WP22 run in §1.13; historical Lighthouse **8/8 ≥ 0.90**, **35/35** WP9 manual checks, zero external `undraw.co` requests; P3 `heading-order` residual on `/reports` and transaction detail documented (§5) |
 
 > This audit records observed browser evidence on a disposable production build. It is not a
 > full WCAG conformance audit, a screen-reader certification, or legal advice. Dark-mode contrast
@@ -370,6 +370,62 @@
   green. Five review screenshots (POS 390/1440 × light/dark plus the 390 inline customer
   results) were captured outside the repository; not committed. No threshold or rule was
   suppressed.
+
+### 1.13 WP22 Workshop Ledger dashboard and POS re-audit (2026-12-10)
+
+- Branch `feat/wp22-workshop-ledger-redesign`, base `20ffc6b`; disposable PostgreSQL 17 dev
+  server with synthetic global-setup fixtures only. No API, schema, domain, payment, stock,
+  mobile, dependency, or `components/ui/**` change. Lighthouse was not rerun; the WP8/WP9
+  dark-contrast and screen-reader limitations remain.
+- New token surfaces only: `--paper` / `--paper-foreground` (`40 30% 98%` / `222 47% 11%` light;
+  `222 40% 9%` / `210 40% 98%` dark) mapped as `bg-paper` / `text-paper-foreground`. Browser-computed
+  WCAG contrast on the rendered paper surfaces: light paper `rgb(251,250,248)` — 17.13:1 primary
+  text, 6.35:1 muted text, 4.65:1 amber section index/DRAF stamp; dark paper `rgb(14,19,32)` —
+  17.72:1 primary text, 8.93:1 muted text, 9.62:1 amber index/DRAF. On the ink hero, the amount is
+  17.41:1 and the muted ledger line 8.77:1 in both themes. These are manual browser computations,
+  not a Lighthouse colour audit.
+- `/dashboard` has exactly one visible `h1`, one ink “Penjualan hari ini” hero, a real
+  “Perlu perhatian” rail, one combined “Arus uang” trend/composition surface, a ruled
+  “Aktivitas” list, and stacked payables/stock cards. There is no four-equal-KPI row and no
+  `[data-slot='stat-card']` on the page. DOM order is hero → attention → money flow → activity →
+  payables → low stock at every width, so tab order never reaches payables before money/activity.
+  At 390 the ledger is one column; at 768/1024 hero, attention, money, and activity fill both
+  tracks, then payables/low stock pair (Cashier stock spans the row); at 1440 CSS placement puts
+  attention/payables/low stock in the 4/12 right rail while money/activity stay at 8/12. The E2E
+  geometry check measures DOM order, the 8/4 width ratio (≤0.02 tolerance), 1/2/2 left-track
+  counts, row fill (≤2 px), compact rail cards (last content → card bottom ≤25.5 px), and the
+  right-rail container with payables→stock gap 24 px (23.5–24.5).
+- Role behaviour remains deny-by-default: Owner/Admin see trend + composition + activity + aging
+  + stock; Cashier sees the hero, stock attention, trend, activity, and stock with no payables or
+  composition; Mechanic sees only the non-financial “Pekerjaan hari ini” hero and work list, and
+  `main` contains no `Rp`. Empty outlets show one neutral attention line, explicit empty chart /
+  activity / payables / stock states, and no fabricated deltas.
+- `/pos` keeps one 48 px catalogue search in the catalogue header (zero in the topbar), segmented
+  Sparepart/Jasa tabs, a real item count, and cards with category icon, mono SKU, price, and a
+  thin stock meter; services show “Jasa” and no meter. The catalogue is one compact row per item
+  below 640, two columns at 640–1023, and three at 1024+; add controls measure ≥44 px. The order
+  panel is a paper “Tiket servis” with `DRAF`, outlet, numbered sections 1 Pelanggan / 2 Kendaraan
+  / 3 Pekerjaan & part / 4 Rincian, inline customer results, a vehicle Select disabled until a
+  customer exists, ruled line rows (the effective unit price, including an overridden part price,
+  matches the totals), and always-visible discount/reason/odometer/notes. `CustomerVehiclePicker`
+  is ticket-only; its dead popover/inline variants were removed, so no Dialog/Sheet/Popover is
+  used for customer or vehicle selection (the line-detail Dialog remains). The ink topbar is
+  56 px at 390/768 and 64 px from `lg`, with a compact brand mark at 390. The ticket is 380–404 px
+  wide at 1440; below `lg` the bottom bar reads `Keranjang · n item · total` (`Keranjang · 0 item`
+  with no dangling dash when empty) and opens the same ticket in a full-height Sheet with focus
+  returned on close.
+- Keyboard/ARIA checks retained: Sparepart/Jasa tabs accept focus and `ArrowRight`; add controls
+  have unique “Tambah {name} ke keranjang” names; the quantity steppers, line detail, remove, and
+  Bayar controls are named; the mobile Sheet is named “Tiket servis” and returns focus to the cart
+  bar; the dashboard sparkline is `aria-hidden` with adjacent textual totals, while the main trend
+  SVG keeps `role="img"` plus `<title>`/`<desc>` and the visually hidden per-day list.
+- Targeted Playwright on the final code: `wp9-pos` **6/6**, `wp15-dashboard-stats-primary-buttons`
+  **5/5**, `wp9-shell` **6/6**, `wp22-workshop-ledger` **3/3** — **20/20**. Full aggregate on a
+  clean disposable PostgreSQL 17: **92/92**. Unit **127/127**; typecheck, lint, format check,
+  `ui:guard` 0 violations + 10/10 fixtures, and the production web build are green. 22
+  screenshots (dashboard and POS at 390/768/1024/1440 light/dark, POS empty/filled ticket and
+  390 Sheet, empty-outlet dashboard/POS) were captured after the final edits outside the
+  repository; not committed. No threshold or rule was suppressed.
 
 ## 2. Lighthouse accessibility (QA-observed)
 

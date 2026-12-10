@@ -1,16 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import {
-  CalendarDays,
-  ClipboardList,
-  Package,
-  ReceiptText,
-  Truck,
-  Wallet,
-  Wrench,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type {
   AgingBucketSummary,
   MechanicWorkloadSelfData,
@@ -25,7 +16,7 @@ import {
   type Actor,
 } from "@workshop/domain";
 import { messages } from "@/lib/messages";
-import { formatDate, formatMoney, formatNumber } from "@/lib/format";
+import { formatMoney, formatNumber, formatQuantity } from "@/lib/format";
 import { formatToday } from "@/lib/display";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { getAgingReport, jakartaToday } from "@/server/services/aging";
@@ -36,25 +27,23 @@ import { listStockPage } from "@/server/services/stock";
 import { listTransactionsPage } from "@/server/services/transactions";
 import { guardReport, loadReport } from "@/components/reports/guard";
 import { ReportError } from "@/components/reports/report-controls";
-import { SalesTrendChart, type TrendPoint } from "@/components/dashboard/trend-chart";
-import { CompositionCard } from "@/components/dashboard/composition-card";
-import { LowStockCard, PayablesAgingCard } from "@/components/dashboard/operational-cards";
-import { RecentTransactionsCard } from "@/components/dashboard/recent-transactions-card";
+import { ActivityCard } from "@/components/dashboard/activity-card";
+import {
+  AttentionRail,
+  payablesAttentionItem,
+  stockAttentionItem,
+  type AttentionItem,
+} from "@/components/dashboard/attention-rail";
 import { MechanicWorkCard } from "@/components/dashboard/mechanic-work-card";
-import { StatCard, StatGrid } from "@/components/stat-card";
+import { MoneyFlowCard } from "@/components/dashboard/money-flow-card";
+import { LowStockCard, PayablesAgingCard } from "@/components/dashboard/operational-cards";
+import { TodayHero } from "@/components/dashboard/today-hero";
+import type { TrendPoint } from "@/components/dashboard/trend-chart";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: messages.dashboardPageTitle };
-
-type DashboardStat = {
-  label: string;
-  value: string;
-  hint?: string;
-  icon: LucideIcon;
-  href?: string;
-};
 
 type Loaded<T> = { ok: true; value: T } | { ok: false; code: string };
 
@@ -219,15 +208,61 @@ function SectionErrorCard({
   className?: string;
 }) {
   return (
-    <Card className={`h-full min-w-0 gap-0 ${className ?? ""}`}>
-      <CardHeader className="border-b pb-4">
-        <CardTitle>{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-1 flex-col pt-4">
-        <div className="flex flex-1 items-center">
-          <ReportError code={code} retryHref="/dashboard" />
+    <Card
+      className={`min-w-0 gap-0 border bg-paper py-0 text-paper-foreground shadow-none ${className ?? ""}`}
+    >
+      <div className="border-b px-5 py-4">
+        <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+      </div>
+      <div className="px-5 py-4">
+        <ReportError code={code} retryHref="/dashboard" />
+      </div>
+    </Card>
+  );
+}
+
+function MechanicTodayHero({
+  report,
+  href,
+  outletName,
+}: {
+  report: MechanicWorkloadSelfData;
+  href: string;
+  outletName: string;
+}) {
+  return (
+    <Card
+      data-slot="dashboard-mechanic-today"
+      className="min-w-0 gap-0 border-panel bg-panel py-0 text-panel-foreground shadow-none md:col-span-2 xl:col-span-12"
+    >
+      <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6">
+        <div className="min-w-0">
+          <span className="block h-0.5 w-8 bg-primary" aria-hidden />
+          <p className="mt-3 text-sm font-medium text-panel-muted">
+            {messages.dashboard.mechanicToday.title}
+          </p>
+          <p className="mt-1 flex items-baseline gap-3 text-[2.75rem] leading-none font-semibold tracking-tight tabular-nums sm:text-5xl">
+            {formatNumber(report.summary.lineCount)}
+            <span className="text-base font-medium text-panel-muted">
+              {messages.dashboard.mechanicToday.lineUnit}
+            </span>
+          </p>
+          <p className="mt-3 text-sm text-panel-muted tabular-nums">
+            {messages.dashboard.mechanicToday.quantity.replace(
+              "{quantity}",
+              formatQuantity(report.summary.quantity),
+            )}
+            {` · ${outletName}`}
+          </p>
         </div>
-      </CardContent>
+        <Link
+          href={href}
+          className="inline-flex items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-panel-foreground"
+        >
+          {messages.dashboard.mechanicToday.open}
+          <ArrowRight className="size-4" aria-hidden />
+        </Link>
+      </div>
     </Card>
   );
 }
@@ -236,7 +271,7 @@ export default async function DashboardPage() {
   const context = await getBackofficeContext();
   if (!context) redirect("/login");
 
-  const { activeOutlet, outlets, user } = context;
+  const { activeOutlet, user } = context;
   const canTransact =
     context.role === "owner" || context.role === "admin" || context.role === "cashier";
   const isAdminScope = context.role === "owner" || context.role === "admin";
@@ -248,6 +283,7 @@ export default async function DashboardPage() {
   const periodFrom = shiftDate(today, -6);
   const periodTo = today;
   const dates = lastSevenDates(today);
+  const dailyReportHref = `/reports/daily-sales?from=${today}&to=${today}`;
 
   const [trend, composition, payables, lowStock, recent, mechanicWork] = await Promise.all([
     activeOutlet && canTransact ? loadTrend(context.actor, activeOutlet.id, dates) : null,
@@ -267,316 +303,189 @@ export default async function DashboardPage() {
     (total, point) => total + parseMoney(point.revenue),
     0n,
   );
-  const trendTotalRevenue = formatMoney(formatMoneyDecimal(trendTotalCents));
-  const trendTotalTransactions = trendPoints.reduce(
-    (total, point) => total + point.transactionCount,
-    0,
-  );
+  const weekRevenue = formatMoney(formatMoneyDecimal(trendTotalCents));
+  const weekTransactions = trendPoints.reduce((total, point) => total + point.transactionCount, 0);
   const todaySales = trend?.ok ? trend.value.at(-1) : null;
+  const transactionCount = todaySales?.transactionCount ?? 0;
+  const average = todaySales ? averageTicket(todaySales.revenue, transactionCount) : null;
 
-  const stats: DashboardStat[] = [];
-  if (todaySales) {
-    const transactionCount = todaySales.transactionCount;
-    const average = averageTicket(todaySales.revenue, transactionCount);
-    stats.push(
-      {
-        label: messages.dashboard.stats.revenue,
-        value: formatMoney(todaySales.revenue),
-        hint:
-          transactionCount === 0
-            ? messages.dashboard.stats.revenueEmptyHint
-            : messages.dashboard.stats.revenueHint,
-        icon: Wallet,
-        href: `/reports/daily-sales?from=${today}&to=${today}`,
-      },
-      {
-        label: messages.dashboard.stats.transactions,
-        value: formatNumber(transactionCount),
-        hint:
-          transactionCount === 0
-            ? messages.dashboard.stats.transactionsEmptyHint
-            : messages.dashboard.stats.transactionsHint,
-        icon: ReceiptText,
-        href: "/transactions",
-      },
-      {
-        label: messages.dashboard.stats.averageTicket,
-        value: average ?? messages.common.notAvailable,
-        hint:
-          average === null
-            ? messages.dashboard.stats.averageEmptyHint
-            : messages.dashboard.stats.averageHint,
-        icon: ClipboardList,
-      },
+  const attention: AttentionItem[] = [];
+  if (isAdminScope && lowStock?.ok && lowStock.value.count > 0) {
+    attention.push(stockAttentionItem(lowStock.value.count));
+  }
+  if (isAdminScope && payables?.ok) {
+    const overdue = payables.value.buckets.filter((bucket) => bucket.bucket !== "current");
+    const overdueCount = overdue.reduce((total, bucket) => total + bucket.payableCount, 0);
+    const overdueOutstanding = overdue.reduce(
+      (total, bucket) => total + parseMoney(bucket.outstanding),
+      0n,
     );
+    if (overdueCount > 0) {
+      attention.push(payablesAttentionItem(overdueCount, formatMoneyDecimal(overdueOutstanding)));
+    }
+  }
+  if (!isAdminScope && canViewLowStock && lowStock?.ok && lowStock.value.count > 0) {
+    attention.push(stockAttentionItem(lowStock.value.count));
   }
 
-  if (isAdminScope) {
-    const summary = payables?.ok ? payables.value : null;
-    stats.push({
-      label: messages.dashboard.stats.payables,
-      value: summary ? formatMoney(summary.totalOutstanding) : messages.common.notAvailable,
-      hint: !summary
-        ? messages.dashboard.stats.unavailableHint
-        : summary.totalPayables === 0
-          ? messages.dashboard.stats.payablesEmptyHint
-          : messages.dashboard.stats.payablesHint.replace(
-              "{count}",
-              formatNumber(summary.totalPayables),
-            ),
-      icon: Truck,
-      href: "/purchasing/payables",
-    });
-  } else if (context.role === "cashier") {
-    const summary = lowStock?.ok ? lowStock.value : null;
-    stats.push({
-      label: messages.dashboard.stats.lowStock,
-      value: summary ? formatNumber(summary.count) : messages.common.notAvailable,
-      hint:
-        summary === null
-          ? messages.dashboard.stats.unavailableHint
-          : summary.count === 0
-            ? messages.dashboard.stats.lowStockEmptyHint
-            : messages.dashboard.stats.lowStockHint,
-      icon: Package,
-      href: "/inventory?view=stok&lowStock=true",
-    });
-  }
+  const compositionValue = composition?.ok ? composition.value : null;
 
-  if (mechanicWork?.ok) {
-    stats.push(
-      {
-        label: messages.dashboard.stats.mechanicLines,
-        value: formatNumber(mechanicWork.value.summary.lineCount),
-        hint:
-          mechanicWork.value.summary.lineCount === 0
-            ? messages.dashboard.stats.mechanicLinesEmptyHint
-            : messages.dashboard.stats.mechanicLinesHint,
-        icon: Wrench,
-        href: `/reports/mechanic-workload?from=${today}&to=${today}`,
-      },
-      {
-        label: messages.dashboard.stats.mechanicQuantity,
-        value: mechanicWork.value.summary.quantity,
-        hint: messages.dashboard.stats.mechanicQuantityHint,
-        icon: ClipboardList,
-      },
-    );
-  }
+  const ledgerGrid = (
+    <div data-slot="dashboard-ledger" className="grid min-w-0 gap-6 md:grid-cols-2 xl:grid-cols-12">
+      <TodayHero
+        revenue={todaySales ? formatMoney(todaySales.revenue) : messages.common.notAvailable}
+        transactionCount={transactionCount}
+        average={average}
+        points={trendPoints}
+        weekRevenue={weekRevenue}
+        weekTransactions={weekTransactions}
+        reportHref={dailyReportHref}
+        unavailable={trend !== null && !trend.ok}
+        className="xl:col-start-1 xl:row-start-1"
+      />
 
-  const trendSpan = canViewComposition
-    ? "md:col-span-2 xl:col-span-2"
-    : "md:col-span-2 xl:col-span-3";
-  const compositionSpan = "md:col-span-2 xl:col-span-1";
-  const agingSpan = "md:col-span-1 xl:col-span-1";
-  const recentSpan = canViewPayables
-    ? "md:col-span-1 xl:col-span-2"
-    : "md:col-span-2 xl:col-span-3";
+      <AttentionRail
+        items={attention}
+        className="md:col-span-2 xl:col-span-4 xl:col-start-9 xl:row-start-1"
+      />
 
-  const summaryCards = (
-    <>
-      {trend ? (
-        <Card
-          data-slot="dashboard-trend"
-          className={`flex h-full min-w-0 flex-col gap-0 ${trendSpan}`}
-        >
-          <CardHeader className="border-b pb-4">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-0 space-y-1">
-                <CardTitle>{messages.dashboard.trend.title}</CardTitle>
-                <CardDescription>
-                  {formatDate(periodFrom)} – {formatDate(periodTo)}
-                </CardDescription>
-              </div>
-              <Button asChild variant="ghost" size="sm" className="shrink-0">
-                <Link href={`/reports/daily-sales?from=${periodFrom}&to=${periodTo}`}>
-                  {messages.dashboard.trend.open}
-                </Link>
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="flex flex-1 flex-col pt-4">
-            {!trend.ok ? (
-              <div className="flex flex-1 items-center">
-                <ReportError code={trend.code} retryHref="/dashboard" />
-              </div>
-            ) : trendTotalTransactions === 0 && trendTotalCents === 0n ? (
-              <p className="flex flex-1 items-center justify-center rounded-lg border border-dashed bg-muted/30 px-4 py-8 text-center text-sm text-muted-foreground">
-                {messages.dashboard.trend.empty}
-              </p>
-            ) : (
-              <SalesTrendChart
-                points={trend.value}
-                totalRevenue={trendTotalRevenue}
-                totalTransactions={trendTotalTransactions}
-              />
-            )}
-          </CardContent>
-        </Card>
-      ) : null}
+      {trend !== null && !trend.ok ? (
+        <SectionErrorCard
+          title={messages.dashboard.money.title}
+          code={trend.code}
+          className="md:col-span-2 xl:col-span-8 xl:col-start-1 xl:row-start-2"
+        />
+      ) : (
+        <MoneyFlowCard
+          points={trendPoints}
+          totalRevenue={weekRevenue}
+          totalTransactions={weekTransactions}
+          methods={compositionValue?.totals.methods ?? []}
+          lineTypes={compositionValue?.totals.lineTypes ?? []}
+          paymentTotal={compositionValue?.totals.paymentTotal ?? "0.00"}
+          lineTotal={compositionValue?.totals.lineTotal ?? "0.00"}
+          showComposition={canViewComposition}
+          compositionError={composition !== null && !composition.ok ? composition.code : null}
+          reportHref={
+            canViewComposition
+              ? `/reports/revenue?from=${periodFrom}&to=${periodTo}`
+              : `/reports/daily-sales?from=${periodFrom}&to=${periodTo}`
+          }
+          className="xl:col-start-1 xl:row-start-2"
+        />
+      )}
 
-      {canViewComposition ? (
-        composition?.ok ? (
-          <CompositionCard
-            methods={composition.value.totals.methods}
-            lineTypes={composition.value.totals.lineTypes}
-            paymentTotal={composition.value.totals.paymentTotal}
-            lineTotal={composition.value.totals.lineTotal}
-            href={`/reports/revenue?from=${periodFrom}&to=${periodTo}`}
-            className={compositionSpan}
-          />
-        ) : (
-          <SectionErrorCard
-            title={messages.dashboard.composition.title}
-            code={composition?.code ?? "REPORT_UNAVAILABLE"}
-            className={compositionSpan}
-          />
-        )
-      ) : null}
+      <ActivityCard
+        transactions={recent?.ok ? recent.value : []}
+        href="/transactions"
+        errorCode={recent !== null && !recent.ok ? recent.code : null}
+        className="md:col-span-2 xl:col-start-1 xl:row-start-3"
+      />
 
-      {canViewPayables ? (
-        payables?.ok ? (
-          <PayablesAgingCard
-            totalOutstanding={payables.value.totalOutstanding}
-            totalPayables={payables.value.totalPayables}
-            buckets={payables.value.buckets}
-            asOf={payables.value.asOf}
-            href="/purchasing/aging"
-            className={agingSpan}
-          />
-        ) : (
-          <SectionErrorCard
-            title={messages.dashboard.payables.title}
-            code={payables?.code ?? "REPORT_UNAVAILABLE"}
-            className={agingSpan}
-          />
-        )
-      ) : null}
+      <div
+        data-slot="dashboard-right-rail"
+        className={`grid min-w-0 gap-6 md:col-span-2 ${
+          canViewPayables ? "sm:grid-cols-2" : "sm:grid-cols-1"
+        } xl:col-span-4 xl:col-start-9 xl:row-span-2 xl:row-start-2 xl:flex xl:flex-col`}
+      >
+        {canViewPayables ? (
+          payables?.ok ? (
+            <PayablesAgingCard
+              totalOutstanding={payables.value.totalOutstanding}
+              totalPayables={payables.value.totalPayables}
+              buckets={payables.value.buckets}
+              asOf={payables.value.asOf}
+              href="/purchasing/aging"
+              className="w-full"
+            />
+          ) : (
+            <SectionErrorCard
+              title={messages.dashboard.ledgerPayables.title}
+              code={payables?.code ?? "REPORT_UNAVAILABLE"}
+              className="w-full"
+            />
+          )
+        ) : null}
 
-      {canTransact ? (
-        recent?.ok ? (
-          <RecentTransactionsCard
-            transactions={recent.value}
-            href="/transactions"
-            className={recentSpan}
-          />
-        ) : (
-          <SectionErrorCard
-            title={messages.dashboard.activityTitle}
-            code={recent?.code ?? "REPORT_UNAVAILABLE"}
-            className={recentSpan}
-          />
-        )
-      ) : null}
-
-      {canViewLowStock ? (
-        lowStock?.ok ? (
-          <LowStockCard
-            count={lowStock.value.count}
-            rows={lowStock.value.rows}
-            href="/inventory?view=stok&lowStock=true"
-            className="md:col-span-2 xl:col-span-3"
-          />
-        ) : (
-          <SectionErrorCard
-            title={messages.dashboard.lowStock.title}
-            code={lowStock?.code ?? "REPORT_UNAVAILABLE"}
-            className="md:col-span-2 xl:col-span-3"
-          />
-        )
-      ) : null}
-
-      {isMechanic ? (
-        mechanicWork?.ok ? (
-          <MechanicWorkCard
-            report={mechanicWork.value}
-            href={`/reports/mechanic-workload?from=${today}&to=${today}`}
-            className="md:col-span-2 xl:col-span-3"
-          />
-        ) : (
-          <SectionErrorCard
-            title={messages.dashboard.mechanicWork.title}
-            code={mechanicWork?.code ?? "REPORT_UNAVAILABLE"}
-            className="md:col-span-2 xl:col-span-3"
-          />
-        )
-      ) : null}
-    </>
+        {canViewLowStock ? (
+          lowStock?.ok ? (
+            <LowStockCard
+              count={lowStock.value.count}
+              rows={lowStock.value.rows}
+              href="/inventory?view=stok&lowStock=true"
+              className="w-full"
+            />
+          ) : (
+            <SectionErrorCard
+              title={messages.dashboard.ledgerStock.title}
+              code={lowStock?.code ?? "REPORT_UNAVAILABLE"}
+              className="w-full"
+            />
+          )
+        ) : null}
+      </div>
+    </div>
   );
 
   return (
-    <div className="min-w-0 space-y-6">
-      <header className="flex min-w-0 flex-col gap-3 border-b pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0 space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+    <div className="min-w-0 space-y-5">
+      <header className="flex min-w-0 flex-wrap items-end justify-between gap-3 border-b pb-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem]">
             {messages.dashboard.title}
           </h1>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            {messages.dashboard.description}
+          <p className="mt-1 text-sm text-muted-foreground">
+            {activeOutlet ? `${activeOutlet.name} · ${formatToday()}` : formatToday()}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5 rounded-md border bg-card px-2.5 py-1.5">
-            <CalendarDays className="size-3.5" aria-hidden />
-            <span className="font-medium text-foreground">{messages.dashboard.periodToday}</span>
-            <span className="tabular-nums">{formatToday()}</span>
-          </span>
-          <span className="rounded-md border bg-card px-2.5 py-1.5">
-            {messages.dashboard.periodLastSeven}
-          </span>
-        </div>
+        <p className="text-xs text-muted-foreground">{context.roleLabel}</p>
       </header>
 
-      {activeOutlet ? (
-        <>
-          {stats.length > 0 ? (
-            <section aria-labelledby="dashboard-stats-title" className="space-y-3">
-              <div className="space-y-1">
-                <h2 id="dashboard-stats-title" className="text-base font-semibold">
-                  {messages.dashboard.stats.title}
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  {messages.dashboard.stats.description}
-                </p>
-              </div>
-              <StatGrid className="grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
-                {stats.map((stat) => (
-                  <StatCard
-                    key={stat.label}
-                    label={stat.label}
-                    value={stat.value}
-                    hint={stat.hint}
-                    icon={stat.icon}
-                    href={stat.href}
-                  />
-                ))}
-              </StatGrid>
-            </section>
-          ) : null}
-
-          <div
-            data-slot="dashboard-performance-grid"
-            className="grid min-w-0 gap-6 md:grid-cols-2 xl:grid-cols-3"
-          >
-            {summaryCards}
-          </div>
-        </>
-      ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>{messages.dashboard.noOutletsTitle}</CardTitle>
-            <CardDescription>
+      {!activeOutlet ? (
+        <Card className="gap-0 border bg-paper py-0 shadow-none">
+          <div className="px-5 py-5">
+            <h2 className="text-base font-semibold">{messages.dashboard.noOutletsTitle}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
               {user.isOwner ? messages.dashboard.noOutletsOwner : messages.dashboard.noOutletsStaff}
-            </CardDescription>
-          </CardHeader>
-          {outlets.length === 0 && user.isOwner ? (
-            <CardContent>
-              <p className="text-sm text-muted-foreground">
-                {messages.settings.outlets.emptyDescription}
-              </p>
-            </CardContent>
-          ) : null}
+            </p>
+            {user.isOwner ? (
+              <Button asChild className="mt-4 h-11">
+                <Link href="/settings/outlets">
+                  {messages.settings.outlets.newOutlet}
+                  <ArrowRight className="size-4" aria-hidden />
+                </Link>
+              </Button>
+            ) : null}
+          </div>
         </Card>
+      ) : isMechanic ? (
+        <div
+          data-slot="dashboard-ledger"
+          className="grid min-w-0 gap-6 md:grid-cols-2 xl:grid-cols-12"
+        >
+          {mechanicWork?.ok ? (
+            <MechanicTodayHero
+              report={mechanicWork.value}
+              href={`/reports/mechanic-workload?from=${today}&to=${today}`}
+              outletName={activeOutlet.name}
+            />
+          ) : (
+            <SectionErrorCard
+              title={messages.dashboard.mechanicToday.title}
+              code={mechanicWork?.code ?? "REPORT_UNAVAILABLE"}
+              className="md:col-span-2 xl:col-span-12"
+            />
+          )}
+
+          {mechanicWork?.ok ? (
+            <MechanicWorkCard
+              report={mechanicWork.value}
+              href={`/reports/mechanic-workload?from=${today}&to=${today}`}
+            />
+          ) : null}
+        </div>
+      ) : (
+        ledgerGrid
       )}
     </div>
   );

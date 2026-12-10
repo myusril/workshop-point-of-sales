@@ -47,6 +47,7 @@ export default async function PosPage() {
 
   return (
     <TransactionForm
+      outletName={context.activeOutlet.name}
       initialCustomers={initialCustomers}
       initialParts={parts.data}
       initialServices={services}

@@ -46,7 +46,7 @@ export function TotalsPanel({
             <dt className="text-muted-foreground">{messages.transactions.create.discountTotal}</dt>
             <dd className="tabular-nums">{formatMoney(values.discountAmount)}</dd>
           </div>
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-start justify-between gap-3">
             <dt className="text-muted-foreground">
               {messages.transactions.create.taxRate.replace(
                 "{rate}",
@@ -60,16 +60,18 @@ export function TotalsPanel({
             </dt>
             <dd className="tabular-nums">{formatMoney(values.taxAmount)}</dd>
           </div>
-          <div className="flex items-center justify-between gap-3 border-t pt-2 text-base font-semibold">
-            <dt>{messages.transactions.create.total}</dt>
-            <dd className="tabular-nums">{formatMoney(values.total)}</dd>
+          <div className="mt-3 flex items-end justify-between gap-3 border-t border-dashed pt-3">
+            <dt className="text-sm font-medium">{messages.transactions.create.total}</dt>
+            <dd className="text-3xl leading-none font-semibold tracking-tight tabular-nums">
+              {formatMoney(values.total)}
+            </dd>
           </div>
         </dl>
       ) : (
         <div className="mt-2 space-y-2">
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-4 w-3/4" />
-          <Skeleton className="h-4 w-1/2" />
+          <Skeleton className="h-9 w-1/2" />
           <p className="text-xs text-muted-foreground">
             {messages.transactions.create.previewError}
           </p>

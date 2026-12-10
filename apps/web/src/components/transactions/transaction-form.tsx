@@ -94,6 +94,7 @@ function moneyValid(value: string): boolean {
 }
 
 export function TransactionForm({
+  outletName,
   initialCustomers,
   initialParts,
   initialServices,
@@ -102,6 +103,7 @@ export function TransactionForm({
   canManageServices,
   idempotencyKey,
 }: {
+  outletName: string;
   initialCustomers: CustomerOption[];
   initialParts: StockRow[];
   initialServices: ServiceCatalogueItem[];
@@ -375,6 +377,7 @@ export function TransactionForm({
 
   const orderPanel = (
     <OrderPanel
+      outletName={outletName}
       initialCustomers={initialCustomers}
       customer={customer}
       vehicleId={vehicleId}
@@ -426,7 +429,7 @@ export function TransactionForm({
     <form
       id="pos-transaction-form"
       action={formAction}
-      className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] xl:grid-cols-[minmax(0,1fr)_26rem]"
+      className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_25rem]"
       noValidate
     >
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
@@ -457,7 +460,7 @@ export function TransactionForm({
         <>
           <section
             aria-labelledby="catalogue-heading"
-            className="min-w-0 px-3 pt-4 pb-28 sm:px-4 lg:min-h-0 lg:overflow-y-auto lg:px-5 lg:py-5"
+            className="min-w-0 px-3 pt-4 pb-28 sm:px-4 lg:min-h-0 lg:overflow-y-auto lg:px-5 lg:py-5 xl:px-6"
           >
             <CataloguePanel
               tab={tab}
@@ -497,12 +500,11 @@ export function TransactionForm({
                     setCartOpen(true);
                   }}
                 >
-                  <span className="sr-only">{messages.pos.cartButton}</span>
                   <span className="flex items-center gap-2">
                     <ShoppingCart className="size-4" aria-hidden />
-                    {messages.pos.cartCount.replace("{count}", String(lines.length))}
+                    Keranjang · {lines.length} item
                   </span>
-                  <span className="tabular-nums">{cartTotal ?? messages.common.notAvailable}</span>
+                  {cartTotal ? <span className="tabular-nums">· {cartTotal}</span> : null}
                 </Button>
               </div>
 
@@ -517,24 +519,22 @@ export function TransactionForm({
                     cartTriggerRef.current.focus();
                   }}
                 >
-                  <SheetHeader className="border-b p-4 text-left">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 space-y-1">
-                        <SheetTitle>{messages.pos.cartSheetTitle}</SheetTitle>
-                        <SheetDescription>{messages.pos.cartSheetDescription}</SheetDescription>
-                      </div>
-                      <SheetClose asChild>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label={messages.common.close}
-                        >
-                          <X className="size-4" aria-hidden />
-                        </Button>
-                      </SheetClose>
-                    </div>
+                  <SheetHeader className="sr-only">
+                    <SheetTitle>{messages.pos.serviceTicket}</SheetTitle>
+                    <SheetDescription>{messages.pos.cartSheetDescription}</SheetDescription>
                   </SheetHeader>
+                  <div className="flex shrink-0 justify-end border-b px-3 py-2">
+                    <SheetClose asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={messages.common.close}
+                      >
+                        <X className="size-4" aria-hidden />
+                      </Button>
+                    </SheetClose>
+                  </div>
                   <div className="min-h-0 flex-1">{orderPanel}</div>
                 </SheetContent>
               </Sheet>
