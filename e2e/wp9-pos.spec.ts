@@ -32,6 +32,8 @@ test.describe("WP12 POS workspace", () => {
     await expect(banner.getByRole("heading", { level: 1, name: "POS" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(page.getByLabel("Cari katalog")).toBeVisible();
+    await expect(page.getByLabel("Cari katalog")).toHaveCount(1);
+    await expect(banner.getByLabel("Cari katalog")).toHaveCount(0);
     await expect(page.getByRole("navigation", { name: "Navigasi utama" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Buka atau tutup navigasi" })).toHaveCount(0);
     await expect(page.locator('[data-slot="page-header"]')).toHaveCount(0);
@@ -77,15 +79,27 @@ test.describe("WP12 POS workspace", () => {
     page,
   }) => {
     await page.goto("/pos");
-    await selectCustomerAndVehicle(page, E2E_CUSTOMERS.jakarta.name);
 
-    const editCustomer = page.getByRole("button", { name: "Ubah" });
-    await editCustomer.click();
-    const customerDialog = page.getByRole("dialog", { name: "Pelanggan dan kendaraan" });
-    await expect(customerDialog).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(customerDialog).toBeHidden();
-    await expect(editCustomer).toBeFocused();
+    // Transaction fields are always visible; no disclosure or dialog gates them.
+    await expect(page.getByRole("heading", { name: "Detail transaksi" })).toBeVisible();
+    await expect(page.getByLabel("Diskon transaksi")).toBeVisible();
+    await expect(page.getByLabel("Odometer (km)")).toBeVisible();
+    await expect(page.getByLabel("Catatan")).toBeVisible();
+    await expect(page.locator("details")).toHaveCount(0);
+
+    await selectCustomerAndVehicle(page, E2E_CUSTOMERS.jakarta.name);
+    await expect(page.getByRole("dialog", { name: "Pelanggan dan kendaraan" })).toHaveCount(0);
+
+    const changeCustomer = page.getByRole("button", { name: "Ganti pelanggan" });
+    await changeCustomer.click();
+    const customerSearch = page.getByLabel("Cari pelanggan");
+    await expect(customerSearch).toBeVisible();
+    await expect(customerSearch).toBeFocused();
+    await customerSearch.fill(E2E_CUSTOMERS.jakarta.name);
+    await page.getByRole("button", { name: "Cari", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Hasil pencarian pelanggan" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Pelanggan dan kendaraan" })).toHaveCount(0);
+    await selectCustomerAndVehicle(page, E2E_CUSTOMERS.jakarta.name);
 
     await expect(page.getByRole("tab", { name: "Sparepart" })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Jasa" })).toBeVisible();
@@ -191,6 +205,10 @@ test.describe("WP12 POS workspace", () => {
       for (const width of [390, 768, 1440] as const) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto("/pos");
+
+        await expect(page.getByRole("banner").getByLabel("Cari katalog")).toHaveCount(0);
+        await expect(page.getByLabel("Cari katalog")).toHaveCount(1);
+        await expect(page.getByLabel("Cari katalog")).toBeVisible();
 
         const partsGrid = page
           .getByRole("tabpanel", { name: "Sparepart" })

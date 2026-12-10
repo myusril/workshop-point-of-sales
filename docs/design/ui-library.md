@@ -81,13 +81,17 @@ with the Apply button. Used by transactions, customers, inventory, purchasing, a
 page-local filter grid, footer action row, apply/submit button, or separate filter Card
 remains. `StatCard`/`StatGrid` (shared metric tiles and
 responsive grid), `TableAction` (text + icon ghost row action). `/pos` uses a POS variant of
-`AppShell`: `PosShell` renders a compact topbar (brand/POS `h1`, outlet switcher, date, one
-catalogue search, cart indicator, user menu, secondary Backoffice link) and a mobile menu
-Sheet without the backoffice Sidebar, breadcrumb, PageHeader, or demo banner. The workspace
-composes `CataloguePanel`/catalogue cards, `OrderPanel` (customer dialog, line-detail dialog,
-transaction details disclosure, sticky totals and Bayar), and `PosWorkspaceProvider` for the
-single search/tab/cart state. These are app compositions built from the pinned primitives; no
-new `components/ui` file, runtime dependency, or reference-template asset was added. Index
+`AppShell`: `PosShell` renders a compact topbar (brand/POS `h1`, outlet switcher, date, cart
+indicator, user menu, secondary Backoffice link) and a mobile menu Sheet without the backoffice
+Sidebar, breadcrumb, PageHeader, or demo banner; the single catalogue search lives in the
+catalogue header beside the Sparepart/Jasa tabs, not in the topbar. The workspace
+composes `CataloguePanel`/catalogue cards, `OrderPanel` (inline customer/vehicle selection
+through the `CustomerVehiclePicker` `variant="inline"` list, line-detail dialog, always-visible
+transaction discount/odometer/notes section, sticky totals and Bayar), and `PosWorkspaceProvider`
+for the single search/tab/cart state. `CustomerVehiclePicker` keeps its default `popover`
+variant/API for other pages and adds no dialog or overlay in inline mode. These are app
+compositions built from the pinned primitives; no new `components/ui` file, runtime dependency,
+or reference-template asset was added. Index
 pages keep one rhythm:
 `PageHeader` → optional stat grids → one `IndexListCard` containing `IndexFilterBar` → table or
 empty state → pagination. Report pages place the same toolbar inside the primary report card;

@@ -10,7 +10,6 @@ import {
   searchTransactionPartsAction,
   type CustomerOption,
   type PreviewTotals,
-  type VehicleOption,
 } from "@/app/(backoffice)/transactions/actions";
 import { IDLE_ACTION_STATE, type ActionState } from "@/lib/action-result";
 import { formatMoney, moneyInputValue } from "@/lib/format";
@@ -115,7 +114,7 @@ export function TransactionForm({
   const isDesktop = useIsDesktop();
   const workspaceReady = isDesktop !== null;
   const desktopLayout = isDesktop === true;
-  const { query, tab, setTab, cartOpen, setCartOpen, cartTriggerRef, setCartSummary } =
+  const { query, setQuery, tab, setTab, cartOpen, setCartOpen, cartTriggerRef, setCartSummary } =
     usePosWorkspace();
   const [state, formAction, pending] = useActionState<CreateState, FormData>(
     createTransactionAction,
@@ -125,7 +124,6 @@ export function TransactionForm({
   const initialPartsRef = useRef(initialParts);
   const partSearchRequest = useRef(0);
   const [customer, setCustomer] = useState<CustomerOption | null>(null);
-  const [vehicle, setVehicle] = useState<VehicleOption | null>(null);
   const [vehicleId, setVehicleId] = useState("");
   const [catalogueParts, setCatalogueParts] = useState<StockRow[]>(initialParts);
   const [parts, setParts] = useState<StockRow[]>(initialParts);
@@ -379,15 +377,12 @@ export function TransactionForm({
     <OrderPanel
       initialCustomers={initialCustomers}
       customer={customer}
-      vehicle={vehicle}
       vehicleId={vehicleId}
       onCustomerChange={(next) => {
         setCustomer(next);
-        setVehicle(null);
         setVehicleId("");
       }}
       onVehicleChange={(next) => {
-        setVehicle(next);
         setVehicleId(next?.id ?? "");
       }}
       lines={lines}
@@ -468,6 +463,7 @@ export function TransactionForm({
               tab={tab}
               onTabChange={setTab}
               query={query}
+              onQueryChange={setQuery}
               parts={catalogueParts}
               services={initialServices}
               canOverride={canOverride}

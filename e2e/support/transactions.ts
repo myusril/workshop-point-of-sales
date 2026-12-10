@@ -47,36 +47,29 @@ export async function selectCustomerAndVehicle(page: Page, customerName: string)
   await page.waitForLoadState("networkidle");
   await ensureOrderPanel(page);
 
-  const selectCustomer = page.getByRole("button", { name: "Pilih pelanggan" });
-  if (await selectCustomer.isVisible().catch(() => false)) {
-    await selectCustomer.click();
-    const dialog = page.getByRole("dialog", { name: "Pelanggan dan kendaraan" });
-    await expect(dialog).toBeVisible();
+  const search = page.getByLabel("Cari pelanggan");
+  await expect(search).toBeVisible();
+  const searchButton = page.getByRole("button", { name: "Cari", exact: true });
+  const changeCustomer = page.getByRole("button", { name: "Ganti pelanggan" });
 
-    const search = dialog.getByLabel("Cari pelanggan");
-    const searchButton = dialog.getByRole("button", { name: "Cari", exact: true });
-
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      const selected = dialog.getByRole("button", { name: "Ganti pelanggan" });
-      if (await selected.isVisible().catch(() => false)) break;
-      await search.fill(customerName);
-      await searchButton.click();
-      await page
-        .getByRole("option", { name: new RegExp(customerName) })
-        .first()
-        .click();
-    }
-    await expect(dialog.getByRole("button", { name: "Ganti pelanggan" })).toBeVisible();
-
-    const vehicle = dialog.getByLabel("Kendaraan", { exact: true });
-    await expect(vehicle).toBeEnabled({ timeout: 15_000 });
-    const vehicles = await optionNames(page, "Kendaraan", vehicle);
-    expect(vehicles[0]).toBeTruthy();
-    await chooseOption(page, "Kendaraan", vehicles[0]!, vehicle);
-    await expect(dialog).toBeHidden();
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (await changeCustomer.isVisible().catch(() => false)) break;
+    await search.fill(customerName);
+    await searchButton.click();
+    await page
+      .getByRole("region", { name: "Hasil pencarian pelanggan" })
+      .getByRole("button", { name: new RegExp(customerName) })
+      .first()
+      .click();
   }
+  await expect(changeCustomer).toBeVisible();
 
-  await expect(page.getByRole("button", { name: "Ubah" })).toBeVisible();
+  const vehicle = page.getByLabel("Kendaraan", { exact: true });
+  await expect(vehicle).toBeEnabled({ timeout: 15_000 });
+  const vehicles = await optionNames(page, "Kendaraan", vehicle);
+  expect(vehicles[0]).toBeTruthy();
+  await chooseOption(page, "Kendaraan", vehicles[0]!, vehicle);
+  await expect(page.getByRole("dialog", { name: "Pelanggan dan kendaraan" })).toHaveCount(0);
   await closeCartSheet(page);
 }
 

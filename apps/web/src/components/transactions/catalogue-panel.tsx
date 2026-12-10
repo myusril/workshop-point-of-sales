@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { LoaderCircle, PackageCheck, Plus } from "lucide-react";
+import { LoaderCircle, PackageCheck, Plus, Search } from "lucide-react";
 import type { ServiceCatalogueItem, StockRow } from "@workshop/contracts";
 import { messages } from "@/lib/messages";
 import type { PosCatalogueTab } from "@/components/pos/pos-workspace";
@@ -10,6 +10,8 @@ import { StatusAlert } from "@/components/status-alert";
 import { EmptyState } from "@/components/empty-state";
 import { PartCatalogueCard, ServiceCatalogueCard } from "@/components/pos/catalogue-cards";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const copy = messages.transactions.create;
@@ -18,6 +20,7 @@ export function CataloguePanel({
   tab,
   onTabChange,
   query,
+  onQueryChange,
   parts,
   services,
   canOverride,
@@ -32,6 +35,7 @@ export function CataloguePanel({
   tab: PosCatalogueTab;
   onTabChange: (value: PosCatalogueTab) => void;
   query: string;
+  onQueryChange: (value: string) => void;
   parts: StockRow[];
   services: ServiceCatalogueItem[];
   canOverride: boolean;
@@ -73,10 +77,34 @@ export function CataloguePanel({
         onValueChange={(value) => onTabChange(value as PosCatalogueTab)}
         className="gap-4"
       >
-        <TabsList aria-label={copy.catalogueTabsLabel} className="w-full sm:w-fit">
-          <TabsTrigger value="parts">{copy.cataloguePartsTab}</TabsTrigger>
-          <TabsTrigger value="services">{copy.catalogueServicesTab}</TabsTrigger>
-        </TabsList>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <TabsList aria-label={copy.catalogueTabsLabel} className="w-full sm:w-fit">
+            <TabsTrigger value="parts">{copy.cataloguePartsTab}</TabsTrigger>
+            <TabsTrigger value="services">{copy.catalogueServicesTab}</TabsTrigger>
+          </TabsList>
+          <div className="relative w-full sm:max-w-xs">
+            <Label htmlFor="pos-catalogue-search" className="sr-only">
+              {messages.pos.searchLabel}
+            </Label>
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <Input
+              id="pos-catalogue-search"
+              type="search"
+              value={query}
+              maxLength={120}
+              placeholder={messages.pos.searchPlaceholder}
+              onChange={(event) => onQueryChange(event.target.value)}
+              aria-describedby="pos-catalogue-search-hint"
+              className="h-10 bg-background pl-9"
+            />
+            <p id="pos-catalogue-search-hint" className="sr-only">
+              {messages.pos.searchHint}
+            </p>
+          </div>
+        </div>
 
         <TabsContent value="parts" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -162,8 +190,6 @@ export function CataloguePanel({
         </TabsContent>
 
         <TabsContent value="services" className="space-y-3">
-          <p className="text-xs text-muted-foreground">{messages.pos.searchHint}</p>
-
           {services.length === 0 ? (
             <EmptyState
               illustration="empty-no-data"
