@@ -103,9 +103,27 @@ shared 40 px control height with the call-site class `data-[size=default]:h-10`;
 official `Table` scroll container (`role="region"`, keyboard-focusable, `overflow-x-auto`);
 page containers are `min-w-0` so only the table scrolls at 390.
 
-`/dashboard` is the banner-first exception: it keeps one `sr-only` `h1` and uses
-`DashboardBanner` as the visible header, then a shared `StatGrid` summary (one column at 390,
-two at 768, four at 1440) before the activity/outlet panels. There is no `PageHeader` there.
+`/dashboard` is now performance-first: one visible `h1`, a compact subtitle and date/period
+line, then a four-column `StatGrid` (one column at 390, two at 768, four at 1440) and a
+performance grid that becomes three columns at 1440; below that breakpoint its cards span the
+full row. The marketing banner, outlet context/detail panels, and
+foundation card were removed; the active-outlet name lives only in the sidebar switch.
+The trend card renders an inline SVG line (`SalesTrendChart`) from the existing daily-sales
+service with CSS theme tokens, `role="img"`, a `<title>`/`<desc>`, and a visually hidden
+per-day summary; it adds no chart dependency. `CompositionCard`, `LowStockCard`,
+`PayablesAgingCard`, `RecentTransactionsCard`, and `MechanicWorkCard` are app compositions
+built from the pinned Card/Button/Badge primitives and existing report/stock/aging services.
+Card headers use a bottom border and 24 px grid gaps. The performance grid has one visible
+column at 390, two at 768/1024, and three at 1440: trend and composition are full-width at md,
+aging and recent form the md pair; at xl trend+composition and aging+recent occupy the two rows,
+with low-stock always full-width. Cards fill paired rows; composition sections, lists, and rows
+flex-fill, so a sparse one-row composition has no internal gap. An E2E geometry check asserts
+the 1/2/3 visible columns, a ≤25 px content gap (24 px padding + 1 px border), equal row bottoms,
+and no page band under the grid at every breakpoint, light and dark, plus a real sparse Bandung
+scenario (two unpaid labour-only transactions) where the active composition rows reach the
+footer within ≤25 px. Role restrictions hide
+financial cards from mechanics and revenue composition from cashiers. No new `components/ui`
+file or runtime dependency was added.
 Light primary/default buttons use `--primary: 28 90% 32%` with white
 `--primary-foreground` (browser-computed 6.08:1 at rest, 4.95:1 on the `primary/90` hover
 surface); `--ring`, `--sidebar-primary`, and `--sidebar-ring` use the same copper-amber.
@@ -113,7 +131,7 @@ Dark-theme primary tokens are unchanged.
 
 ### Reference-only design input
 
-The Dreamspos `food-pos/html/template/pos.html` template was consulted for POS information architecture and visual layout only, including the WP12 workspace redesign. No HTML, CSS, JavaScript, Bootstrap, images, or other template assets were copied or added as dependencies; `/pos` is composed only from the pinned shadcn/ui primitives and project tokens.
+The Dreamspos `food-pos/html/template/pos.html` template was consulted for POS information architecture and visual layout only, including the WP12 workspace redesign. The `index.html` dashboard was consulted for the compact header/KPI/performance-grid structure in WP20. Both are structure-only references. No HTML, CSS, JavaScript, Bootstrap, images, or other template assets were copied or added as dependencies; `/pos` is composed only from the pinned shadcn/ui primitives and project tokens.
 
 ## Mobile inventory
 
