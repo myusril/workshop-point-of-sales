@@ -144,7 +144,7 @@ test.describe("WP9 shadcn shell and unDraw parity", () => {
     await expect(mobileMenu).toBeHidden();
   });
 
-  test("dashboard banner shows the welcome heading, local illustration, and actions responsively", async ({
+  test("dashboard uses a compact performance header without the marketing banner", async ({
     page,
   }) => {
     for (const width of [1440, 390] as const) {
@@ -152,35 +152,35 @@ test.describe("WP9 shadcn shell and unDraw parity", () => {
         await page.emulateMedia({ colorScheme });
         await page.setViewportSize({ width, height: 900 });
         await page.goto("/dashboard");
+        await page.waitForLoadState("networkidle");
 
         expect(await page.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(
           colorScheme === "dark",
         );
-        await expect(page.getByRole("heading", { level: 1, name: "Dasbor" })).toHaveCount(1);
-        await expect(page.getByRole("heading", { level: 1, name: "Dasbor" })).toHaveClass(
-          /sr-only/,
-        );
-        await expect(page.locator("[data-slot='page-header']")).toHaveCount(0);
-        const heading = page.getByRole("heading", {
-          level: 2,
-          name: /Selamat datang, Owner E2E/,
-        });
-        await expect(heading).toBeVisible();
 
-        const illustration = page.locator(
-          '#main-content img[src="/illustrations/dashboard-welcome.svg"]',
-        );
-        await illustration.scrollIntoViewIfNeeded();
-        await expect(illustration).toBeVisible();
-        await expect(illustration).toHaveAttribute("alt", "");
-        expect(
-          await illustration.evaluate((image) => (image as HTMLImageElement).naturalWidth),
-        ).toBeGreaterThan(0);
+        const heading = page.getByRole("heading", { level: 1, name: "Dasbor" });
+        await expect(heading).toHaveCount(1);
+        await expect(heading).toBeVisible();
+        await expect(heading).not.toHaveClass(/sr-only/);
+        const headingBox = await heading.boundingBox();
+        expect(headingBox?.height ?? 0).toBeGreaterThan(16);
 
         await expect(
-          page.getByRole("main").getByRole("link", { name: "Transaksi baru" }).first(),
+          page.getByText("Statistik dan performa outlet aktif. Ganti outlet dari sidebar.", {
+            exact: true,
+          }),
         ).toBeVisible();
-        await expect(page.getByRole("banner").getByText("Transaksi baru")).toHaveCount(0);
+        await expect(page.getByText("Hari ini", { exact: true })).toBeVisible();
+        await expect(page.getByText("7 hari terakhir", { exact: true })).toBeVisible();
+
+        await expect(page.locator("[data-slot='page-header']")).toHaveCount(0);
+        await expect(page.getByRole("heading", { name: /Selamat datang/ })).toHaveCount(0);
+        await expect(page.getByText("Konteks outlet", { exact: true })).toHaveCount(0);
+        await expect(page.getByText("Detail outlet", { exact: true })).toHaveCount(0);
+        await expect(page.getByText("Fondasi aktif", { exact: true })).toHaveCount(0);
+        await expect(
+          page.locator('#main-content img[src="/illustrations/dashboard-welcome.svg"]'),
+        ).toHaveCount(0);
 
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

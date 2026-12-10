@@ -307,6 +307,39 @@
 - Twelve review screenshots (stock, revenue, aging at 390/1440, light/dark) were captured outside
   the repository; not committed.
 
+### 1.11 WP20 dashboard performance-first re-audit (2026-12-10)
+
+- Branch `feat/wp20-dashboard-performance-template`, base `958e454`; disposable PostgreSQL 17
+  dev server with synthetic global-setup fixtures only. No colour or token change, so Lighthouse
+  was not rerun; the WP8/WP9 dark-contrast limitation remains.
+- `/dashboard` now has one visible `h1`, a compact subtitle and date/period line; the marketing
+  banner, outlet context/detail panels, and foundation card are gone, and the active outlet name
+  exists only in the sidebar switch. Heading order is `h1` → `h2 Ringkasan hari ini` → `h3` card
+  titles. The KPI grid is 1/2/4 columns at 390/768/1440.
+- The 7-day trend is an inline SVG with `role="img"`, `<title>`/`<desc>`, and an `sr-only`
+  list of every day's revenue and transaction count. Composition bars are `aria-hidden`; their
+  visible percentage text carries the value. All operational links are named (“Lihat stok”,
+  “Lihat aging”, report links) and no fake delta badge is rendered.
+- Playwright asserts no banner/outlet-detail/foundation text, role restrictions (Mechanic has no
+  `Rp`/payables, Cashier has no composition/aging), live sidebar-switch data, and zero page-level
+  horizontal overflow at 390/768/1024/1440 in light and dark. Measured layout: KPI 1/2/4 columns
+  with the shared 12 px gap; performance grid CSS tracks 1/2/3 with 24 px gaps, and visible
+  performance cards are 1 at 390, 2 at 768/1024, and 3 at 1440. Trend and composition are
+  full-width at md; aging+recent are the md pair; at xl trend+composition and aging+recent form
+  the two rows; low-stock is full-width. 1 px card-header border; the inline trend chart is at
+  least 160 px at 390, 208 px at 768/1024, and 280 px when flex-filled at 1440.
+- At 390/768/1024/1440 light and dark the spec measures every performance card: the gap from the
+  card's last content block to the card bottom is ≤25 px (24 px card padding + 1 px border),
+  cards in the same row end within 1.5 px, and the grid has no page band under its last row.
+  Composition filters zero payment methods/lines when positives exist. The empty layout is
+  covered in the owner layout test; a real sparse Bandung scenario (two unpaid labour-only
+  transactions → one active composition row) asserts the active rows/list reach the footer
+  within ≤25 px and the 1440 grid still shows three columns; the dense full-suite run measures
+  535/535 for trend/composition with active rows to footer 0.
+- Targeted dashboard/shell spec **11/11**; full Playwright **89/89** on a fresh disposable
+  PostgreSQL 17. Ten review screenshots (390/768/1024/1440 dense and 1440 sparse, light/dark)
+  were captured outside the repository; not committed. No threshold or rule was suppressed.
+
 ## 2. Lighthouse accessibility (QA-observed)
 
 | Page | Score | Residual |
