@@ -103,7 +103,7 @@ export const messages = {
     suppliers: "Supplier",
     purchaseOrders: "Purchase Order",
     payables: "Utang Usaha",
-    aging: "Aging",
+    aging: "Aging Utang",
   },
   reports: {
     eyebrow: "Laporan",
@@ -148,7 +148,6 @@ export const messages = {
       mechanicWorkload: "Beban Mekanik",
       myWorkload: "Beban Kerja Saya",
       stock: "Stok",
-      aging: "Aging Utang",
       voidLog: "Log Void",
     },
     common: {

@@ -190,6 +190,95 @@ test.describe("WP9 shadcn shell and unDraw parity", () => {
     }
   });
 
+  test("Aging Utang has one canonical sidebar entry under Pembelian", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/dashboard");
+
+    const navigation = page.getByRole("navigation", { name: "Navigasi utama" });
+    const groups = navigation.locator('[data-slot="sidebar-group"]');
+    const reportsGroup = groups.filter({ hasText: "Laporan" });
+    const purchasingGroup = groups.filter({ hasText: "Pembelian" });
+    const agingLink = navigation.getByRole("link", { name: "Aging Utang", exact: true });
+
+    await expect(reportsGroup).toHaveCount(1);
+    await expect(purchasingGroup).toHaveCount(1);
+    await expect(agingLink).toHaveCount(1);
+    await expect(agingLink).toHaveAttribute("href", "/purchasing/aging");
+    await expect(purchasingGroup.locator('a[href="/purchasing/aging"]')).toHaveCount(1);
+    await expect(reportsGroup.locator('a[href="/purchasing/aging"]')).toHaveCount(0);
+
+    await agingLink.click();
+    await expect(page).toHaveURL(/\/purchasing\/aging$/);
+    await expect(
+      navigation.getByRole("link", { name: "Aging Utang", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
+    const breadcrumb = page.getByRole("navigation", { name: "Jejak navigasi" });
+    await expect(breadcrumb.getByText("Pembelian", { exact: true })).toBeVisible();
+    await expect(breadcrumb.getByText("Aging Utang", { exact: true })).toBeVisible();
+
+    const sidebar = page.locator('[data-slot="sidebar"][data-state]');
+    const trigger = page.getByRole("banner").getByRole("button", {
+      name: "Buka atau tutup navigasi",
+    });
+    await trigger.click();
+    await expect(sidebar).toHaveAttribute("data-state", "collapsed");
+    await expect(navigation.getByRole("link", { name: "Aging Utang", exact: true })).toHaveCount(1);
+    await expect(
+      navigation.getByRole("link", { name: "Aging Utang", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
+    await trigger.click();
+    await expect(sidebar).toHaveAttribute("data-state", "expanded");
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/dashboard");
+    const mobileTrigger = page.getByRole("banner").getByRole("button", {
+      name: "Buka atau tutup navigasi",
+    });
+    await mobileTrigger.click();
+    let sheet = page.getByRole("dialog");
+    await expect(sheet).toBeVisible();
+    const mobileNavigation = sheet.getByRole("navigation", { name: "Navigasi utama" });
+    const mobileGroups = mobileNavigation.locator('[data-slot="sidebar-group"]');
+    const mobileAgingLink = mobileNavigation.getByRole("link", {
+      name: "Aging Utang",
+      exact: true,
+    });
+
+    await expect(mobileAgingLink).toHaveCount(1);
+    await expect(mobileNavigation.locator('a[href="/purchasing/aging"]')).toHaveCount(1);
+    await expect(
+      mobileGroups.filter({ hasText: "Laporan" }).locator('a[href="/purchasing/aging"]'),
+    ).toHaveCount(0);
+    await expect(
+      mobileGroups.filter({ hasText: "Pembelian" }).getByRole("link", {
+        name: "Aging Utang",
+        exact: true,
+      }),
+    ).toHaveCount(1);
+
+    await mobileAgingLink.click();
+    await expect(page).toHaveURL(/\/purchasing\/aging$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Aging Utang Usaha" })).toBeVisible();
+    await expect(sheet).toBeHidden();
+    await mobileTrigger.click();
+    sheet = page.getByRole("dialog");
+    await expect(
+      sheet.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", {
+        name: "Aging Utang",
+        exact: true,
+      }),
+    ).toHaveAttribute("aria-current", "page");
+    await page.keyboard.press("Escape");
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/reports");
+    await expect(page.locator('main a[href="/purchasing/aging"]')).toHaveCount(1);
+    await page.goto("/purchasing/payables");
+    await expect(
+      page.getByRole("main").getByRole("link", { name: "Aging Utang Usaha", exact: true }),
+    ).toHaveAttribute("href", "/purchasing/aging");
+  });
+
   test("local unDraw assets render without an external illustration request", async ({ page }) => {
     const externalRequests: string[] = [];
     page.on("request", (request) => {
