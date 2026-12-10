@@ -72,7 +72,9 @@ with the date pair as one unit and keeps labels/controls on one baseline, search
 flex item, and only an inline ghost Reset). Selecting,
 checking, or entering a valid date navigates immediately; text search waits 350 ms or Enter.
 Changes use `router.replace` without a full reload and reset `cursor`; Reset clears filters and
-cursor while keeping required scope params (report outlet, stock view). The toolbar exposes
+cursor while keeping required scope params (stock view). Reports take their outlet scope from the
+sidebar's active outlet only: the toolbar has no outlet selector, and legacy `?outletId=` URLs
+redirect to the clean URL. The toolbar exposes
 `aria-busy` while the URL transition is pending. Composed of `FilterField`, `FilterSearchField`,
 `FilterSelectField`, `FilterDatePair`, and `FilterCheckboxField`; `FilterActions` was removed
 with the Apply button. Used by transactions, customers, inventory, purchasing, and reports; no
@@ -89,7 +91,12 @@ new `components/ui` file, runtime dependency, or reference-template asset was ad
 pages keep one rhythm:
 `PageHeader` → optional stat grids → one `IndexListCard` containing `IndexFilterBar` → table or
 empty state → pagination. Report pages place the same toolbar inside the primary report card;
-summary cards stay separate. The toolbar is the only source of filter-field layout; pages
+summary cards stay separate. `/reports/stock` and `/reports/revenue` use a 16 px filter/body
+inset with full-bleed tables (flattened table frames) so headings and table text align with the
+filter labels; daily-sales, void-log, mechanic-workload, and aging keep the shared 12 px toolbar
+inset. `/reports/stock`
+adds an attached segmented `Stok saat ini`/`Pergerakan` control in the card header with a filled
+active state. The toolbar is the only source of filter-field layout; pages
 compose fields and never their own form, apply action, or filter card. `FilterSelectField` raises the pinned trigger to the
 shared 40 px control height with the call-site class `data-[size=default]:h-10`; the vendored
 `select.tsx` source is unchanged. Tables retain the

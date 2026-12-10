@@ -1,27 +1,27 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Download } from "lucide-react";
-import type { OutletSummary } from "@workshop/contracts";
 import { apiErrorMessage } from "@/lib/api-errors";
 import { messages } from "@/lib/messages";
-import {
-  FilterCheckboxField,
-  FilterDatePair,
-  FilterSelectField,
-  IndexFilterBar,
-} from "@/components/filters";
+import { FilterCheckboxField, FilterDatePair, IndexFilterBar } from "@/components/filters";
 import { StatusAlert } from "@/components/status-alert";
 import { Button } from "@/components/ui/button";
 
 export function ReportFilterPanel({
   children,
   keepParams = [],
+  className,
 }: {
   children: ReactNode;
   keepParams?: string[];
+  className?: string;
 }) {
   return (
-    <IndexFilterBar label={messages.filters.reportLabel} keepParams={["outletId", ...keepParams]}>
+    <IndexFilterBar
+      label={messages.filters.reportLabel}
+      keepParams={keepParams}
+      className={className}
+    >
       {children}
     </IndexFilterBar>
   );
@@ -39,25 +39,6 @@ export function ReportRangeFields({ from, to }: { from: string; to: string }) {
       from={from}
       to={to}
       required
-    />
-  );
-}
-
-export function OwnerOutletField({ outlets, value }: { outlets: OutletSummary[]; value: string }) {
-  return (
-    <FilterSelectField
-      id="report-outlet"
-      name="outletId"
-      label={messages.reports.common.outletLabel}
-      value={value}
-      alwaysInclude
-      options={[
-        { value: "all", label: messages.reports.common.consolidated },
-        ...outlets.map((outlet) => ({
-          value: outlet.id,
-          label: `${outlet.code} · ${outlet.name}`,
-        })),
-      ]}
     />
   );
 }

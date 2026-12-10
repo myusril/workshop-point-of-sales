@@ -23,7 +23,6 @@ import { PageHeader } from "@/components/page-header";
 import {
   ExportLink,
   IncludeVoidField,
-  OwnerOutletField,
   ReportError,
   ReportFilterPanel,
   ReportRangeFields,
@@ -34,7 +33,7 @@ import {
   buildReportHref,
   parseReportRange,
   readBooleanParam,
-  resolveReportOutlet,
+  reportHrefWithoutOutlet,
 } from "@/components/reports/filters";
 import { guardReport, loadReport } from "@/components/reports/guard";
 import { workloadStatusLabel } from "@/components/reports/labels";
@@ -174,16 +173,16 @@ export default async function MechanicWorkloadReportPage({
   }
 
   const params = await searchParams;
+  const legacyHref = reportHrefWithoutOutlet("/reports/mechanic-workload", params);
+  if (legacyHref) redirect(legacyHref);
+
+  const outletId = context.activeOutlet.id;
   const range = parseReportRange(params);
-  const outlet = resolveReportOutlet(params.outletId, {
-    isOwner: context.isOwner,
-    activeOutletId: context.activeOutlet.id,
-  });
   const includeVoid = readBooleanParam(params.includeVoid);
-  const invalid = range.invalid || outlet.invalid || includeVoid.invalid;
+  const invalid = range.invalid || includeVoid.invalid;
   const cursor = typeof params.cursor === "string" ? params.cursor : undefined;
 
-  const guard = await guardReport(context.actor, "mechanic-workload", outlet.outletId);
+  const guard = await guardReport(context.actor, "mechanic-workload", outletId);
   if (!guard.ok) {
     if (guard.status === 403) return <AccessDenied />;
     if (guard.status === 404) notFound();
@@ -192,7 +191,7 @@ export default async function MechanicWorkloadReportPage({
 
   const result = await loadReport(() =>
     getMechanicWorkloadReport(context.actor, guard.scope, {
-      outletId: outlet.outletId,
+      outletId,
       from: range.from,
       to: range.to,
       includeVoid: includeVoid.value,
@@ -219,13 +218,12 @@ export default async function MechanicWorkloadReportPage({
     ? messages.reports.workload.selfSubtitle
     : messages.reports.workload.subtitle;
   const exportHref = buildReportHref("/api/v1/reports/mechanic-workload/export.xlsx", {
-    outletId: outlet.outletId,
+    outletId,
     from: range.from,
     to: range.to,
     includeVoid: includeVoid.value ? "true" : undefined,
   });
   const nextHref = buildReportHref("/reports/mechanic-workload", {
-    outletId: context.isOwner ? outlet.outletId : undefined,
     from: range.from,
     to: range.to,
     includeVoid: includeVoid.value ? "true" : undefined,
@@ -250,9 +248,6 @@ export default async function MechanicWorkloadReportPage({
 
       <IndexListCard>
         <ReportFilterPanel>
-          {context.isOwner ? (
-            <OwnerOutletField outlets={context.outlets} value={outlet.outletId} />
-          ) : null}
           <ReportRangeFields from={range.from} to={range.to} />
           <IncludeVoidField checked={includeVoid.value} />
         </ReportFilterPanel>

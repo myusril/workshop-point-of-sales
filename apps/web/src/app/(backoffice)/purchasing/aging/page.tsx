@@ -7,7 +7,6 @@ import { getBackofficeContext } from "@/lib/backoffice-context";
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import { messages } from "@/lib/messages";
 import { getAgingReport } from "@/server/services/aging";
-import { getPayablesAgingReport } from "@/server/services/reports/payables-aging";
 import { listSuppliersPage } from "@/server/services/suppliers";
 import { AccessDenied } from "@/components/access-denied";
 import { EmptyState } from "@/components/empty-state";
@@ -22,9 +21,8 @@ import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
 import { TableAction } from "@/components/table-action";
 import { ExportLink } from "@/components/reports/report-controls";
-import { buildReportHref } from "@/components/reports/filters";
+import { buildReportHref, reportHrefWithoutOutlet } from "@/components/reports/filters";
 import { guardReport } from "@/components/reports/guard";
-import { StatusAlert } from "@/components/status-alert";
 import { StatCard, StatGrid } from "@/components/stat-card";
 import {
   AgingBucketBadge,
@@ -67,14 +65,12 @@ function agingHref(filters: {
   bucket: string;
   q: string;
   supplierId: string;
-  outletId?: string;
   cursor?: string;
 }): string {
   const params = new URLSearchParams();
   if (filters.bucket !== "all") params.set("bucket", filters.bucket);
   if (filters.q) params.set("q", filters.q);
   if (filters.supplierId) params.set("supplierId", filters.supplierId);
-  if (filters.outletId) params.set("outletId", filters.outletId);
   if (filters.cursor) params.set("cursor", filters.cursor);
   const query = params.toString();
   return query ? `/purchasing/aging?${query}` : "/purchasing/aging";
@@ -99,17 +95,19 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
   }
 
   const params = await searchParams;
-  const requestedOutletId = params.outletId ?? context.activeOutlet.id;
-  const guard = await guardReport(context.actor, "payables-aging", requestedOutletId);
+  const legacyHref = reportHrefWithoutOutlet("/purchasing/aging", params);
+  if (legacyHref) redirect(legacyHref);
+
+  const outletId = context.activeOutlet.id;
+  const guard = await guardReport(context.actor, "payables-aging", outletId);
   if (!guard.ok) {
     if (guard.status === 403) return <AccessDenied />;
     return notFound();
   }
-  const consolidated = guard.scope.mode === "consolidated";
-  const selectedOutletId = consolidated
-    ? "all"
-    : (guard.scope.outlets[0]?.id ?? context.activeOutlet.id);
-  const q = consolidated ? "" : (params.q ?? "").trim().slice(0, 120);
+  if (guard.scope.mode !== "outlet") notFound();
+  const selectedOutletId = guard.scope.outlets[0]!.id;
+
+  const q = (params.q ?? "").trim().slice(0, 120);
   const supplierId =
     params.supplierId && uuidSchema.safeParse(params.supplierId).success ? params.supplierId : "";
   const parsed = agingQuerySchema.safeParse({
@@ -124,32 +122,13 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
     : agingQuerySchema.parse({ bucket: "all", limit: 20, ...(q ? { q } : {}) });
   const bucket = query.bucket;
 
-  const suppliersPromise = listSuppliersPage(
-    context.actor,
-    consolidated ? context.activeOutlet.id : selectedOutletId,
-    { status: "all", limit: 100 },
-  );
-  const consolidatedReport = consolidated
-    ? await getPayablesAgingReport(context.actor, guard.scope, {
-        outletId: "all",
-        bucket: query.bucket,
-        limit: 20,
-        ...(supplierId ? { supplierId } : {}),
-      })
-    : null;
-  const report = consolidated ? null : await getAgingReport(context.actor, selectedOutletId, query);
-  const suppliers = await suppliersPromise;
-  const filtered = bucket !== "all" || q !== "" || supplierId !== "" || consolidated;
-  const consolidatedData =
-    consolidatedReport && "totals" in consolidatedReport.data ? consolidatedReport.data : null;
-
-  const asOf = consolidatedData?.asOf ?? report?.data.asOf ?? "";
-  const totalPayables = consolidatedData?.totals.totalPayables ?? report?.data.totalPayables ?? 0;
-  const totalOutstanding =
-    consolidatedData?.totals.totalOutstanding ?? report?.data.totalOutstanding ?? "0.00";
-  const bucketSummaries = consolidatedData?.totals.buckets ?? report?.data.buckets ?? [];
+  const [suppliers, report] = await Promise.all([
+    listSuppliersPage(context.actor, selectedOutletId, { status: "all", limit: 100 }),
+    getAgingReport(context.actor, selectedOutletId, query),
+  ]);
+  const filtered = bucket !== "all" || q !== "" || supplierId !== "";
   const exportHref = buildReportHref("/api/v1/reports/payables-aging/export.xlsx", {
-    outletId: selectedOutletId,
+    outletId,
     bucket: bucket === "all" ? undefined : bucket,
     supplierId: supplierId || undefined,
   });
@@ -166,33 +145,28 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
       <StatGrid>
         <StatCard
           label={messages.purchasing.aging.asOf}
-          value={formatDate(asOf)}
+          value={formatDate(report.data.asOf)}
           icon={CalendarDays}
         />
         <StatCard
           label={messages.purchasing.aging.totalPayables}
-          value={formatNumber(totalPayables)}
+          value={formatNumber(report.data.totalPayables)}
           icon={ReceiptText}
         />
         <StatCard
           label={messages.purchasing.aging.totalOutstanding}
-          value={formatMoney(totalOutstanding)}
+          value={formatMoney(report.data.totalOutstanding)}
           icon={Wallet}
         />
       </StatGrid>
 
       <StatGrid>
-        {bucketSummaries.map((summary) => {
+        {report.data.buckets.map((summary) => {
           const active = bucket === summary.bucket;
           return (
             <StatCard
               key={summary.bucket}
-              href={agingHref({
-                bucket: summary.bucket,
-                q,
-                supplierId,
-                outletId: consolidated ? "all" : selectedOutletId,
-              })}
+              href={agingHref({ bucket: summary.bucket, q, supplierId })}
               selected={active}
               label={bucketLabel(summary.bucket)}
               value={formatMoney(summary.outstanding)}
@@ -209,32 +183,14 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
       </StatGrid>
 
       <IndexListCard>
-        <IndexFilterBar label={messages.filters.label} keepParams={["outletId"]}>
-          {context.isOwner ? (
-            <FilterSelectField
-              id="aging-outlet"
-              name="outletId"
-              label={messages.reports.aging.selectorLabel}
-              value={consolidated ? "all" : selectedOutletId}
-              alwaysInclude
-              options={[
-                { value: "all", label: messages.reports.aging.consolidated },
-                ...context.outlets.map((outlet) => ({
-                  value: outlet.id,
-                  label: `${outlet.code} · ${outlet.name}`,
-                })),
-              ]}
-            />
-          ) : null}
-          {!consolidated ? (
-            <FilterSearchField
-              id="aging-search"
-              name="q"
-              label={messages.purchasing.aging.searchLabel}
-              value={q}
-              placeholder={messages.purchasing.aging.searchPlaceholder}
-            />
-          ) : null}
+        <IndexFilterBar label={messages.filters.label}>
+          <FilterSearchField
+            id="aging-search"
+            name="q"
+            label={messages.purchasing.aging.searchLabel}
+            value={q}
+            placeholder={messages.purchasing.aging.searchPlaceholder}
+          />
           <FilterSelectField
             id="aging-bucket"
             name="bucket"
@@ -264,103 +220,19 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
 
         <IndexListBody
           pagination={
-            report?.nextCursor ? (
+            report.nextCursor ? (
               <CursorPagination
                 nextHref={agingHref({
                   bucket,
                   q,
                   supplierId,
-                  outletId: selectedOutletId,
                   cursor: report.nextCursor,
                 })}
               />
             ) : undefined
           }
         >
-          {consolidated ? (
-            <div className="space-y-4">
-              {consolidatedData ? (
-                <Table aria-label={messages.reports.aging.bucketTableCaption}>
-                  <TableCaption>{messages.reports.aging.bucketTableCaption}</TableCaption>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{messages.reports.aging.outlet}</TableHead>
-                      {bucketKeys.map((key) => (
-                        <TableHead key={key} className="text-right">
-                          {messages.purchasing.bucket[key]}
-                        </TableHead>
-                      ))}
-                      <TableHead className="text-right">
-                        {messages.reports.aging.payables}
-                      </TableHead>
-                      <TableHead className="text-right">
-                        {messages.reports.aging.outstanding}
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {consolidatedData.outlets.map((row) => (
-                      <TableRow key={row.outlet.id}>
-                        <TableCell className="font-medium">
-                          <span className="block">{row.outlet.name}</span>
-                          <span className="text-xs tabular-nums text-muted-foreground">
-                            {row.outlet.code}
-                          </span>
-                        </TableCell>
-                        {bucketKeys.map((key) => (
-                          <TableCell key={key} className="text-right tabular-nums">
-                            {formatMoney(
-                              row.buckets.find((summary) => summary.bucket === key)?.outstanding ??
-                                "0.00",
-                            )}
-                          </TableCell>
-                        ))}
-                        <TableCell className="text-right tabular-nums">
-                          {formatNumber(row.totalPayables)}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatMoney(row.totalOutstanding)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                    <TableRow className="bg-muted/40 font-semibold">
-                      <TableCell>{messages.reports.common.total}</TableCell>
-                      {bucketKeys.map((key) => (
-                        <TableCell key={key} className="text-right tabular-nums">
-                          {formatMoney(
-                            consolidatedData.totals.buckets.find(
-                              (summary) => summary.bucket === key,
-                            )?.outstanding ?? "0.00",
-                          )}
-                        </TableCell>
-                      ))}
-                      <TableCell className="text-right tabular-nums">
-                        {formatNumber(consolidatedData.totals.totalPayables)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatMoney(consolidatedData.totals.totalOutstanding)}
-                      </TableCell>
-                    </TableRow>
-                  </TableBody>
-                </Table>
-              ) : null}
-              <StatusAlert tone="info" title={messages.reports.aging.selectOutletTitle}>
-                <p>{messages.reports.aging.selectOutletDescription}</p>
-                <Button asChild variant="outline" size="sm" className="mt-2">
-                  <Link
-                    href={agingHref({
-                      bucket,
-                      q: "",
-                      supplierId,
-                      outletId: context.activeOutlet.id,
-                    })}
-                  >
-                    {messages.reports.aging.selectOutletTitle}
-                  </Link>
-                </Button>
-              </StatusAlert>
-            </div>
-          ) : report && report.data.payables.length === 0 ? (
+          {report.data.payables.length === 0 ? (
             <EmptyState
               illustration={filtered ? "no-results" : "empty-no-data"}
               title={messages.purchasing.aging.emptyTitle}
@@ -373,83 +245,78 @@ export default async function AgingPage({ searchParams }: { searchParams: Search
                 ) : undefined
               }
             />
-          ) : report ? (
-            <>
-              <Table aria-label={messages.purchasing.aging.table.caption}>
-                <TableCaption>{messages.purchasing.aging.table.caption}</TableCaption>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{messages.purchasing.aging.table.invoice}</TableHead>
-                    <TableHead>{messages.purchasing.aging.table.supplier}</TableHead>
-                    <TableHead>{messages.purchasing.aging.table.order}</TableHead>
-                    <TableHead>{messages.purchasing.aging.table.due}</TableHead>
-                    <TableHead>{messages.purchasing.aging.table.days}</TableHead>
-                    <TableHead>{messages.purchasing.aging.table.bucket}</TableHead>
-                    <TableHead className="text-right">
-                      {messages.purchasing.aging.table.total}
-                    </TableHead>
-                    <TableHead className="text-right">
-                      {messages.purchasing.aging.table.paid}
-                    </TableHead>
-                    <TableHead className="text-right">
-                      {messages.purchasing.aging.table.outstanding}
-                    </TableHead>
-                    <TableHead>{messages.purchasing.aging.table.status}</TableHead>
-                    <TableHead className="text-right">
-                      {messages.purchasing.aging.table.action}
-                    </TableHead>
+          ) : (
+            <Table aria-label={messages.purchasing.aging.table.caption}>
+              <TableCaption>{messages.purchasing.aging.table.caption}</TableCaption>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{messages.purchasing.aging.table.invoice}</TableHead>
+                  <TableHead>{messages.purchasing.aging.table.supplier}</TableHead>
+                  <TableHead>{messages.purchasing.aging.table.order}</TableHead>
+                  <TableHead>{messages.purchasing.aging.table.due}</TableHead>
+                  <TableHead>{messages.purchasing.aging.table.days}</TableHead>
+                  <TableHead>{messages.purchasing.aging.table.bucket}</TableHead>
+                  <TableHead className="text-right">
+                    {messages.purchasing.aging.table.total}
+                  </TableHead>
+                  <TableHead className="text-right">
+                    {messages.purchasing.aging.table.paid}
+                  </TableHead>
+                  <TableHead className="text-right">
+                    {messages.purchasing.aging.table.outstanding}
+                  </TableHead>
+                  <TableHead>{messages.purchasing.aging.table.status}</TableHead>
+                  <TableHead className="text-right">
+                    {messages.purchasing.aging.table.action}
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {report.data.payables.map((payable) => (
+                  <TableRow key={payable.id}>
+                    <TableCell className="font-medium">
+                      <Link
+                        href={`/purchasing/payables/${payable.id}`}
+                        className="underline-offset-4 hover:underline"
+                      >
+                        {payable.invoiceNumber}
+                      </Link>
+                    </TableCell>
+                    <TableCell>{payable.supplier.name}</TableCell>
+                    <TableCell className="tabular-nums text-muted-foreground">
+                      {payable.purchaseOrder.poNumber}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-muted-foreground">
+                      {formatDate(payable.dueDate)}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {daysOverdueLabel(payable.daysOverdue)}
+                    </TableCell>
+                    <TableCell>
+                      <AgingBucketBadge bucket={payable.bucket} />
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatMoney(payable.total)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatMoney(payable.paidAmount)}
+                    </TableCell>
+                    <TableCell className="text-right font-medium tabular-nums">
+                      {formatMoney(payable.outstanding)}
+                    </TableCell>
+                    <TableCell>
+                      <PayableStatusBadge status={payable.status} />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <TableAction href={`/purchasing/payables/${payable.id}`} icon={ArrowUpRight}>
+                        {messages.common.open}
+                      </TableAction>
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {report.data.payables.map((payable) => (
-                    <TableRow key={payable.id}>
-                      <TableCell className="font-medium">
-                        <Link
-                          href={`/purchasing/payables/${payable.id}`}
-                          className="underline-offset-4 hover:underline"
-                        >
-                          {payable.invoiceNumber}
-                        </Link>
-                      </TableCell>
-                      <TableCell>{payable.supplier.name}</TableCell>
-                      <TableCell className="tabular-nums text-muted-foreground">
-                        {payable.purchaseOrder.poNumber}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-muted-foreground">
-                        {formatDate(payable.dueDate)}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {daysOverdueLabel(payable.daysOverdue)}
-                      </TableCell>
-                      <TableCell>
-                        <AgingBucketBadge bucket={payable.bucket} />
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatMoney(payable.total)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatMoney(payable.paidAmount)}
-                      </TableCell>
-                      <TableCell className="text-right font-medium tabular-nums">
-                        {formatMoney(payable.outstanding)}
-                      </TableCell>
-                      <TableCell>
-                        <PayableStatusBadge status={payable.status} />
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <TableAction
-                          href={`/purchasing/payables/${payable.id}`}
-                          icon={ArrowUpRight}
-                        >
-                          {messages.common.open}
-                        </TableAction>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </>
-          ) : null}
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </IndexListBody>
       </IndexListCard>
     </div>

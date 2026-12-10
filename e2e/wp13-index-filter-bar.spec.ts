@@ -522,26 +522,27 @@ test.describe("auto-apply filters", () => {
     await expect(page.locator("#transaction-to")).toHaveValue("2026-12-31");
   });
 
-  test("a report filter change keeps outlet, dates, and void scope from the URL", async ({
+  test("a report filter change keeps dates and void scope but drops a legacy outlet param", async ({
     page,
   }) => {
     await page.goto(
       "/reports/daily-sales?outletId=all&from=2026-01-01&to=2026-12-31&includeVoid=true",
     );
+    await expect(page).not.toHaveURL(/outletId=/);
+    await page.waitForLoadState("networkidle");
     const bar = page.locator("[data-slot='index-filter-bar']");
-    await expect(bar.getByLabel("Outlet laporan")).toContainText("Konsolidasi");
+    await expect(bar.getByLabel("Outlet laporan")).toHaveCount(0);
 
     await page.locator("#report-from").fill("2026-01-02");
     await page.waitForURL((url) => url.searchParams.get("from") === "2026-01-02", {
       timeout: 15_000,
     });
     const params = new URL(page.url()).searchParams;
-    expect(params.get("outletId"), "report outlet survives").toBe("all");
+    expect(params.has("outletId"), "legacy outlet param stays removed").toBe(false);
     expect(params.get("to"), "report end date survives").toBe("2026-12-31");
     expect(params.get("includeVoid"), "void scope survives").toBe("true");
     expect(params.has("cursor")).toBe(false);
     await expect(page.locator("#report-include-void")).toBeChecked();
-    await expect(bar.getByLabel("Outlet laporan")).toContainText("Konsolidasi");
   });
 
   test("changing a filter resets the cursor", async ({ page }) => {
@@ -642,7 +643,7 @@ test.describe("auto-apply filters", () => {
     await expect(bucket).toContainText("1–30 hari");
   });
 
-  test("report filter toolbar lives inside the report card and keeps the outlet on reset", async ({
+  test("report filter toolbar lives inside the report card and clears filters on reset", async ({
     page,
   }) => {
     await page.goto("/reports/daily-sales");
@@ -650,22 +651,22 @@ test.describe("auto-apply filters", () => {
     const bar = card.locator("[data-slot='index-filter-bar']");
     await expect(bar).toHaveCount(1);
     await expect(bar.getByRole("button", { name: "Atur ulang" })).toBeVisible();
-
-    const outlet = bar.getByLabel("Outlet laporan");
-    await expect(outlet).toBeVisible();
-    const selected = await outlet.innerText();
+    await expect(bar.getByLabel("Outlet laporan")).toHaveCount(0);
 
     await bar.getByLabel("Sertakan void").check();
     await expect(page).toHaveURL(/includeVoid=true/);
 
     await bar.getByRole("button", { name: "Atur ulang" }).click();
     await page.waitForURL((url) => !url.searchParams.has("includeVoid"));
-    const params = new URL(page.url()).searchParams;
-    if (selected.includes("Konsolidasi")) {
-      expect(params.get("outletId")).toBe("all");
-    } else {
-      expect(params.get("outletId"), "reset keeps the active outlet scope").not.toBe("all");
-    }
+    expect(new URL(page.url()).searchParams.has("outletId")).toBe(false);
     await expect(bar.getByLabel("Sertakan void")).not.toBeChecked();
+
+    await page.goto("/reports/stock?view=movements");
+    const stockBar = page
+      .locator("[data-slot='index-list-card']")
+      .locator("[data-slot='index-filter-bar']");
+    await stockBar.getByRole("button", { name: "Atur ulang" }).click();
+    await page.waitForURL((url) => url.searchParams.get("view") === "movements");
+    await expect(stockBar.locator("#report-from")).toBeVisible();
   });
 });
