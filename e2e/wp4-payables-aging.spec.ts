@@ -97,6 +97,7 @@ test.describe("WP4 payables, payments, and aging", () => {
 
     await page.goto("/purchasing/aging");
     await expect(page.getByRole("heading", { level: 1, name: "Aging Utang Usaha" })).toBeVisible();
+    await expect(page.getByLabel("Outlet laporan")).toHaveCount(0);
     await expect(page.getByText("Per tanggal")).toBeVisible();
     await expect(page.getByRole("row", { name: new RegExp(overdueInvoice) })).toBeVisible();
     await expect(page.getByRole("row", { name: new RegExp(currentInvoice) })).toBeVisible();

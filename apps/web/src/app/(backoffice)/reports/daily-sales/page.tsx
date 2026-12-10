@@ -12,7 +12,6 @@ import { PageHeader } from "@/components/page-header";
 import {
   ExportLink,
   IncludeVoidField,
-  OwnerOutletField,
   ReportError,
   ReportFilterPanel,
   ReportRangeFields,
@@ -23,7 +22,7 @@ import {
   buildReportHref,
   parseReportRange,
   readBooleanParam,
-  resolveReportOutlet,
+  reportHrefWithoutOutlet,
 } from "@/components/reports/filters";
 import { guardReport, loadReport } from "@/components/reports/guard";
 import { StatusAlert } from "@/components/status-alert";
@@ -69,15 +68,15 @@ export default async function DailySalesReportPage({
   }
 
   const params = await searchParams;
-  const range = parseReportRange(params);
-  const outlet = resolveReportOutlet(params.outletId, {
-    isOwner: context.isOwner,
-    activeOutletId: context.activeOutlet.id,
-  });
-  const includeVoid = readBooleanParam(params.includeVoid);
-  const invalid = range.invalid || outlet.invalid || includeVoid.invalid;
+  const legacyHref = reportHrefWithoutOutlet("/reports/daily-sales", params);
+  if (legacyHref) redirect(legacyHref);
 
-  const guard = await guardReport(context.actor, "daily-sales", outlet.outletId);
+  const outletId = context.activeOutlet.id;
+  const range = parseReportRange(params);
+  const includeVoid = readBooleanParam(params.includeVoid);
+  const invalid = range.invalid || includeVoid.invalid;
+
+  const guard = await guardReport(context.actor, "daily-sales", outletId);
   if (!guard.ok) {
     if (guard.status === 403) return <AccessDenied />;
     if (guard.status === 404) notFound();
@@ -86,7 +85,7 @@ export default async function DailySalesReportPage({
 
   const result = await loadReport(() =>
     getDailySalesReport(guard.scope, {
-      outletId: outlet.outletId,
+      outletId,
       from: range.from,
       to: range.to,
       includeVoid: includeVoid.value,
@@ -101,7 +100,7 @@ export default async function DailySalesReportPage({
   const report = result.value;
   const empty = report.totals.transactionCount === 0 && report.void.count === 0;
   const exportHref = buildReportHref("/api/v1/reports/daily-sales/export.xlsx", {
-    outletId: outlet.outletId,
+    outletId,
     from: range.from,
     to: range.to,
     includeVoid: includeVoid.value ? "true" : undefined,
@@ -158,9 +157,6 @@ export default async function DailySalesReportPage({
 
       <IndexListCard>
         <ReportFilterPanel>
-          {context.isOwner ? (
-            <OwnerOutletField outlets={context.outlets} value={outlet.outletId} />
-          ) : null}
           <ReportRangeFields from={range.from} to={range.to} />
           <IncludeVoidField checked={includeVoid.value} />
         </ReportFilterPanel>

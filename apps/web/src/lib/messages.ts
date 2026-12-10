@@ -154,9 +154,6 @@ export const messages = {
       period: "Periode",
       asOf: "Per tanggal",
       outlet: "Outlet",
-      outletLabel: "Outlet laporan",
-      consolidated: "Konsolidasi",
-      allOutlets: "Seluruh outlet aktif",
       from: "Dari tanggal",
       to: "Sampai tanggal",
       apply: "Terapkan",
@@ -165,8 +162,7 @@ export const messages = {
       exportHint:
         "Ekspor hingga 10.000 baris. Bila melebihi batas, persempit rentang tanggal atau filter.",
       includeVoid: "Sertakan void",
-      invalidFilters:
-        "Filter tidak valid. Menampilkan rentang tanggal dan outlet default yang aman.",
+      invalidFilters: "Filter tidak valid. Menampilkan rentang tanggal default yang aman.",
       rangeTooLarge: "Rentang laporan maksimal 366 hari.",
       exportTooLarge: "Ekspor melebihi batas 10.000 baris. Persempit rentang tanggal atau filter.",
       loadMore: "Muat berikutnya",
@@ -292,6 +288,7 @@ export const messages = {
     stock: {
       subtitle: "Stok saat ini dan pergerakan ledger per outlet. Laporan ini baca-saja.",
       tabs: {
+        label: "Tampilan laporan stok",
         onHand: "Stok saat ini",
         movements: "Pergerakan",
       },
@@ -302,9 +299,6 @@ export const messages = {
         partCount: "Jumlah suku cadang",
         lowStockCount: "Stok rendah",
       },
-      consolidatedTitle: "Ringkasan konsolidasi",
-      consolidatedHint: "Pilih satu outlet untuk melihat rincian suku cadang atau pergerakan stok.",
-      selectOutlet: "Pilih outlet",
       table: {
         caption: "Stok saat ini per outlet",
         outlet: "Outlet",
@@ -342,25 +336,9 @@ export const messages = {
       emptyMovements: "Belum ada pergerakan",
       emptyMovementsDescription:
         "Pergerakan muncul setelah transaksi, penerimaan barang, atau penyesuaian stok.",
-      consolidatedEmpty: "Belum ada ringkasan stok",
-      consolidatedEmptyDescription: "Belum ada suku cadang aktif pada outlet yang dipilih.",
-      selectOutletTitle: "Pilih satu outlet",
-      selectOutletDescription:
-        "Mode konsolidasi hanya menampilkan ringkasan. Pilih outlet untuk melihat rincian.",
     },
     aging: {
-      selectorLabel: "Outlet laporan",
-      consolidated: "Konsolidasi",
-      consolidatedHint:
-        "Ringkasan bucket per outlet ditampilkan lebih dulu. Pilih satu outlet untuk melihat rincian utang.",
-      bucketTableCaption: "Ringkasan aging utang per outlet",
-      outlet: "Outlet",
-      payables: "Jumlah utang",
-      outstanding: "Total sisa utang",
-      selectOutletTitle: "Pilih satu outlet untuk detail",
-      selectOutletDescription:
-        "Daftar utang hanya tersedia untuk satu outlet. Pilih outlet pada filter untuk melanjutkan.",
-      exportHint: "Ekspor mengikuti outlet, bucket, dan supplier yang dipilih.",
+      exportHint: "Ekspor mengikuti outlet aktif, bucket, dan supplier yang dipilih.",
     },
     voidLog: {
       subtitle:

@@ -74,25 +74,6 @@ export function parseReportRange(params: {
   return { from, to, invalid: false };
 }
 
-export type ReportOutletSelection = { outletId: string; invalid: boolean };
-
-/**
- * Owners may choose any active outlet or "all". Staff have no selector, but an
- * explicit outlet in a direct URL is still passed to the server guard so it
- * returns the frozen 403/404 instead of silently switching scope.
- */
-export function resolveReportOutlet(
-  value: string | string[] | undefined,
-  context: { isOwner: boolean; activeOutletId: string | null },
-): ReportOutletSelection {
-  const active = context.activeOutletId ?? "";
-  const raw = typeof value === "string" ? value.trim() : "";
-  if (!raw) return { outletId: active, invalid: false };
-  if (raw === "all") return { outletId: "all", invalid: false };
-  if (uuidSchema.safeParse(raw).success) return { outletId: raw, invalid: false };
-  return { outletId: active, invalid: true };
-}
-
 export function readBooleanParam(value: string | string[] | undefined): {
   value: boolean;
   invalid: boolean;
@@ -138,4 +119,21 @@ export function buildReportHref(
   }
   const query = search.toString();
   return query ? `${path}?${query}` : path;
+}
+
+/**
+ * Report scope now follows the sidebar's active outlet. Legacy URLs may still
+ * carry `?outletId=`; strip it before rendering so the address matches the data.
+ */
+export function reportHrefWithoutOutlet(
+  path: string,
+  params: Record<string, string | string[] | undefined>,
+): string | null {
+  if (params.outletId === undefined) return null;
+  const next: Record<string, string | undefined> = {};
+  for (const [key, value] of Object.entries(params)) {
+    if (key === "outletId") continue;
+    next[key] = typeof value === "string" ? value : undefined;
+  }
+  return buildReportHref(path, next);
 }

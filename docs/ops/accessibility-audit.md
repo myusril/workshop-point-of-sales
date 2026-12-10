@@ -251,7 +251,8 @@
   change; text applies after a 350 ms debounce or Enter while focus and caret stay on the input;
   changes use `router.replace` with no full reload, reset `cursor`, and mark the form
   `aria-busy` while pending. Reset clears filters and cursor and returns focus to the first
-  filter control, keeping the report outlet (and the stock `view` tab).
+  filter control, keeping the report outlet (and the stock `view` tab). WP19 later removed the
+  report-outlet selector; report scope now follows the sidebar's active outlet.
 - Geometry: the field row is a top-aligned flex layout with no fixed empty tracks. Each visual
   row fills the toolbar width, the date pair is one unit, a lone search fills the row, and the
   only gaps are the normal 12 px field gaps. Units and their 40 px controls share one top edge
@@ -277,6 +278,34 @@
   fixtures passed. No threshold or rule was suppressed. Lighthouse was not rerun (no colour or
   token change); the A11Y-5 `heading-order` residual and the open dark-contrast/screen-reader/
   320 px items are unchanged.
+
+### 1.10 WP19 sidebar-only report scope and stock/revenue inset (2026-12-10)
+
+- Branch `fix/wp19-report-visual-outlet-scope`, base `ec78fbb`; disposable PostgreSQL 17 with
+  synthetic global-setup fixtures only. No API, schema, domain, payment, stock, mobile, POS,
+  settings, dashboard, dependency, or `components/ui/**` change.
+- The six report/aging routes expose no report-outlet select and no consolidated mode. Guards,
+  queries, tables, tabs, cursor links, and export hrefs use the sidebar's active outlet; legacy
+  `?outletId=` URLs redirect to the clean URL. A sidebar outlet switch changes the daily-sales
+  row and the export `outletId`. Owner/Admin/Cashier/Mechanic RBAC and the frozen API
+  consolidated scope are unchanged.
+- `/reports/stock`: both summary tiles sit outside the single `index-list-card`; the
+  `Stok saat ini`/`Pergerakan` segmented control is attached inside the card header with
+  `aria-current` and a filled active state; the filter bar and body share a 16 px inset, tables
+  are full-bleed with flattened frames, and the filter row has no empty track before Reset at
+  390/768/1024/1440. `/reports/revenue` uses the same filter/body inset, borderless tables, and
+  consistent section spacing. No horizontal overflow at those widths in light or dark.
+- `e2e/wp5-reports.spec.ts` **5/5** adds the six-route no-selector check, legacy-param cleanup,
+  active-outlet export scope, sidebar-switch row/export change, stock stat/tab/gap/inset geometry,
+  and revenue inset/nested-frame checks at four widths. `e2e/wp4-payables-aging.spec.ts` **1/1**
+  and `e2e/wp13-index-filter-bar.spec.ts` **19/19** pass with the updated legacy-param and
+  stock-view-reset expectations.
+- Full aggregate on a fresh disposable PostgreSQL 17: Playwright **88/88**; typecheck, lint,
+  format check, UI guard 0 violations, and the 10/10 guard fixtures passed. Lighthouse was not
+  rerun (no colour or token change); the A11Y-5 `heading-order` residual and the open
+  dark-contrast/screen-reader/320 px items are unchanged.
+- Twelve review screenshots (stock, revenue, aging at 390/1440, light/dark) were captured outside
+  the repository; not committed.
 
 ## 2. Lighthouse accessibility (QA-observed)
 

@@ -11,7 +11,6 @@ import { NoOutlet } from "@/components/no-outlet";
 import { PageHeader } from "@/components/page-header";
 import {
   ExportLink,
-  OwnerOutletField,
   ReportError,
   ReportFilterPanel,
   ReportRangeFields,
@@ -21,7 +20,7 @@ import { StatCard, StatGrid } from "@/components/stat-card";
 import {
   buildReportHref,
   parseReportRange,
-  resolveReportOutlet,
+  reportHrefWithoutOutlet,
 } from "@/components/reports/filters";
 import { guardReport, loadReport } from "@/components/reports/guard";
 import { paymentMethodLabel } from "@/components/reports/labels";
@@ -65,15 +64,15 @@ export default async function VoidLogReportPage({ searchParams }: { searchParams
   }
 
   const params = await searchParams;
+  const legacyHref = reportHrefWithoutOutlet("/reports/void-log", params);
+  if (legacyHref) redirect(legacyHref);
+
+  const outletId = context.activeOutlet.id;
   const range = parseReportRange(params);
-  const outlet = resolveReportOutlet(params.outletId, {
-    isOwner: context.isOwner,
-    activeOutletId: context.activeOutlet.id,
-  });
-  const invalid = range.invalid || outlet.invalid;
+  const invalid = range.invalid;
   const cursor = typeof params.cursor === "string" ? params.cursor : undefined;
 
-  const guard = await guardReport(context.actor, "void-log", outlet.outletId);
+  const guard = await guardReport(context.actor, "void-log", outletId);
   if (!guard.ok) {
     if (guard.status === 403) return <AccessDenied />;
     if (guard.status === 404) notFound();
@@ -82,7 +81,7 @@ export default async function VoidLogReportPage({ searchParams }: { searchParams
 
   const result = await loadReport(() =>
     getVoidLogReport(guard.scope, {
-      outletId: outlet.outletId,
+      outletId,
       from: range.from,
       to: range.to,
       limit: 50,
@@ -97,12 +96,11 @@ export default async function VoidLogReportPage({ searchParams }: { searchParams
 
   const report = result.value;
   const exportHref = buildReportHref("/api/v1/reports/void-log/export.xlsx", {
-    outletId: outlet.outletId,
+    outletId,
     from: range.from,
     to: range.to,
   });
   const nextHref = buildReportHref("/reports/void-log", {
-    outletId: context.isOwner ? outlet.outletId : undefined,
     from: range.from,
     to: range.to,
     cursor: report.nextCursor,
@@ -144,9 +142,6 @@ export default async function VoidLogReportPage({ searchParams }: { searchParams
 
       <IndexListCard>
         <ReportFilterPanel>
-          {context.isOwner ? (
-            <OwnerOutletField outlets={context.outlets} value={outlet.outletId} />
-          ) : null}
           <ReportRangeFields from={range.from} to={range.to} />
         </ReportFilterPanel>
 

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ListChecks, Wallet } from "lucide-react";
 import type { RevenueLineTypeRow, RevenueMethodRow } from "@workshop/contracts";
-import { formatMoney as formatMoneyValue, parseMoney } from "@workshop/domain";
 import { getBackofficeContext } from "@/lib/backoffice-context";
 import { formatDate, formatMoney, formatNumber, formatQuantity } from "@/lib/format";
 import { messages } from "@/lib/messages";
@@ -14,7 +13,6 @@ import { PageHeader } from "@/components/page-header";
 import {
   ExportLink,
   IncludeVoidField,
-  OwnerOutletField,
   ReportError,
   ReportFilterPanel,
   ReportRangeFields,
@@ -26,7 +24,7 @@ import {
   buildReportHref,
   parseReportRange,
   readBooleanParam,
-  resolveReportOutlet,
+  reportHrefWithoutOutlet,
 } from "@/components/reports/filters";
 import { guardReport, loadReport } from "@/components/reports/guard";
 import { paymentMethodLabel, revenueLineTypeLabel } from "@/components/reports/labels";
@@ -147,15 +145,15 @@ export default async function RevenueReportPage({ searchParams }: { searchParams
   }
 
   const params = await searchParams;
-  const range = parseReportRange(params);
-  const outlet = resolveReportOutlet(params.outletId, {
-    isOwner: context.isOwner,
-    activeOutletId: context.activeOutlet.id,
-  });
-  const includeVoid = readBooleanParam(params.includeVoid);
-  const invalid = range.invalid || outlet.invalid || includeVoid.invalid;
+  const legacyHref = reportHrefWithoutOutlet("/reports/revenue", params);
+  if (legacyHref) redirect(legacyHref);
 
-  const guard = await guardReport(context.actor, "revenue", outlet.outletId);
+  const outletId = context.activeOutlet.id;
+  const range = parseReportRange(params);
+  const includeVoid = readBooleanParam(params.includeVoid);
+  const invalid = range.invalid || includeVoid.invalid;
+
+  const guard = await guardReport(context.actor, "revenue", outletId);
   if (!guard.ok) {
     if (guard.status === 403) return <AccessDenied />;
     if (guard.status === 404) notFound();
@@ -164,7 +162,7 @@ export default async function RevenueReportPage({ searchParams }: { searchParams
 
   const result = await loadReport(() =>
     getRevenueReport(guard.scope, {
-      outletId: outlet.outletId,
+      outletId,
       from: range.from,
       to: range.to,
       includeVoid: includeVoid.value,
@@ -182,12 +180,11 @@ export default async function RevenueReportPage({ searchParams }: { searchParams
       (method) => method.paymentCount === 0 && method.amount === "0.00",
     ) && report.totals.lineTypes.every((line) => line.lineCount === 0 && line.amount === "0.00");
   const exportHref = buildReportHref("/api/v1/reports/revenue/export.xlsx", {
-    outletId: outlet.outletId,
+    outletId,
     from: range.from,
     to: range.to,
     includeVoid: includeVoid.value ? "true" : undefined,
   });
-  const consolidated = guard.scope.mode === "consolidated";
 
   return (
     <div className="min-w-0 space-y-6">
@@ -219,19 +216,14 @@ export default async function RevenueReportPage({ searchParams }: { searchParams
       </StatGrid>
 
       <IndexListCard>
-        <ReportFilterPanel>
-          {context.isOwner ? (
-            <OwnerOutletField outlets={context.outlets} value={outlet.outletId} />
-          ) : null}
+        <ReportFilterPanel className="p-4">
           <ReportRangeFields from={range.from} to={range.to} />
           <IncludeVoidField checked={includeVoid.value} />
         </ReportFilterPanel>
 
-        <IndexListBody>
+        <IndexListBody className="space-y-6 px-4 py-4 [&_[data-slot=table-container]]:-mx-4">
           {invalid ? (
-            <div className="p-3">
-              <StatusAlert tone="warning">{messages.reports.common.invalidFilters}</StatusAlert>
-            </div>
+            <StatusAlert tone="warning">{messages.reports.common.invalidFilters}</StatusAlert>
           ) : null}
 
           {empty ? (
@@ -241,7 +233,7 @@ export default async function RevenueReportPage({ searchParams }: { searchParams
             />
           ) : (
             <>
-              <div className="space-y-4">
+              <section className="space-y-3">
                 <h2 className="text-base font-semibold">
                   {messages.reports.revenue.methods.title}
                 </h2>
@@ -250,52 +242,19 @@ export default async function RevenueReportPage({ searchParams }: { searchParams
                   total={report.totals.paymentTotal}
                   caption={messages.reports.revenue.methods.caption}
                 />
-              </div>
+              </section>
 
-              <div className="space-y-4">
+              <section className="space-y-3">
                 <h2 className="text-base font-semibold">{messages.reports.revenue.lines.title}</h2>
                 <LineTypeTable
                   rows={report.totals.lineTypes}
                   caption={messages.reports.revenue.lines.caption}
                 />
-              </div>
+              </section>
             </>
           )}
         </IndexListBody>
       </IndexListCard>
-
-      {!empty && consolidated ? (
-        <section aria-labelledby="revenue-outlet-title" className="space-y-4">
-          <h2 id="revenue-outlet-title" className="text-base font-semibold">
-            {messages.reports.common.consolidated}
-          </h2>
-          {report.rows.map((row) => {
-            const outletTotal = row.methods.reduce(
-              (sum, method) => sum + parseMoney(method.amount),
-              0n,
-            );
-            return (
-              <div key={row.outlet.id} className="space-y-3 rounded-xl border p-4">
-                <h3 className="text-sm font-semibold">
-                  {row.outlet.name}{" "}
-                  <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                    {row.outlet.code}
-                  </span>
-                </h3>
-                <MethodTable
-                  methods={row.methods}
-                  total={formatMoneyValue(outletTotal)}
-                  caption={`${messages.reports.revenue.methods.caption} ${row.outlet.name}`}
-                />
-                <LineTypeTable
-                  rows={row.lineTypes}
-                  caption={`${messages.reports.revenue.lines.caption} ${row.outlet.name}`}
-                />
-              </div>
-            );
-          })}
-        </section>
-      ) : null}
 
       {includeVoid.value && report.void ? (
         <section
