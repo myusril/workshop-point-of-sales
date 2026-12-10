@@ -340,6 +340,37 @@
   PostgreSQL 17. Ten review screenshots (390/768/1024/1440 dense and 1440 sparse, light/dark)
   were captured outside the repository; not committed. No threshold or rule was suppressed.
 
+### 1.12 WP21 POS inline order flow re-audit (2026-12-10)
+
+- Branch `feat/wp21-pos-inline-order-flow`, base `2a2b387`; disposable PostgreSQL 17 dev server
+  with synthetic global-setup fixtures only. No colour, token, API, schema, domain, payment,
+  stock, mobile, or `components/ui/**` change. Lighthouse was not rerun (no colour change); the
+  WP8/WP9 dark-contrast limitation remains.
+- The POS topbar no longer contains a search input: the only “Cari katalog” field sits in the
+  catalogue header beside the Sparepart/Jasa tabs and keeps the same `query`/`setQuery`
+  workspace state, `aria-describedby` hint, Enter/typing behaviour, and `label` association.
+  The topbar is a single flex row (brand/POS `h1`; outlet switch + date from `lg`; cart
+  indicator, Backoffice link, user menu) at 390/768/1024/1440 with no page-level overflow.
+- Customer/vehicle selection is inline in the order panel: `CustomerVehiclePicker`
+  `variant="inline"` renders the search field, inline results list (accessible name “Hasil
+  pencarian pelanggan”), loading/empty/error states, selected-customer card with “Ganti
+  pelanggan”, and the vehicle Select; no Dialog, Sheet, Popover, or overlay is used for this
+  step. Clearing the customer returns keyboard focus to the search field. The default
+  `popover` variant and its API remain for other pages.
+- “Detail transaksi” is an always-visible section: transaction discount (Owner/Admin), discount
+  reason Select when the discount is >0, odometer, and notes render without a disclosure,
+  dropdown, or summary; the line-item `LineDetailDialog` is unchanged. Cashier still sees no
+  discount/override controls and no price/discount override fields.
+- Playwright asserts zero `details` elements and zero customer/vehicle dialogs on `/pos`,
+  one visible catalogue search with none inside `banner`, inline customer search results,
+  always-visible detail fields, and no horizontal overflow at 390/768/1440 in light and dark.
+  Targeted run: `wp9-pos` **6/6**, `wp3-transactions` **8/8**, `wp3-payments-void` **3/3**,
+  `wp9-services` **4/4** — **21/21**. Full Playwright **89/89** on a fresh disposable
+  PostgreSQL 17. Typecheck, lint, format check, and UI guard 0 violations + 10/10 fixtures are
+  green. Five review screenshots (POS 390/1440 × light/dark plus the 390 inline customer
+  results) were captured outside the repository; not committed. No threshold or rule was
+  suppressed.
+
 ## 2. Lighthouse accessibility (QA-observed)
 
 | Page | Score | Residual |

@@ -8,7 +8,6 @@ import {
   Menu,
   Package,
   ReceiptText,
-  Search,
   ShoppingCart,
   Users,
   X,
@@ -21,8 +20,6 @@ import { NavUser } from "@/components/nav-user";
 import { PosWorkspaceProvider, usePosWorkspace } from "@/components/pos/pos-workspace";
 import { TeamSwitcher } from "@/components/team-switcher";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Sheet,
   SheetClose,
@@ -77,7 +74,7 @@ function PosFrame({
   todayLabel,
   children,
 }: PosShellProps) {
-  const { query, setQuery, setCartOpen, cartTriggerRef, cartCount, cartTotal } = usePosWorkspace();
+  const { setCartOpen, cartTriggerRef, cartCount, cartTotal } = usePosWorkspace();
   const [menuOpen, setMenuOpen] = useState(false);
   const canViewTransactions = role === "owner" || role === "admin" || role === "cashier";
   const canViewInventory = role === "owner" || role === "admin" || role === "cashier";
@@ -101,7 +98,7 @@ function PosFrame({
         data-print-hidden
         className="sticky top-0 z-40 shrink-0 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85"
       >
-        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 px-3 py-2 lg:flex lg:h-16 lg:gap-3 lg:px-4 lg:py-0">
+        <div className="flex items-center justify-between gap-x-2 gap-y-2 px-3 py-2 lg:h-16 lg:gap-3 lg:px-4 lg:py-0">
           <div className="flex min-w-0 items-center gap-2">
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
               <SheetTrigger asChild>
@@ -204,7 +201,7 @@ function PosFrame({
             </Link>
           </div>
 
-          <div className="hidden min-w-0 items-center gap-2 lg:flex">
+          <div className="hidden min-w-0 items-center gap-2 lg:flex lg:flex-1">
             <TeamSwitcher
               variant="topbar"
               outlets={outlets}
@@ -216,31 +213,6 @@ function PosFrame({
               <CalendarDays className="size-3.5" aria-hidden />
               <span>{todayLabel}</span>
             </span>
-          </div>
-
-          <div className="col-span-3 row-start-2 w-full min-w-0 lg:col-auto lg:row-auto lg:flex lg:flex-1 lg:justify-center">
-            <div className="relative w-full max-w-xl">
-              <Label htmlFor="pos-catalogue-search" className="sr-only">
-                {messages.pos.searchLabel}
-              </Label>
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden
-              />
-              <Input
-                id="pos-catalogue-search"
-                type="search"
-                value={query}
-                maxLength={120}
-                placeholder={messages.pos.searchPlaceholder}
-                onChange={(event) => setQuery(event.target.value)}
-                aria-describedby="pos-catalogue-search-hint"
-                className="h-10 bg-background pl-9"
-              />
-              <p id="pos-catalogue-search-hint" className="sr-only">
-                {messages.pos.searchHint}
-              </p>
-            </div>
           </div>
 
           <div className="flex items-center justify-end gap-1.5">

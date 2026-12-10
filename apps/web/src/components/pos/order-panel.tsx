@@ -1,15 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import {
-  ChevronDown,
-  LoaderCircle,
-  Minus,
-  Plus,
-  ReceiptText,
-  ShieldAlert,
-  Trash2,
-} from "lucide-react";
+import { LoaderCircle, Minus, Plus, ReceiptText, ShieldAlert, Trash2 } from "lucide-react";
 import type { Mechanic, StockRow } from "@workshop/contracts";
 import {
   type CustomerOption,
@@ -21,14 +13,6 @@ import { formatMoney } from "@/lib/format";
 import { messages } from "@/lib/messages";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -55,7 +39,6 @@ export type Shortage = { part: StockRow; requested: number; available: number };
 export type OrderPanelProps = {
   initialCustomers: CustomerOption[];
   customer: CustomerOption | null;
-  vehicle: VehicleOption | null;
   vehicleId: string;
   onCustomerChange: (customer: CustomerOption | null) => void;
   onVehicleChange: (vehicle: VehicleOption | null) => void;
@@ -91,14 +74,9 @@ export type OrderPanelProps = {
   ready: boolean;
 };
 
-function vehicleLabel(vehicle: VehicleOption): string {
-  return [vehicle.plateNumber, vehicle.make, vehicle.model].filter(Boolean).join(" · ");
-}
-
 export function OrderPanel({
   initialCustomers,
   customer,
-  vehicle,
   vehicleId,
   onCustomerChange,
   onVehicleChange,
@@ -133,9 +111,7 @@ export function OrderPanel({
   pending,
   ready,
 }: OrderPanelProps) {
-  const [customerOpen, setCustomerOpen] = useState(false);
   const [editingKey, setEditingKey] = useState<string | null>(null);
-  const customerTriggerRef = useRef<HTMLButtonElement>(null);
   const lineTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const editingIndex = lines.findIndex((line) => line.key === editingKey);
@@ -149,36 +125,25 @@ export function OrderPanel({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-card">
-      <div className="flex shrink-0 items-start justify-between gap-3 border-b p-4">
-        <div className="min-w-0 space-y-0.5">
-          <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <section aria-labelledby="pos-customer-heading" className="border-b px-4 py-3">
+          <h2 id="pos-customer-heading" className="text-sm font-semibold">
             {messages.pos.customerHeading}
           </h2>
-          {customer ? (
-            <>
-              <p className="truncate text-base font-semibold">{customer.name}</p>
-              <p className="truncate text-xs text-muted-foreground">
-                {[customer.phone, vehicle ? vehicleLabel(vehicle) : null]
-                  .filter(Boolean)
-                  .join(" · ") || copy.customerSelected}
-              </p>
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">{messages.pos.customerEmpty}</p>
-          )}
-        </div>
-        <Button
-          ref={customerTriggerRef}
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => setCustomerOpen(true)}
-        >
-          {customer ? messages.pos.customerEdit : messages.pos.customerSelect}
-        </Button>
-      </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">{copy.customerSectionDescription}</p>
+          <div className="mt-3">
+            <CustomerVehiclePicker
+              variant="inline"
+              showHeading={false}
+              initialCustomers={initialCustomers}
+              selectedCustomer={customer}
+              selectedVehicleId={vehicleId}
+              onCustomerChange={onCustomerChange}
+              onVehicleChange={onVehicleChange}
+            />
+          </div>
+        </section>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
         <section aria-labelledby="transaction-lines-heading" className="px-4 py-3">
           <div className="flex items-end justify-between gap-2">
             <div>
@@ -312,17 +277,17 @@ export function OrderPanel({
         </section>
 
         <div className="space-y-3 border-t px-4 py-3">
-          <details className="group rounded-lg border bg-background">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-medium">
-              <span>{messages.pos.transactionDetails}</span>
-              <ChevronDown
-                className="size-4 transition-transform group-open:rotate-180"
-                aria-hidden
-              />
-            </summary>
-            <div className="space-y-3 border-t p-3">
+          <section
+            aria-labelledby="transaction-details-heading"
+            className="rounded-lg border bg-background"
+          >
+            <div className="border-b px-3 py-2">
+              <h2 id="transaction-details-heading" className="text-sm font-medium">
+                {messages.pos.transactionDetails}
+              </h2>
               <p className="text-xs text-muted-foreground">{messages.pos.transactionDetailsHint}</p>
-
+            </div>
+            <div className="space-y-3 p-3">
               {canOverride ? (
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5">
@@ -394,7 +359,7 @@ export function OrderPanel({
                 </div>
               </div>
             </div>
-          </details>
+          </section>
 
           {!canOverride ? (
             <p className="text-sm text-muted-foreground">{copy.noOverrideHint}</p>
@@ -500,38 +465,6 @@ export function OrderPanel({
           )}
         </Button>
       </div>
-
-      <Dialog open={customerOpen} onOpenChange={setCustomerOpen}>
-        <DialogContent
-          className="max-h-[90dvh] overflow-y-auto sm:max-w-xl"
-          onCloseAutoFocus={(event) => {
-            if (!customerTriggerRef.current) return;
-            event.preventDefault();
-            customerTriggerRef.current.focus();
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>{copy.customerSectionTitle}</DialogTitle>
-            <DialogDescription>{copy.customerSectionDescription}</DialogDescription>
-          </DialogHeader>
-          <CustomerVehiclePicker
-            showHeading={false}
-            initialCustomers={initialCustomers}
-            selectedCustomer={customer}
-            selectedVehicleId={vehicleId}
-            onCustomerChange={onCustomerChange}
-            onVehicleChange={(next) => {
-              onVehicleChange(next);
-              if (next) setCustomerOpen(false);
-            }}
-          />
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setCustomerOpen(false)}>
-              {messages.common.close}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       <LineDetailDialog
         line={editingLine}

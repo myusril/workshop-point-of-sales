@@ -23,7 +23,6 @@ test.describe("WP3 transactions", () => {
     await page.goto("/pos");
     await selectCustomerAndVehicle(page, E2E_CUSTOMERS.jakarta.name);
     await fillLabourLine(page, { description, unitPrice: "150000" });
-    await page.getByText("Detail transaksi", { exact: true }).click();
     await page.getByLabel("Odometer (km)").fill("86000");
     await page.getByLabel("Catatan").fill("Catatan internal E2E");
     const { id, invoice } = await submitTransaction(page);
