@@ -74,14 +74,10 @@ function PosFrame({
   todayLabel,
   children,
 }: PosShellProps) {
-  const { setCartOpen, cartTriggerRef, cartCount, cartTotal } = usePosWorkspace();
+  const { cartCount, cartTotal } = usePosWorkspace();
   const [menuOpen, setMenuOpen] = useState(false);
   const canViewTransactions = role === "owner" || role === "admin" || role === "cashier";
   const canViewInventory = role === "owner" || role === "admin" || role === "cashier";
-  const cartLabel =
-    cartCount > 0
-      ? messages.pos.cartButtonWithCount.replace("{count}", String(cartCount))
-      : messages.pos.cartButton;
 
   return (
     <div className="flex min-h-svh flex-col bg-muted/30 lg:h-svh lg:min-h-0 lg:overflow-hidden">
@@ -96,9 +92,9 @@ function PosFrame({
       <header
         role="banner"
         data-print-hidden
-        className="sticky top-0 z-40 shrink-0 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85"
+        className="sticky top-0 z-40 shrink-0 border-b border-white/10 bg-panel text-panel-foreground lg:h-16"
       >
-        <div className="flex items-center justify-between gap-x-2 gap-y-2 px-3 py-2 lg:h-16 lg:gap-3 lg:px-4 lg:py-0">
+        <div className="flex min-h-14 items-center justify-between gap-x-2 gap-y-2 px-3 py-2 lg:h-full lg:gap-3 lg:px-4 lg:py-0">
           <div className="flex min-w-0 items-center gap-2">
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
               <SheetTrigger asChild>
@@ -107,7 +103,7 @@ function PosFrame({
                   variant="ghost"
                   size="icon"
                   aria-label={messages.pos.menuLabel}
-                  className="lg:hidden"
+                  className="text-panel-foreground hover:bg-white/10 hover:text-panel-foreground lg:hidden"
                 >
                   <Menu className="size-5" aria-hidden />
                 </Button>
@@ -133,7 +129,7 @@ function PosFrame({
                 </SheetHeader>
                 <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4">
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                    <p className="text-xs font-medium text-muted-foreground">
                       {messages.shell.activeOutlet}
                     </p>
                     <TeamSwitcher
@@ -193,15 +189,16 @@ function PosFrame({
             </Sheet>
 
             <Link href="/pos" className="flex min-w-0 items-center gap-2">
-              <BrandMark className="hidden sm:flex" />
-              <span className="hidden h-5 w-px bg-border sm:block" aria-hidden />
-              <h1 className="truncate text-base font-semibold tracking-tight sm:text-lg">
+              <BrandMark inverted className="sm:hidden [&>span:last-child]:hidden" />
+              <BrandMark inverted className="hidden sm:flex" />
+              <span className="hidden h-5 w-px bg-white/15 sm:block" aria-hidden />
+              <h1 className="truncate text-base font-semibold tracking-tight text-panel-foreground sm:text-lg">
                 {messages.pos.title}
               </h1>
             </Link>
           </div>
 
-          <div className="hidden min-w-0 items-center gap-2 lg:flex lg:flex-1">
+          <div className="hidden min-w-0 items-center gap-2 lg:flex lg:flex-1 [&_[data-slot=button]]:border-white/20 [&_[data-slot=button]]:bg-white/5 [&_[data-slot=button]]:text-panel-foreground">
             <TeamSwitcher
               variant="topbar"
               outlets={outlets}
@@ -209,7 +206,7 @@ function PosFrame({
               isOwner={isOwner}
               nextPath="/pos"
             />
-            <span className="hidden items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground lg:flex">
+            <span className="hidden items-center gap-1.5 text-xs whitespace-nowrap text-panel-muted lg:flex">
               <CalendarDays className="size-3.5" aria-hidden />
               <span>{todayLabel}</span>
             </span>
@@ -218,7 +215,7 @@ function PosFrame({
           <div className="flex items-center justify-end gap-1.5">
             <p
               aria-live="polite"
-              className="hidden items-center gap-1.5 rounded-md border bg-background px-2.5 py-1.5 text-xs font-medium whitespace-nowrap tabular-nums lg:flex"
+              className="hidden items-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-panel-foreground tabular-nums lg:flex"
             >
               <ShoppingCart className="size-4" aria-hidden />
               <span>
@@ -228,25 +225,11 @@ function PosFrame({
             </p>
 
             <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              aria-label={cartLabel}
-              onClick={(event) => {
-                cartTriggerRef.current = event.currentTarget;
-                setCartOpen(true);
-              }}
-              className="relative lg:hidden"
+              asChild
+              variant="ghost"
+              size="sm"
+              className="hidden text-panel-foreground hover:bg-white/10 hover:text-panel-foreground lg:inline-flex"
             >
-              <ShoppingCart className="size-5" aria-hidden />
-              {cartCount > 0 ? (
-                <span className="absolute -top-1 -right-1 grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] leading-5 font-semibold text-primary-foreground tabular-nums">
-                  {cartCount}
-                </span>
-              ) : null}
-            </Button>
-
-            <Button asChild variant="ghost" size="sm" className="hidden lg:inline-flex">
               <Link href="/dashboard">
                 <LayoutDashboard aria-hidden />
                 {messages.pos.backoffice}

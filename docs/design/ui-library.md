@@ -81,15 +81,19 @@ with the Apply button. Used by transactions, customers, inventory, purchasing, a
 page-local filter grid, footer action row, apply/submit button, or separate filter Card
 remains. `StatCard`/`StatGrid` (shared metric tiles and
 responsive grid), `TableAction` (text + icon ghost row action). `/pos` uses a POS variant of
-`AppShell`: `PosShell` renders a compact topbar (brand/POS `h1`, outlet switcher, date, cart
-indicator, user menu, secondary Backoffice link) and a mobile menu Sheet without the backoffice
-Sidebar, breadcrumb, PageHeader, or demo banner; the single catalogue search lives in the
-catalogue header beside the Sparepart/Jasa tabs, not in the topbar. The workspace
-composes `CataloguePanel`/catalogue cards, `OrderPanel` (inline customer/vehicle selection
-through the `CustomerVehiclePicker` `variant="inline"` list, line-detail dialog, always-visible
-transaction discount/odometer/notes section, sticky totals and Bayar), and `PosWorkspaceProvider`
-for the single search/tab/cart state. `CustomerVehiclePicker` keeps its default `popover`
-variant/API for other pages and adds no dialog or overlay in inline mode. These are app
+`AppShell`: `PosShell` renders an ink 56 px topbar at 390/768 and 64 px from `lg` (compact
+brand mark + POS `h1` at 390, full brand from 640, outlet switcher, date from `lg`, desktop cart
+indicator, user menu, secondary Backoffice link) and a mobile menu Sheet without the
+backoffice Sidebar, breadcrumb, PageHeader, or demo banner; the single catalogue search lives in
+the catalogue header beside the Sparepart/Jasa tabs, not in the topbar. The workspace
+composes `CataloguePanel`/catalogue cards, `OrderPanel` (the paper service ticket with numbered
+customer/vehicle/work/details sections, the ticket-only `CustomerVehiclePicker` inline
+list, line-detail dialog, always-visible transaction discount/odometer/notes, sticky totals and
+Bayar), and `PosWorkspaceProvider` for the single search/tab/cart state. Below `lg` the bottom
+`Keranjang · n item · total` bar opens the same ticket in a Sheet; there is no duplicate mobile
+cart button in the topbar. `CustomerVehiclePicker` is ticket-only: the former `popover`/`inline`
+variants had no remaining caller and were removed. It renders inline results and exposes no
+dialog, popover, or overlay for customer/vehicle selection. These are app
 compositions built from the pinned primitives; no new `components/ui` file, runtime dependency,
 or reference-template asset was added. Index
 pages keep one rhythm:
@@ -107,27 +111,27 @@ shared 40 px control height with the call-site class `data-[size=default]:h-10`;
 official `Table` scroll container (`role="region"`, keyboard-focusable, `overflow-x-auto`);
 page containers are `min-w-0` so only the table scrolls at 390.
 
-`/dashboard` is now performance-first: one visible `h1`, a compact subtitle and date/period
-line, then a four-column `StatGrid` (one column at 390, two at 768, four at 1440) and a
-performance grid that becomes three columns at 1440; below that breakpoint its cards span the
-full row. The marketing banner, outlet context/detail panels, and
-foundation card were removed; the active-outlet name lives only in the sidebar switch.
-The trend card renders an inline SVG line (`SalesTrendChart`) from the existing daily-sales
-service with CSS theme tokens, `role="img"`, a `<title>`/`<desc>`, and a visually hidden
-per-day summary; it adds no chart dependency. `CompositionCard`, `LowStockCard`,
-`PayablesAgingCard`, `RecentTransactionsCard`, and `MechanicWorkCard` are app compositions
-built from the pinned Card/Button/Badge primitives and existing report/stock/aging services.
-Card headers use a bottom border and 24 px grid gaps. The performance grid has one visible
-column at 390, two at 768/1024, and three at 1440: trend and composition are full-width at md,
-aging and recent form the md pair; at xl trend+composition and aging+recent occupy the two rows,
-with low-stock always full-width. Cards fill paired rows; composition sections, lists, and rows
-flex-fill, so a sparse one-row composition has no internal gap. An E2E geometry check asserts
-the 1/2/3 visible columns, a ≤25 px content gap (24 px padding + 1 px border), equal row bottoms,
-and no page band under the grid at every breakpoint, light and dark, plus a real sparse Bandung
-scenario (two unpaid labour-only transactions) where the active composition rows reach the
-footer within ≤25 px. Role restrictions hide
-financial cards from mechanics and revenue composition from cashiers. No new `components/ui`
-file or runtime dependency was added.
+`/dashboard` is the Workshop Ledger board: one visible `h1`, the active outlet and date, then a
+single 12-column ledger grid (one column at 390, two at 768/1024, twelve at 1440). At 1440 the
+ink `TodayHero` occupies 8/12 beside the 4/12 `AttentionRail`; `MoneyFlowCard` and `ActivityCard`
+occupy the left 8/12 while `PayablesAgingCard` and `LowStockCard` stack in the right 4/12. At
+768/1024 the hero, attention, money flow, and activity span both columns, then payables and
+low stock pair (Owner/Admin) or low stock spans the row (Cashier). DOM order is hero → attention
+→ money flow → activity → payables → low stock; the 1440 right-rail placement is CSS-only, so
+tab order never jumps to payables before money/activity. At 1440 payables/low stock share one
+4/12 rail container spanning both left rows (`flex flex-col gap-6`), so their inter-card gap is
+24 px; the cards are `self-start` and do not stretch into internal blank space. Cards are built from
+the pinned Card/Button/Badge/Table primitives and the existing daily-sales, revenue, aging,
+stock, and mechanic-workload services. `MoneyFlowCard` uses the dependency-free
+`SalesTrendChart` inline SVG (`role="img"`, `<title>`/`<desc>`, visually hidden per-day summary)
+and compact composition rows with no chart library. Owner/Admin always render both the
+“Metode pembayaran” and “Jenis baris” subsections; an empty side keeps its heading plus a calm
+empty line, so the composition structure is stable on sparse data. `MechanicWorkCard` and the mechanic hero
+expose only line/quantity workload, never `Rp`. Empty/error states are explicit; the
+`Perlu perhatian` rail shows only real low-stock/overdue-payables exceptions or one neutral line.
+E2E asserts the 8/4 hero pair, filled 2-column rows, 1/2/2 left tracks, no `StatCard` row, no
+horizontal overflow at 390/768/1024/1440 light/dark, and the live hero/report link. No new
+`components/ui` file or runtime dependency was added.
 Light primary/default buttons use `--primary: 28 90% 32%` with white
 `--primary-foreground` (browser-computed 6.08:1 at rest, 4.95:1 on the `primary/90` hover
 surface); `--ring`, `--sidebar-primary`, and `--sidebar-ring` use the same copper-amber.
@@ -135,7 +139,7 @@ Dark-theme primary tokens are unchanged.
 
 ### Reference-only design input
 
-The Dreamspos `food-pos/html/template/pos.html` template was consulted for POS information architecture and visual layout only, including the WP12 workspace redesign. The `index.html` dashboard was consulted for the compact header/KPI/performance-grid structure in WP20. Both are structure-only references. No HTML, CSS, JavaScript, Bootstrap, images, or other template assets were copied or added as dependencies; `/pos` is composed only from the pinned shadcn/ui primitives and project tokens.
+The Dreamspos `food-pos/html/template/pos.html` template was consulted for POS information architecture and visual layout only, including the WP12 workspace redesign and the WP22 Workshop Ledger ticket rhythm. The `index.html` dashboard was consulted for compact header/KPI rhythm only. Both are structure-only references. No HTML, CSS, JavaScript, Bootstrap, images, or other template assets were copied or added as dependencies; `/pos` is composed only from the pinned shadcn/ui primitives and project tokens.
 
 ## Mobile inventory
 

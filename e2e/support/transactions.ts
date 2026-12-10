@@ -23,20 +23,20 @@ export async function switchOutlet(
 }
 
 async function ensureOrderPanel(page: Page): Promise<void> {
-  const cartButton = page.getByRole("button", { name: /^Lihat keranjang/ }).first();
+  const cartButton = page.getByRole("button", { name: /^Keranjang/ }).first();
   if (await cartButton.isVisible().catch(() => false)) {
-    const sheet = page.getByRole("dialog", { name: "Pesanan" });
+    const sheet = page.getByRole("dialog", { name: "Tiket servis" });
     if (!(await sheet.isVisible().catch(() => false))) {
       await cartButton.click();
       await expect(sheet).toBeVisible();
     }
     return;
   }
-  await expect(page.getByRole("region", { name: "Baris transaksi" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Pekerjaan & part" })).toBeVisible();
 }
 
 async function closeCartSheet(page: Page): Promise<void> {
-  const sheet = page.getByRole("dialog", { name: "Pesanan" });
+  const sheet = page.getByRole("dialog", { name: "Tiket servis" });
   if (await sheet.isVisible().catch(() => false)) {
     await sheet.getByRole("button", { name: "Tutup" }).click();
     await expect(sheet).toBeHidden();

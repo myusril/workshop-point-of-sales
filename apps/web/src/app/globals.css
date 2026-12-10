@@ -30,6 +30,8 @@
   --color-panel: hsl(var(--panel));
   --color-panel-foreground: hsl(var(--panel-foreground));
   --color-panel-muted: hsl(var(--panel-muted));
+  --color-paper: hsl(var(--paper));
+  --color-paper-foreground: hsl(var(--paper-foreground));
   --color-sidebar: hsl(var(--sidebar));
   --color-sidebar-foreground: hsl(var(--sidebar-foreground));
   --color-sidebar-primary: hsl(var(--sidebar-primary));
@@ -80,6 +82,10 @@
   --panel-foreground: 210 40% 98%;
   --panel-muted: 215 20% 72%;
 
+  /* Work-ledger paper: a warm off-white for POS tickets and dashboard panels. */
+  --paper: 40 30% 98%;
+  --paper-foreground: 222 47% 11%;
+
   --sidebar: 210 40% 98%;
   --sidebar-foreground: 222 47% 11%;
   --sidebar-primary: 28 90% 32%;
@@ -116,6 +122,9 @@
   --border: 217 33% 21%;
   --input: 217 18% 58%;
   --ring: 38 92% 55%;
+
+  --paper: 222 40% 9%;
+  --paper-foreground: 210 40% 98%;
 
   --sidebar: 222 45% 10%;
   --sidebar-foreground: 210 40% 98%;

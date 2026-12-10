@@ -23,7 +23,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { EmptyState } from "@/components/empty-state";
 import { FormFeedback } from "@/components/form-feedback";
 import { StatusAlert } from "@/components/status-alert";
 import { CustomerVehiclePicker } from "@/components/transactions/customer-vehicle-picker";
@@ -37,6 +36,7 @@ const reasonCodes = copy.reasonCodes;
 export type Shortage = { part: StockRow; requested: number; available: number };
 
 export type OrderPanelProps = {
+  outletName: string;
   initialCustomers: CustomerOption[];
   customer: CustomerOption | null;
   vehicleId: string;
@@ -74,7 +74,32 @@ export type OrderPanelProps = {
   ready: boolean;
 };
 
+function SectionHeading({
+  id,
+  number,
+  title,
+  aside,
+}: {
+  id: string;
+  number: string;
+  title: string;
+  aside?: string;
+}) {
+  return (
+    <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">
+      <h2 id={id} className="flex items-center gap-2 text-sm font-semibold">
+        <span className="text-primary tabular-nums" aria-hidden>
+          {number}
+        </span>
+        {title}
+      </h2>
+      {aside ? <p className="text-xs text-muted-foreground tabular-nums">{aside}</p> : null}
+    </div>
+  );
+}
+
 export function OrderPanel({
+  outletName,
   initialCustomers,
   customer,
   vehicleId,
@@ -124,291 +149,311 @@ export function OrderPanel({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-card">
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <section aria-labelledby="pos-customer-heading" className="border-b px-4 py-3">
-          <h2 id="pos-customer-heading" className="text-sm font-semibold">
-            {messages.pos.customerHeading}
-          </h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">{copy.customerSectionDescription}</p>
-          <div className="mt-3">
-            <CustomerVehiclePicker
-              variant="inline"
-              showHeading={false}
-              initialCustomers={initialCustomers}
-              selectedCustomer={customer}
-              selectedVehicleId={vehicleId}
-              onCustomerChange={onCustomerChange}
-              onVehicleChange={onVehicleChange}
-            />
-          </div>
-        </section>
-
-        <section aria-labelledby="transaction-lines-heading" className="px-4 py-3">
-          <div className="flex items-end justify-between gap-2">
-            <div>
-              <h2 id="transaction-lines-heading" className="text-sm font-semibold">
-                {copy.itemsTitle}
-              </h2>
-              <p className="text-xs text-muted-foreground">{copy.itemsDescription}</p>
-            </div>
-            <p className="text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-              {copy.cartLineCount.replace("{count}", String(lines.length))}
-              <span className="block font-medium text-foreground">
-                {cartTotal ?? messages.common.notAvailable}
-              </span>
+    <div
+      data-slot="service-ticket"
+      className="flex h-full min-h-0 flex-col bg-paper text-paper-foreground"
+    >
+      <div className="shrink-0 border-b px-4 py-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold tracking-tight">{messages.pos.serviceTicket}</h2>
+            <p className="truncate text-xs text-muted-foreground">
+              {messages.pos.ticketOutlet}: {outletName}
             </p>
           </div>
-
-          {lines.length === 0 ? (
-            <EmptyState
-              illustration="empty-cart"
-              title={copy.cartEmptyTitle}
-              description={copy.cartEmptyDescription}
-              className="mt-3 gap-0 px-3 py-6"
-              action={
-                <Button type="button" variant="outline" size="sm" onClick={onAddManualLabour}>
-                  {copy.addLabour}
-                </Button>
-              }
-            />
-          ) : null}
-
-          <ol className="mt-3 space-y-2" data-order-lines>
-            {lines.map((line, index) => {
-              const part = parts.find((item) => item.part.id === line.partId);
-              const name =
-                line.lineType === "part"
-                  ? (part?.part.name ?? line.description)
-                  : line.description.trim() || copy.descriptionPlaceholder;
-              const unitPrice = part
-                ? formatMoney(part.part.sellingPrice)
-                : line.unitPrice
-                  ? formatMoney(line.unitPrice)
-                  : messages.common.notAvailable;
-
-              return (
-                <li
-                  key={line.key}
-                  className="rounded-lg border bg-background p-3 shadow-xs"
-                  data-order-line
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 space-y-1">
-                      <p className="line-clamp-2 text-sm leading-snug font-medium">{name}</p>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge variant={line.lineType === "labour" ? "secondary" : "outline"}>
-                          {line.lineType === "labour" ? copy.lineTypeLabour : copy.lineTypePart}
-                        </Badge>
-                        <span className="text-xs text-muted-foreground tabular-nums">
-                          {unitPrice}
-                        </span>
-                      </div>
-                    </div>
-                    <p className="shrink-0 text-sm font-semibold tabular-nums">
-                      {lineTotals[index] ?? messages.common.notAvailable}
-                    </p>
-                  </div>
-
-                  <div className="mt-2 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon-sm"
-                        aria-label={`Kurangi kuantitas baris ${index + 1}`}
-                        disabled={Number(line.quantity || "1") <= 1}
-                        onClick={() => stepQuantity(index, -1)}
-                      >
-                        <Minus className="size-3.5" aria-hidden />
-                      </Button>
-                      <Label htmlFor={`order-line-${line.key}-quantity`} className="sr-only">
-                        {copy.quantity}
-                      </Label>
-                      <Input
-                        id={`order-line-${line.key}-quantity`}
-                        aria-label={`Kuantitas baris ${index + 1}`}
-                        inputMode="decimal"
-                        value={line.quantity}
-                        placeholder="1"
-                        onChange={(event) => onChange(index, { quantity: event.target.value })}
-                        className="h-8 w-14 text-center tabular-nums"
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon-sm"
-                        aria-label={`Tambah kuantitas baris ${index + 1}`}
-                        onClick={() => stepQuantity(index, 1)}
-                      >
-                        <Plus className="size-3.5" aria-hidden />
-                      </Button>
-                    </div>
-
-                    <div className="flex items-center gap-1">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        aria-label={`${messages.pos.lineDetails} baris ${index + 1}`}
-                        onClick={(event) => {
-                          lineTriggerRef.current = event.currentTarget;
-                          setEditingKey(line.key);
-                        }}
-                      >
-                        {messages.pos.lineDetails}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        className="text-destructive-text"
-                        aria-label={`${copy.removeLine} ${index + 1}`}
-                        onClick={() => onRemove(index)}
-                      >
-                        <Trash2 className="size-4" aria-hidden />
-                      </Button>
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-
-        <div className="space-y-3 border-t px-4 py-3">
-          <section
-            aria-labelledby="transaction-details-heading"
-            className="rounded-lg border bg-background"
+          <Badge
+            variant="outline"
+            className="h-6 shrink-0 border-primary/40 bg-primary/10 px-2 font-mono text-[11px] font-semibold tracking-wider text-primary"
           >
-            <div className="border-b px-3 py-2">
-              <h2 id="transaction-details-heading" className="text-sm font-medium">
-                {messages.pos.transactionDetails}
-              </h2>
-              <p className="text-xs text-muted-foreground">{messages.pos.transactionDetailsHint}</p>
-            </div>
-            <div className="space-y-3 p-3">
-              {canOverride ? (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="transaction-discount">{copy.transactionDiscount}</Label>
-                    <Input
-                      id="transaction-discount"
-                      inputMode="decimal"
-                      value={transactionDiscount}
-                      placeholder="0"
-                      onChange={(event) => onTransactionDiscountChange(event.target.value)}
-                    />
-                    <p className="text-xs text-muted-foreground">{copy.transactionDiscountHint}</p>
-                  </div>
-                  {Number(transactionDiscount || "0") > 0 ? (
-                    <div className="space-y-1.5">
-                      <Label htmlFor="transaction-discount-reason">
-                        {copy.transactionDiscountReason}
-                        <span className="ml-1 text-destructive-text" aria-hidden>
-                          *
-                        </span>
-                      </Label>
-                      <Select
-                        value={discountReasonCode}
-                        onValueChange={onDiscountReasonCodeChange}
-                        required
-                      >
-                        <SelectTrigger
-                          id="transaction-discount-reason"
-                          aria-required
-                          className="h-10 w-full"
-                        >
-                          <SelectValue placeholder={copy.reasonCodePlaceholder} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {Object.entries(reasonCodes).map(([code, label]) => (
-                            <SelectItem key={code} value={code}>
-                              {label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="transaction-odometer">{copy.odometer}</Label>
-                  <Input
-                    id="transaction-odometer"
-                    inputMode="numeric"
-                    value={odometer}
-                    placeholder="85000"
-                    onChange={(event) => onOdometerChange(event.target.value)}
-                  />
-                  <p className="text-xs text-muted-foreground">{copy.odometerHint}</p>
-                </div>
-                <div className="space-y-1.5 sm:col-span-2">
-                  <Label htmlFor="transaction-notes">{copy.notes}</Label>
-                  <Textarea
-                    id="transaction-notes"
-                    value={notes}
-                    maxLength={1000}
-                    className="min-h-20"
-                    onChange={(event) => onNotesChange(event.target.value)}
-                  />
-                  <p className="text-xs text-muted-foreground">{copy.notesHint}</p>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {!canOverride ? (
-            <p className="text-sm text-muted-foreground">{copy.noOverrideHint}</p>
-          ) : null}
-
-          {shortages.length > 0 ? (
-            <>
-              <StatusAlert tone="warning" title={copy.stockOverrideTitle}>
-                <ul className="space-y-1">
-                  {shortages.map(({ part, requested, available }) => (
-                    <li key={part.part.id}>
-                      {copy.stockShort
-                        .replace("{available}", `${available}`)
-                        .replace("{requested}", `${requested}`)}
-                    </li>
-                  ))}
-                </ul>
-              </StatusAlert>
-              {canOverride ? (
-                <div className="space-y-1.5">
-                  <Label htmlFor="transaction-stock-override">{copy.stockOverrideReason}</Label>
-                  <Textarea
-                    id="transaction-stock-override"
-                    value={stockOverrideReason}
-                    minLength={10}
-                    maxLength={500}
-                    className="min-h-20"
-                    onChange={(event) => onStockOverrideReasonChange(event.target.value)}
-                    aria-describedby="transaction-stock-override-hint"
-                  />
-                  <p id="transaction-stock-override-hint" className="text-xs text-muted-foreground">
-                    {copy.stockOverrideHint}
-                  </p>
-                </div>
-              ) : null}
-            </>
-          ) : null}
-
-          {missingReason ? <StatusAlert tone="error">{copy.missingReason}</StatusAlert> : null}
-          {discountReasonMissing ? (
-            <StatusAlert tone="error">{messages.errors.fields.discountReasonCode}</StatusAlert>
-          ) : null}
-          {stockOverrideMissing ? (
-            <StatusAlert tone="error">{copy.stockOverrideRequired}</StatusAlert>
-          ) : null}
+            {messages.pos.ticketDraft}
+          </Badge>
         </div>
       </div>
 
-      <div className="shrink-0 space-y-3 border-t bg-background p-4">
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <CustomerVehiclePicker
+          initialCustomers={initialCustomers}
+          selectedCustomer={customer}
+          selectedVehicleId={vehicleId}
+          onCustomerChange={onCustomerChange}
+          onVehicleChange={onVehicleChange}
+        />
+
+        <section aria-labelledby="transaction-lines-heading" className="border-b px-4 py-3">
+          <SectionHeading
+            id="transaction-lines-heading"
+            number="3"
+            title={messages.pos.sectionWork}
+            aside={messages.pos.ticketSummary
+              .replace("{count}", String(lines.length))
+              .replace("{total}", cartTotal ?? messages.common.notAvailable)}
+          />
+
+          {lines.length === 0 ? (
+            <div className="mt-2 border-y border-dashed py-4">
+              <p className="text-sm font-medium">{copy.cartEmptyTitle}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{copy.cartEmptyDescription}</p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-3 h-10 bg-background"
+                onClick={onAddManualLabour}
+              >
+                <Plus className="size-4" aria-hidden />
+                {copy.addLabour}
+              </Button>
+            </div>
+          ) : null}
+
+          {lines.length > 0 ? (
+            <ol className="mt-2 border-t" data-order-lines>
+              {lines.map((line, index) => {
+                const part = parts.find((item) => item.part.id === line.partId);
+                const name =
+                  line.lineType === "part"
+                    ? (part?.part.name ?? line.description)
+                    : line.description.trim() || copy.descriptionPlaceholder;
+                const unitPrice = line.unitPrice
+                  ? formatMoney(line.unitPrice)
+                  : part
+                    ? formatMoney(part.part.sellingPrice)
+                    : messages.common.notAvailable;
+
+                return (
+                  <li key={line.key} className="border-b py-3" data-order-line>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="line-clamp-2 text-sm leading-snug font-medium">{name}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                          {line.lineType === "labour" ? copy.lineTypeLabour : copy.lineTypePart}
+                          {` · ${unitPrice}`}
+                        </p>
+                      </div>
+                      <p className="shrink-0 text-sm font-semibold tabular-nums">
+                        {lineTotals[index] ?? messages.common.notAvailable}
+                      </p>
+                    </div>
+
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon-sm"
+                          className="bg-background"
+                          aria-label={`Kurangi kuantitas baris ${index + 1}`}
+                          disabled={Number(line.quantity || "1") <= 1}
+                          onClick={() => stepQuantity(index, -1)}
+                        >
+                          <Minus className="size-3.5" aria-hidden />
+                        </Button>
+                        <Label htmlFor={`order-line-${line.key}-quantity`} className="sr-only">
+                          {copy.quantity}
+                        </Label>
+                        <Input
+                          id={`order-line-${line.key}-quantity`}
+                          aria-label={`Kuantitas baris ${index + 1}`}
+                          inputMode="decimal"
+                          value={line.quantity}
+                          placeholder="1"
+                          onChange={(event) => onChange(index, { quantity: event.target.value })}
+                          className="h-8 w-12 bg-background text-center text-sm tabular-nums"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon-sm"
+                          className="bg-background"
+                          aria-label={`Tambah kuantitas baris ${index + 1}`}
+                          onClick={() => stepQuantity(index, 1)}
+                        >
+                          <Plus className="size-3.5" aria-hidden />
+                        </Button>
+                      </div>
+
+                      <div className="flex items-center gap-1">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          aria-label={`${messages.pos.lineDetails} baris ${index + 1}`}
+                          onClick={(event) => {
+                            lineTriggerRef.current = event.currentTarget;
+                            setEditingKey(line.key);
+                          }}
+                        >
+                          {messages.pos.lineDetails}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          className="text-destructive-text"
+                          aria-label={`${copy.removeLine} ${index + 1}`}
+                          onClick={() => onRemove(index)}
+                        >
+                          <Trash2 className="size-4" aria-hidden />
+                        </Button>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : null}
+
+          {lines.length > 0 ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="mt-2 h-10 w-full justify-start"
+              onClick={onAddManualLabour}
+            >
+              <Plus className="size-4" aria-hidden />
+              {copy.addLabour}
+            </Button>
+          ) : null}
+        </section>
+
+        <section aria-labelledby="transaction-details-heading" className="border-b px-4 py-3">
+          <SectionHeading
+            id="transaction-details-heading"
+            number="4"
+            title={messages.pos.sectionDetails}
+          />
+
+          <div className="mt-2 space-y-3">
+            {canOverride ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="transaction-discount">{copy.transactionDiscount}</Label>
+                  <Input
+                    id="transaction-discount"
+                    inputMode="decimal"
+                    className="h-11 bg-background"
+                    value={transactionDiscount}
+                    placeholder="0"
+                    onChange={(event) => onTransactionDiscountChange(event.target.value)}
+                  />
+                  <p className="text-xs text-muted-foreground">{copy.transactionDiscountHint}</p>
+                </div>
+                {Number(transactionDiscount || "0") > 0 ? (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="transaction-discount-reason">
+                      {copy.transactionDiscountReason}
+                      <span className="ml-1 text-destructive-text" aria-hidden>
+                        *
+                      </span>
+                    </Label>
+                    <Select
+                      value={discountReasonCode}
+                      onValueChange={onDiscountReasonCodeChange}
+                      required
+                    >
+                      <SelectTrigger
+                        id="transaction-discount-reason"
+                        aria-required
+                        className="h-11 w-full bg-background"
+                      >
+                        <SelectValue placeholder={copy.reasonCodePlaceholder} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(reasonCodes).map(([code, label]) => (
+                          <SelectItem key={code} value={code}>
+                            {label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="transaction-odometer">{copy.odometer}</Label>
+                <Input
+                  id="transaction-odometer"
+                  inputMode="numeric"
+                  className="h-11 bg-background"
+                  value={odometer}
+                  placeholder="85000"
+                  onChange={(event) => onOdometerChange(event.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">{copy.odometerHint}</p>
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="transaction-notes">{copy.notes}</Label>
+                <Textarea
+                  id="transaction-notes"
+                  value={notes}
+                  maxLength={1000}
+                  className="min-h-20 bg-background"
+                  onChange={(event) => onNotesChange(event.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">{copy.notesHint}</p>
+              </div>
+            </div>
+          </div>
+
+          {!canOverride ? (
+            <p className="mt-3 text-sm text-muted-foreground">{copy.noOverrideHint}</p>
+          ) : null}
+        </section>
+
+        {shortages.length > 0 || missingReason || discountReasonMissing || stockOverrideMissing ? (
+          <div className="space-y-3 px-4 py-3">
+            {shortages.length > 0 ? (
+              <>
+                <StatusAlert tone="warning" title={copy.stockOverrideTitle}>
+                  <ul className="space-y-1">
+                    {shortages.map(({ part, requested, available }) => (
+                      <li key={part.part.id}>
+                        {copy.stockShort
+                          .replace("{available}", `${available}`)
+                          .replace("{requested}", `${requested}`)}
+                      </li>
+                    ))}
+                  </ul>
+                </StatusAlert>
+                {canOverride ? (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="transaction-stock-override">{copy.stockOverrideReason}</Label>
+                    <Textarea
+                      id="transaction-stock-override"
+                      value={stockOverrideReason}
+                      minLength={10}
+                      maxLength={500}
+                      className="min-h-20 bg-background"
+                      onChange={(event) => onStockOverrideReasonChange(event.target.value)}
+                      aria-describedby="transaction-stock-override-hint"
+                    />
+                    <p
+                      id="transaction-stock-override-hint"
+                      className="text-xs text-muted-foreground"
+                    >
+                      {copy.stockOverrideHint}
+                    </p>
+                  </div>
+                ) : null}
+              </>
+            ) : null}
+
+            {missingReason ? <StatusAlert tone="error">{copy.missingReason}</StatusAlert> : null}
+            {discountReasonMissing ? (
+              <StatusAlert tone="error">{messages.errors.fields.discountReasonCode}</StatusAlert>
+            ) : null}
+            {stockOverrideMissing ? (
+              <StatusAlert tone="error">{copy.stockOverrideRequired}</StatusAlert>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+
+      <div className="shrink-0 space-y-3 border-t border-dashed bg-paper p-4">
         <TotalsPanel
           values={
             previewable && totals
