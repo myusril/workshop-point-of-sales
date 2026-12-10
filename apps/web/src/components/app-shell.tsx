@@ -356,7 +356,6 @@ export function AppShell({
             icon: Wrench,
           },
           { href: "/reports/stock", label: messages.reports.nav.stock, icon: Package },
-          { href: "/purchasing/aging", label: messages.reports.nav.aging, icon: ChartColumn },
           {
             href: "/reports/void-log",
             label: messages.reports.nav.voidLog,

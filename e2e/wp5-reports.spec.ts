@@ -57,14 +57,7 @@ test.describe("WP5 reports and exports", () => {
 
       await page.goto("/reports");
       await expect(page.getByRole("heading", { level: 1, name: "Laporan" })).toBeVisible();
-      for (const label of [
-        "Penjualan Harian",
-        "Pendapatan",
-        "Beban Mekanik",
-        "Stok",
-        "Aging Utang",
-        "Log Void",
-      ]) {
+      for (const label of ["Penjualan Harian", "Pendapatan", "Beban Mekanik", "Stok", "Log Void"]) {
         await expect(
           page
             .getByRole("navigation", { name: "Navigasi utama" })
